@@ -20,6 +20,9 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('耗时 18ms')
     expect(wrapper.text()).toContain('runtime-config.get')
     expect(wrapper.text()).toContain('req_preview_brand_001')
+    expect(wrapper.text()).toContain('数据提供者')
+    expect(wrapper.text()).toContain('seed-factory')
+    expect(wrapper.text()).toContain('草稿预览')
   })
 
   it('switches to fixture data mode and shows the seeded brand preview', async () => {
@@ -33,6 +36,7 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('classic-landing')
     expect(wrapper.text()).toContain('fixture-seed')
     expect(wrapper.text()).toContain('requestId=fixture_brand_001_7')
+    expect(wrapper.text()).toContain('本地示例数据')
   })
 
   it('switches between brand fixtures from the demo selector', async () => {

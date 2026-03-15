@@ -29,6 +29,62 @@ export type PreviewDemoActorMode =
 
 export type PreviewDataSourceMode = 'runtime' | 'fixture'
 
+interface PreviewProviderStatus {
+  collection?: string
+  documentId?: string
+  envId?: string
+  provider: string
+  sourceLabel: string
+  sourceMode: string
+}
+
+const createPreviewProviderSourceLabel = (sourceMode: string) => {
+  if (sourceMode === 'fixture') {
+    return '本地示例数据'
+  }
+
+  if (sourceMode === 'published') {
+    return '已发布配置'
+  }
+
+  return '草稿预览'
+}
+
+const normalizePreviewProviderStatus = ({
+  request,
+  serviceResponse
+}: {
+  request: {
+    source: string
+  }
+  serviceResponse: {
+    providerMeta?: {
+      collection?: string
+      documentId?: string
+      envId?: string
+      provider?: string
+      sourceMode?: string
+    }
+    sourceMode?: string
+  }
+}): PreviewProviderStatus => {
+  const sourceMode =
+    serviceResponse.sourceMode ??
+    serviceResponse.providerMeta?.sourceMode ??
+    (request.source === 'fixture-seed' ? 'fixture' : 'draft')
+
+  return {
+    collection: serviceResponse.providerMeta?.collection,
+    documentId: serviceResponse.providerMeta?.documentId,
+    envId: serviceResponse.providerMeta?.envId,
+    provider:
+      serviceResponse.providerMeta?.provider ??
+      (request.source === 'fixture-seed' ? 'fixture-seed' : request.source),
+    sourceLabel: createPreviewProviderSourceLabel(sourceMode),
+    sourceMode
+  }
+}
+
 export const createBrandConfigPreviewPageProps = ({
   brandId,
   brandName,
@@ -151,11 +207,18 @@ const createFixturePreviewRuntimeLoader = async ({
       requestId: `fixture_${fixture.brandId}_${fixture.draftVersion}`,
       source: 'fixture-seed'
     },
-    serviceResponse: createPreviewRuntimeConfigServiceResponse({
-      draftVersion: fixture.draftVersion,
-      runtimeConfig: mockPayload.runtimeConfig,
-      templateId: mockPayload.templateId
-    })
+    serviceResponse: {
+      ...createPreviewRuntimeConfigServiceResponse({
+        draftVersion: fixture.draftVersion,
+        runtimeConfig: mockPayload.runtimeConfig,
+        templateId: mockPayload.templateId
+      }),
+      providerMeta: {
+        provider: 'fixture-seed',
+        sourceMode: 'fixture'
+      },
+      sourceMode: 'fixture'
+    }
   }
 }
 
@@ -221,6 +284,13 @@ export const createPreviewRuntimeApiLoader =
       }
       serviceResponse: {
         draftVersion: number
+        providerMeta?: {
+          collection?: string
+          documentId?: string
+          envId?: string
+          provider?: string
+          sourceMode?: string
+        }
         runtimeConfig: {
           brand?: {
             name?: string
@@ -229,6 +299,7 @@ export const createPreviewRuntimeApiLoader =
           modules?: string[]
           themeVars?: Record<string, string>
         }
+        sourceMode?: string
         templateId: string
       }
     }>
@@ -255,6 +326,10 @@ export const createPreviewRuntimeApiLoader =
     })
 
     return {
+      provider: normalizePreviewProviderStatus({
+        request,
+        serviceResponse
+      }),
       preview: createBrandConfigPreviewModel(serviceResponse),
       request
     }

@@ -35,10 +35,19 @@ const request = ref<{
   requestId?: string
   source: string
 } | null>(null)
+const provider = ref<{
+  collection?: string
+  documentId?: string
+  envId?: string
+  provider: string
+  sourceLabel: string
+  sourceMode: string
+} | null>(null)
 
 const loadPreview = async () => {
   loading.value = true
   errorState.value = null
+  provider.value = null
 
   try {
     const result = await loadBrandConfigPreviewPageProps({
@@ -49,9 +58,11 @@ const loadPreview = async () => {
     })
 
     preview.value = result.preview
+    provider.value = result.provider
     request.value = result.request
   } catch (error) {
     preview.value = null
+    provider.value = null
     request.value = null
     errorState.value = error as { code: string; hint?: string; message: string }
   }
@@ -164,6 +175,34 @@ onMounted(async () => {
       <p class="preview-demo-page__request-meta">耗时 {{ request.latencyMs }}ms · {{ request.source }}</p>
     </section>
 
+    <section v-if="provider" class="preview-demo-page__provider">
+      <p class="preview-demo-page__request-eyebrow">Provider Status</p>
+      <div class="preview-demo-page__provider-row">
+        <span class="preview-demo-page__provider-label">数据提供者</span>
+        <strong class="preview-demo-page__provider-value">{{ provider.provider }}</strong>
+      </div>
+      <div class="preview-demo-page__provider-row">
+        <span class="preview-demo-page__provider-label">来源模式</span>
+        <strong class="preview-demo-page__provider-value">
+          {{ provider.sourceLabel }} · {{ provider.sourceMode }}
+        </strong>
+      </div>
+      <div v-if="provider.documentId" class="preview-demo-page__provider-row">
+        <span class="preview-demo-page__provider-label">文档标识</span>
+        <strong class="preview-demo-page__provider-value">{{ provider.documentId }}</strong>
+      </div>
+      <div
+        v-if="provider.collection || provider.envId"
+        class="preview-demo-page__provider-row preview-demo-page__provider-row--stack"
+      >
+        <span class="preview-demo-page__provider-label">Adapter Meta</span>
+        <p v-if="provider.collection" class="preview-demo-page__provider-meta">
+          collection={{ provider.collection }}
+        </p>
+        <p v-if="provider.envId" class="preview-demo-page__provider-meta">env={{ provider.envId }}</p>
+      </div>
+    </section>
+
     <BrandConfigPreviewPage v-if="preview" :preview="preview" />
   </section>
 </template>
@@ -222,6 +261,7 @@ onMounted(async () => {
 
 .preview-demo-page__loading,
 .preview-demo-page__request,
+.preview-demo-page__provider,
 .preview-demo-page__error {
   display: grid;
   gap: 6px;
@@ -248,6 +288,28 @@ onMounted(async () => {
 .preview-demo-page__request-id,
 .preview-demo-page__request-meta {
   margin: 0;
+  color: #24392a;
+}
+
+.preview-demo-page__provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.preview-demo-page__provider-row--stack {
+  display: grid;
+  justify-content: stretch;
+}
+
+.preview-demo-page__provider-label,
+.preview-demo-page__provider-meta {
+  margin: 0;
+  color: #6b756c;
+}
+
+.preview-demo-page__provider-value {
   color: #24392a;
 }
 

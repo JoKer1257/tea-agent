@@ -38,6 +38,11 @@ describe('preview runtime flow', () => {
     })
 
     expect(result).toEqual({
+      provider: {
+        provider: 'seed-factory',
+        sourceLabel: '草稿预览',
+        sourceMode: 'draft'
+      },
       preview: {
         brandName: 'brand_002 示例品牌',
         draftVersion: 3,
@@ -149,20 +154,27 @@ describe('preview runtime flow', () => {
             },
             source: 'custom-preview-adapter'
           },
-          serviceResponse: createPreviewRuntimeConfigServiceResponse({
-            draftVersion: input.draftVersion,
-            runtimeConfig: {
-              brand: {
-                name: '可注入品牌',
-                slogan: '通过适配器返回的数据'
+          serviceResponse: {
+            ...createPreviewRuntimeConfigServiceResponse({
+              draftVersion: input.draftVersion,
+              runtimeConfig: {
+                brand: {
+                  name: '可注入品牌',
+                  slogan: '通过适配器返回的数据'
+                },
+                modules: ['hero', 'story-strip'],
+                themeVars: {
+                  '--brand-accent': '#123456'
+                }
               },
-              modules: ['hero', 'story-strip'],
-              themeVars: {
-                '--brand-accent': '#123456'
-              }
+              templateId: 'adapter-template'
+            }),
+            providerMeta: {
+              provider: 'cloudbase-adapter-skeleton',
+              sourceMode: 'published'
             },
-            templateId: 'adapter-template'
-          })
+            sourceMode: 'published'
+          }
         }
       }
     })
@@ -183,6 +195,11 @@ describe('preview runtime flow', () => {
     ])
 
     expect(result).toEqual({
+      provider: {
+        provider: 'cloudbase-adapter-skeleton',
+        sourceLabel: '已发布配置',
+        sourceMode: 'published'
+      },
       preview: {
         brandName: '可注入品牌',
         draftVersion: 7,
@@ -211,6 +228,11 @@ describe('preview runtime flow', () => {
     })
 
     expect(result).toEqual({
+      provider: {
+        provider: 'fixture-seed',
+        sourceLabel: '本地示例数据',
+        sourceMode: 'fixture'
+      },
       preview: {
         brandName: '山雾茶社',
         draftVersion: 7,
