@@ -46,12 +46,13 @@ export const createPreviewRuntimeConfigProvider =
       slogan: seed.slogan,
       templateId: seed.templateId
     })
+    const runtimeConfig = seed.runtimeConfig ?? mockPayload.runtimeConfig
 
     return {
       ...createPreviewRuntimeConfigServiceResponse({
         draftVersion: seed.draftVersion,
-        runtimeConfig: mockPayload.runtimeConfig,
-        templateId: mockPayload.templateId
+        runtimeConfig,
+        templateId: seed.templateId ?? mockPayload.templateId
       }),
       draftVersion: seed.draftVersion,
       providerMeta: seed.providerMeta,

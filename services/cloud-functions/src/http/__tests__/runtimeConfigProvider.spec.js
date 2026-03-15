@@ -187,4 +187,57 @@ describe('runtime config provider', () => {
     expect(result.sourceMode).toBe('published')
     expect(result.templateId).toBe('cloudbase-published-template')
   })
+
+  it('uses runtime config returned by the published adapter without rebuilding a mock payload', async () => {
+    const provider = createPreviewRuntimeConfigProvider({
+      loadPublishedSeed: async () => ({
+        brandId: 'brand_007',
+        brandName: '山谷茶寮',
+        draftVersion: 11,
+        providerMeta: {
+          provider: 'cloudbase-adapter-skeleton',
+          sourceMode: 'published'
+        },
+        runtimeConfig: {
+          brand: {
+            name: '山谷茶寮',
+            slogan: '读取 CloudBase 文档中的真实配置'
+          },
+          modules: ['hero', 'benefit-strip'],
+          themeVars: {
+            '--brand-accent': '#654321'
+          }
+        },
+        slogan: '应被运行时配置覆盖',
+        sourceMode: 'published',
+        templateId: 'published-real-doc'
+      })
+    })
+
+    const result = await provider({
+      brandId: 'brand_007',
+      draftVersion: 11,
+      sourceMode: 'published'
+    })
+
+    expect(result).toEqual({
+      draftVersion: 11,
+      providerMeta: {
+        provider: 'cloudbase-adapter-skeleton',
+        sourceMode: 'published'
+      },
+      runtimeConfig: {
+        brand: {
+          name: '山谷茶寮',
+          slogan: '读取 CloudBase 文档中的真实配置'
+        },
+        modules: ['hero', 'benefit-strip'],
+        themeVars: {
+          '--brand-accent': '#654321'
+        }
+      },
+      sourceMode: 'published',
+      templateId: 'published-real-doc'
+    })
+  })
 })

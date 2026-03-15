@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  normalizeCloudBaseRuntimeConfigDocument,
   createCloudBasePreviewSeedAdapter,
   createCloudBasePreviewSeedRequest
 } from '../cloudbaseRuntimeConfigAdapter.js'
@@ -63,8 +64,64 @@ describe('cloudbase runtime config adapter skeleton', () => {
         provider: 'cloudbase-adapter-skeleton',
         sourceMode: 'published'
       },
+      runtimeConfig: {
+        brand: {
+          name: '云开发茶铺',
+          slogan: '从 CloudBase 适配层返回'
+        }
+      },
       slogan: '从 CloudBase 适配层返回',
       templateId: 'cloudbase-brand-template'
+    })
+  })
+
+  it('normalizes a CloudBase document with embedded runtime config payload', () => {
+    expect(
+      normalizeCloudBaseRuntimeConfigDocument({
+        document: {
+          brandName: '云岭茶坊',
+          runtimeConfig: {
+            brand: {
+              name: '云岭茶坊',
+              slogan: '云雾入盏，焙火留香'
+            },
+            modules: ['hero', 'story-strip'],
+            themeVars: {
+              '--brand-accent': '#315b3c'
+            }
+          },
+          templateId: 'published-yunling'
+        },
+        request: {
+          brandId: 'brand_003',
+          collection: 'brand_runtime_configs',
+          documentId: 'published_brand_003_v5',
+          envId: 'tea-platform-preview',
+          sourceMode: 'published'
+        }
+      })
+    ).toEqual({
+      brandId: 'brand_003',
+      brandName: '云岭茶坊',
+      providerMeta: {
+        collection: 'brand_runtime_configs',
+        documentId: 'published_brand_003_v5',
+        envId: 'tea-platform-preview',
+        provider: 'cloudbase-adapter-skeleton',
+        sourceMode: 'published'
+      },
+      runtimeConfig: {
+        brand: {
+          name: '云岭茶坊',
+          slogan: '云雾入盏，焙火留香'
+        },
+        modules: ['hero', 'story-strip'],
+        themeVars: {
+          '--brand-accent': '#315b3c'
+        }
+      },
+      slogan: '云雾入盏，焙火留香',
+      templateId: 'published-yunling'
     })
   })
 })
