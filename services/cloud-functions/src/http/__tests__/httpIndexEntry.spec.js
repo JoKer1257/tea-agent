@@ -48,7 +48,8 @@ describe('http index entry', () => {
         status: 'accepted'
       },
       meta: {
-        actorType: 'consumer'
+        actorType: 'consumer',
+        requestIdSource: 'provided'
       },
       requestId: 'req_1',
       routeId: 'events.collect',
