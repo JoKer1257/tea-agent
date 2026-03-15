@@ -34,3 +34,61 @@ export const createPreviewRuntimeConfigServiceResponse = ({
   runtimeConfig,
   templateId
 })
+
+const createPreviewRuntimeRequestDetails = ({
+  brandId,
+  draftVersion,
+  envelope = {}
+}) => ({
+  draftVersion: String(draftVersion),
+  latencyMs: envelope.meta?.telemetry?.durationMs ?? 0,
+  path: '/admin/preview/runtime-config',
+  query: {
+    brandId,
+    draftVersion: String(draftVersion)
+  },
+  requestId: envelope.requestId,
+  source: envelope.routeId ?? 'runtime-config.get'
+})
+
+export const normalizePreviewRuntimeConfigEnvelope = ({
+  brandId,
+  draftVersion,
+  envelope = {}
+}) => {
+  if (!envelope.success) {
+    throw envelope.error ?? {
+      code: 'preview_fetch_failed',
+      message: '预览配置请求失败'
+    }
+  }
+
+  return {
+    request: createPreviewRuntimeRequestDetails({
+      brandId,
+      draftVersion,
+      envelope
+    }),
+    serviceResponse: envelope.data
+  }
+}
+
+export const createPreviewRuntimeConfigClient =
+  ({ requestPreviewRuntimeConfig }) =>
+  async ({ brandId, draftVersion, tokenPayload }) => {
+    const envelope = await requestPreviewRuntimeConfig({
+      params: { brandId },
+      query: {
+        preview: true,
+        version: draftVersion
+      },
+      routeId: 'runtime-config.get',
+      tokenPayload
+    })
+
+    return normalizePreviewRuntimeConfigEnvelope({
+      brandId,
+      draftVersion,
+      envelope
+    })
+  }
