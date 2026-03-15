@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import router from '../index.js'
+import router, { prototypeRoutes, targetRoutes } from '../index.js'
 
 describe('router baseline smoke', () => {
   it('registers the current public routes', () => {
@@ -34,6 +34,18 @@ describe('router baseline smoke', () => {
         '/settings',
         '/login'
       ])
+    )
+  })
+
+  it('keeps target-state routes outside the active router table', () => {
+    const activePaths = router.getRoutes().map((route) => route.path)
+    const prototypePaths = prototypeRoutes.map((route) => route.path)
+    const stagedTargetPaths = targetRoutes.map((route) => route.path)
+
+    expect(activePaths).toEqual(expect.arrayContaining(prototypePaths))
+    expect(activePaths).not.toEqual(expect.arrayContaining(stagedTargetPaths))
+    expect(stagedTargetPaths).toEqual(
+      expect.arrayContaining(['/scan', '/welcome', '/brand/:id', '/brand/:id/ai'])
     )
   })
 })
