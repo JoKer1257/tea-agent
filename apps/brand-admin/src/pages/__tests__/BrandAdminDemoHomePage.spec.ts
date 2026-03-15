@@ -21,4 +21,13 @@ describe('brand admin demo home page', () => {
       '#/admin/brand/templates'
     )
   })
+
+  it('shows delivery badges for demo readiness and placeholders', () => {
+    const wrapper = mount(BrandAdminDemoHomePage)
+
+    expect(wrapper.get('[data-testid="brand-admin-demo-preview-badge"]').text()).toBe('可演示')
+    expect(wrapper.get('[data-testid="brand-admin-demo-config-badge"]').text()).toBe('占位')
+    expect(wrapper.get('[data-testid="brand-admin-demo-templates-badge"]').text()).toBe('占位')
+    expect(wrapper.text()).toContain('Phase 0 当前可直接走查')
+  })
 })
