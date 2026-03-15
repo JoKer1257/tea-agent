@@ -9,12 +9,18 @@ describe('http response envelope', () => {
         data: {
           accepted: 1
         },
+        meta: {
+          actorType: 'consumer'
+        },
         requestId: 'req_1',
         routeId: 'events.collect'
       })
     ).toEqual({
       data: {
         accepted: 1
+      },
+      meta: {
+        actorType: 'consumer'
       },
       requestId: 'req_1',
       routeId: 'events.collect',
@@ -23,6 +29,32 @@ describe('http response envelope', () => {
   })
 
   it('creates a stable error envelope', () => {
+    expect(
+      createErrorEnvelope({
+        code: 'internal_error',
+        meta: {
+          actorType: 'anonymous'
+        },
+        requestId: 'req_internal_1',
+        routeId: 'events.collect',
+        status: 500
+      })
+    ).toEqual({
+      error: {
+        code: 'internal_error',
+        message: 'Internal server error'
+      },
+      meta: {
+        actorType: 'anonymous'
+      },
+      requestId: 'req_internal_1',
+      routeId: 'events.collect',
+      status: 500,
+      success: false
+    })
+  })
+
+  it('creates a stable not found error envelope', () => {
     expect(
       createErrorEnvelope({
         code: 'route_not_found',

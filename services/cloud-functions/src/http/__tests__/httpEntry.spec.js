@@ -20,6 +20,9 @@ describe('http entry binding', () => {
         ok: true,
         requestId: 'req_health_1'
       },
+      meta: {
+        actorType: 'anonymous'
+      },
       requestId: 'req_health_1',
       routeId: 'health.check',
       success: true
@@ -38,6 +41,9 @@ describe('http entry binding', () => {
       error: {
         code: 'route_not_found',
         message: 'Route not found'
+      },
+      meta: {
+        actorType: 'anonymous'
       },
       requestId: 'req_missing_1',
       routeId: 'unknown.route',
@@ -71,9 +77,41 @@ describe('http entry binding', () => {
         requestId: 'req_1',
         status: 'accepted'
       },
+      meta: {
+        actorType: 'consumer'
+      },
       requestId: 'req_1',
       routeId: 'events.collect',
       success: true
+    })
+  })
+
+  it('maps thrown handler errors into a stable internal error envelope', () => {
+    const entry = createHttpEntry({
+      registry: {
+        'health.check': () => {
+          throw new Error('boom')
+        }
+      }
+    })
+
+    expect(
+      entry({
+        requestId: 'req_fail_1',
+        routeId: 'health.check'
+      })
+    ).toEqual({
+      error: {
+        code: 'internal_error',
+        message: 'Internal server error'
+      },
+      meta: {
+        actorType: 'anonymous'
+      },
+      requestId: 'req_fail_1',
+      routeId: 'health.check',
+      status: 500,
+      success: false
     })
   })
 })
