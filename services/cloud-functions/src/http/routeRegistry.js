@@ -1,6 +1,10 @@
 import { createCollectResponse } from './eventsCollect.js'
 import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHandler.js'
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
+import {
+  buildMockPreviewRuntimeConfig,
+  createPreviewRuntimeConfigServiceResponse
+} from '../../../../src/core/runtime-config/previewRuntimeConfigService.js'
 
 const createHealthCheckHandler = () => ({ requestId }) => ({
   ok: true,
@@ -50,9 +54,26 @@ const createAuthWechatLoginHandler = () => ({
     issuedToken
   })
 
+const createRuntimeConfigHandler = () => ({ params = {}, query = {} }) => {
+  const brandId = params.brandId ?? 'brand_unknown'
+  const draftVersion = Number(query.version ?? 1)
+  const mockPayload = buildMockPreviewRuntimeConfig({
+    brandName: `${brandId} 示例品牌`,
+    slogan: '品牌预览骨架已连接',
+    templateId: `preview-${brandId}`
+  })
+
+  return createPreviewRuntimeConfigServiceResponse({
+    draftVersion,
+    runtimeConfig: mockPayload.runtimeConfig,
+    templateId: mockPayload.templateId
+  })
+}
+
 export const createHttpRouteRegistry = () => ({
   'health.check': createHealthCheckHandler(),
   'auth.wechat.login': createAuthWechatLoginHandler(),
+  'runtime-config.get': createRuntimeConfigHandler(),
   'events.collect': createCollectEndpoint(),
   'events.collect-batch': createCollectBatchEndpoint()
 })

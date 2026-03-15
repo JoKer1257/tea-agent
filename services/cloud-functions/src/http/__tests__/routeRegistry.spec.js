@@ -59,4 +59,42 @@ describe('http route registry', () => {
       status: 'accepted'
     })
   })
+
+  it('binds runtime config preview requests to a stable preview response', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('runtime-config.get')
+
+    expect(
+      registry['runtime-config.get']({
+        params: {
+          brandId: 'brand_001'
+        },
+        query: {
+          preview: true,
+          version: 7
+        },
+        tokenPayload: {
+          actor_type: 'brand_member',
+          brand_id: 'brand_001',
+          role: 'brand_admin',
+          sub: 'member_001'
+        }
+      })
+    ).toEqual({
+      draftVersion: 7,
+      runtimeConfig: {
+        brand: {
+          name: 'brand_001 示例品牌',
+          slogan: '品牌预览骨架已连接'
+        },
+        modules: ['hero', 'product-grid', 'coupon-strip'],
+        themeVars: {
+          '--brand-accent': '#2f6b3f',
+          '--brand-bg': '#f7f1e8'
+        }
+      },
+      templateId: 'preview-brand_001'
+    })
+  })
 })
