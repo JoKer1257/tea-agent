@@ -7,8 +7,13 @@ import { createFixtureSelectorOptions } from './previewBrandFixtures'
 
 const fixtureOptions = createFixtureSelectorOptions()
 const selectedFixtureId = ref<'mountain-mist' | 'tidal-tea'>('mountain-mist')
+const responseMode = ref<'success' | 'failure'>('success')
 const loading = ref(true)
 const preview = ref()
+const errorState = ref<{
+  code: string
+  message: string
+} | null>(null)
 const request = ref<{
   path: string
   query: {
@@ -19,17 +24,26 @@ const request = ref<{
 
 const loadPreview = async () => {
   loading.value = true
+  errorState.value = null
 
-  const result = await loadBrandConfigPreviewPageProps({
-    fixtureId: selectedFixtureId.value
-  })
+  try {
+    const result = await loadBrandConfigPreviewPageProps({
+      fixtureId: selectedFixtureId.value,
+      responseMode: responseMode.value
+    })
 
-  preview.value = result.preview
-  request.value = result.request
+    preview.value = result.preview
+    request.value = result.request
+  } catch (error) {
+    preview.value = null
+    request.value = null
+    errorState.value = error as { code: string; message: string }
+  }
+
   loading.value = false
 }
 
-watch(selectedFixtureId, async () => {
+watch([selectedFixtureId, responseMode], async () => {
   await loadPreview()
 })
 
@@ -55,9 +69,26 @@ onMounted(async () => {
           </option>
         </select>
       </label>
+      <label class="preview-demo-page__selector">
+        <span class="preview-demo-page__selector-label">模拟接口结果</span>
+        <select
+          v-model="responseMode"
+          data-testid="brand-preview-response-mode-select"
+          class="preview-demo-page__select"
+        >
+          <option value="success">成功</option>
+          <option value="failure">失败</option>
+        </select>
+      </label>
     </header>
 
     <section v-if="loading" class="preview-demo-page__loading">正在载入示例数据</section>
+
+    <section v-else-if="errorState" class="preview-demo-page__error">
+      <p class="preview-demo-page__request-eyebrow">Mock API</p>
+      <p class="preview-demo-page__error-message">{{ errorState.message }}</p>
+      <p class="preview-demo-page__error-code">{{ errorState.code }}</p>
+    </section>
 
     <section v-else-if="request" class="preview-demo-page__request">
       <p class="preview-demo-page__request-eyebrow">Mock API</p>
@@ -124,7 +155,8 @@ onMounted(async () => {
 }
 
 .preview-demo-page__loading,
-.preview-demo-page__request {
+.preview-demo-page__request,
+.preview-demo-page__error {
   display: grid;
   gap: 6px;
   padding: 16px 18px;
@@ -149,5 +181,19 @@ onMounted(async () => {
 .preview-demo-page__request-query {
   margin: 0;
   color: #24392a;
+}
+
+.preview-demo-page__error-message,
+.preview-demo-page__error-code {
+  margin: 0;
+}
+
+.preview-demo-page__error-message {
+  color: #8b2f2f;
+  font-weight: 600;
+}
+
+.preview-demo-page__error-code {
+  color: #7a6a6a;
 }
 </style>

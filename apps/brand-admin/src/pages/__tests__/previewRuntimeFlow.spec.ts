@@ -52,4 +52,16 @@ describe('preview runtime flow', () => {
       }
     })
   })
+
+  it('rejects with a stable mock api error in failure mode', async () => {
+    await expect(
+      loadBrandConfigPreviewPageProps({
+        fixtureId: 'mountain-mist',
+        responseMode: 'failure'
+      })
+    ).rejects.toMatchObject({
+      code: 'preview_fetch_failed',
+      message: '模拟接口异常'
+    })
+  })
 })

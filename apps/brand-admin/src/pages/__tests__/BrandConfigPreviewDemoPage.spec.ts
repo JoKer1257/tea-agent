@@ -32,4 +32,16 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('coastal-story')
     expect(wrapper.text()).toContain('brand_002')
   })
+
+  it('renders a stable error state when mock api mode is switched to failure', async () => {
+    const wrapper = mount(BrandConfigPreviewDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-preview-response-mode-select"]').setValue('failure')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('模拟接口异常')
+    expect(wrapper.text()).toContain('preview_fetch_failed')
+    expect(wrapper.find('.preview-page').exists()).toBe(false)
+  })
 })

@@ -40,7 +40,20 @@ export const createBrandConfigPreviewPageProps = ({
 
 const createMockPreviewRuntimeApiLoader =
   () =>
-  async ({ fixtureId }: { fixtureId: 'mountain-mist' | 'tidal-tea' }) => {
+  async ({
+    fixtureId,
+    responseMode = 'success'
+  }: {
+    fixtureId: 'mountain-mist' | 'tidal-tea'
+    responseMode?: 'success' | 'failure'
+  }) => {
+    if (responseMode === 'failure') {
+      throw {
+        code: 'preview_fetch_failed',
+        message: '模拟接口异常'
+      }
+    }
+
     const fixture = getPreviewBrandFixture(fixtureId)
 
     return {
