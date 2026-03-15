@@ -97,4 +97,33 @@ describe('http route registry', () => {
       templateId: 'preview-brand_001'
     })
   })
+
+  it('rejects preview requests when the brand member belongs to another brand', () => {
+    const registry = createHttpRouteRegistry()
+
+    try {
+      registry['runtime-config.get']({
+        params: {
+          brandId: 'brand_002'
+        },
+        query: {
+          preview: true,
+          version: 7
+        },
+        tokenPayload: {
+          actor_type: 'brand_member',
+          brand_id: 'brand_001',
+          role: 'brand_admin',
+          sub: 'member_001'
+        }
+      })
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: 'preview_forbidden',
+        hint: '请切换品牌身份或联系管理员开通预览权限',
+        message: '当前账号没有预览该品牌配置的权限',
+        status: 403
+      })
+    }
+  })
 })
