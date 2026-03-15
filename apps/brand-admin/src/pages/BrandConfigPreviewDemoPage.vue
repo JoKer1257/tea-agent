@@ -12,14 +12,17 @@ const loading = ref(true)
 const preview = ref()
 const errorState = ref<{
   code: string
+  hint?: string
   message: string
 } | null>(null)
 const request = ref<{
+  latencyMs: number
   path: string
   query: {
     brandId: string
     draftVersion: string
   }
+  source: string
 } | null>(null)
 
 const loadPreview = async () => {
@@ -37,14 +40,20 @@ const loadPreview = async () => {
   } catch (error) {
     preview.value = null
     request.value = null
-    errorState.value = error as { code: string; message: string }
+    errorState.value = error as { code: string; hint?: string; message: string }
   }
 
   loading.value = false
 }
 
-watch([selectedFixtureId, responseMode], async () => {
+watch(selectedFixtureId, async () => {
   await loadPreview()
+})
+
+watch(responseMode, async (mode) => {
+  if (mode === 'failure' || !errorState.value) {
+    await loadPreview()
+  }
 })
 
 onMounted(async () => {
@@ -88,6 +97,15 @@ onMounted(async () => {
       <p class="preview-demo-page__request-eyebrow">Mock API</p>
       <p class="preview-demo-page__error-message">{{ errorState.message }}</p>
       <p class="preview-demo-page__error-code">{{ errorState.code }}</p>
+      <p v-if="errorState.hint" class="preview-demo-page__error-hint">{{ errorState.hint }}</p>
+      <button
+        data-testid="brand-preview-retry-button"
+        class="preview-demo-page__retry-button"
+        type="button"
+        @click="loadPreview"
+      >
+        重试示例请求
+      </button>
     </section>
 
     <section v-else-if="request" class="preview-demo-page__request">
@@ -96,6 +114,7 @@ onMounted(async () => {
       <p class="preview-demo-page__request-query">
         brandId={{ request.query.brandId }} · draftVersion={{ request.query.draftVersion }}
       </p>
+      <p class="preview-demo-page__request-meta">耗时 {{ request.latencyMs }}ms · {{ request.source }}</p>
     </section>
 
     <BrandConfigPreviewPage v-if="preview" :preview="preview" />
@@ -178,13 +197,15 @@ onMounted(async () => {
 }
 
 .preview-demo-page__request-path,
-.preview-demo-page__request-query {
+.preview-demo-page__request-query,
+.preview-demo-page__request-meta {
   margin: 0;
   color: #24392a;
 }
 
 .preview-demo-page__error-message,
-.preview-demo-page__error-code {
+.preview-demo-page__error-code,
+.preview-demo-page__error-hint {
   margin: 0;
 }
 
@@ -195,5 +216,20 @@ onMounted(async () => {
 
 .preview-demo-page__error-code {
   color: #7a6a6a;
+}
+
+.preview-demo-page__error-hint {
+  color: #7a6a6a;
+}
+
+.preview-demo-page__retry-button {
+  justify-self: start;
+  min-height: 40px;
+  border: none;
+  border-radius: 999px;
+  padding: 0 14px;
+  background: #24392a;
+  color: #fff;
+  font-weight: 600;
 }
 </style>

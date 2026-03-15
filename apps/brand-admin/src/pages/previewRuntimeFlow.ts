@@ -50,6 +50,7 @@ const createMockPreviewRuntimeApiLoader =
     if (responseMode === 'failure') {
       throw {
         code: 'preview_fetch_failed',
+        hint: '切回成功后可重试示例请求',
         message: '模拟接口异常'
       }
     }
@@ -58,10 +59,14 @@ const createMockPreviewRuntimeApiLoader =
 
     return {
       ...createBrandConfigPreviewPageProps(fixture),
-      request: createPreviewRuntimeConfigQuery({
-        brandId: fixture.brandId,
-        draftVersion: fixture.draftVersion
-      })
+      request: {
+        ...createPreviewRuntimeConfigQuery({
+          brandId: fixture.brandId,
+          draftVersion: fixture.draftVersion
+        }),
+        latencyMs: 18,
+        source: 'mock-preview-service'
+      }
     }
   }
 

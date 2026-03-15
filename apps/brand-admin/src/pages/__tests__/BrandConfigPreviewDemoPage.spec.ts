@@ -17,6 +17,8 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('3 个模块')
     expect(wrapper.text()).toContain('2 个主题变量')
     expect(wrapper.text()).toContain('/admin/preview/runtime-config')
+    expect(wrapper.text()).toContain('耗时 18ms')
+    expect(wrapper.text()).toContain('mock-preview-service')
   })
 
   it('switches between brand fixtures from the demo selector', async () => {
@@ -42,6 +44,24 @@ describe('brand config preview demo page', () => {
 
     expect(wrapper.text()).toContain('模拟接口异常')
     expect(wrapper.text()).toContain('preview_fetch_failed')
+    expect(wrapper.text()).toContain('切回成功后可重试示例请求')
+    expect(wrapper.get('[data-testid="brand-preview-retry-button"]').text()).toBe('重试示例请求')
     expect(wrapper.find('.preview-page').exists()).toBe(false)
+  })
+
+  it('retries the preview request after switching back to success mode', async () => {
+    const wrapper = mount(BrandConfigPreviewDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-preview-response-mode-select"]').setValue('failure')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="brand-preview-response-mode-select"]').setValue('success')
+    await wrapper.get('[data-testid="brand-preview-retry-button"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('山雾茶社')
+    expect(wrapper.text()).toContain('耗时 18ms')
+    expect(wrapper.find('.preview-page').exists()).toBe(true)
   })
 })

@@ -44,11 +44,13 @@ describe('preview runtime flow', () => {
         themeTokenCount: 2
       },
       request: {
+        latencyMs: 18,
         path: '/admin/preview/runtime-config',
         query: {
           brandId: 'brand_002',
           draftVersion: '3'
-        }
+        },
+        source: 'mock-preview-service'
       }
     })
   })
@@ -61,6 +63,7 @@ describe('preview runtime flow', () => {
       })
     ).rejects.toMatchObject({
       code: 'preview_fetch_failed',
+      hint: '切回成功后可重试示例请求',
       message: '模拟接口异常'
     })
   })
