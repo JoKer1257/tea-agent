@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultHttpEntry, createHttpEntry } from '../httpEntry.js'
 
 describe('http entry binding', () => {
-  it('dispatches a route id into the provided registry', () => {
+  it('dispatches a route id into the provided registry', async () => {
     const entry = createHttpEntry({
       registry: {
         'health.check': ({ requestId }) => ({ ok: true, requestId })
@@ -11,7 +11,7 @@ describe('http entry binding', () => {
     })
 
     expect(
-      entry({
+      await entry({
         requestId: 'req_health_1',
         routeId: 'health.check'
       })
@@ -39,7 +39,7 @@ describe('http entry binding', () => {
     })
   })
 
-  it('generates a fallback request id when requestId is missing', () => {
+  it('generates a fallback request id when requestId is missing', async () => {
     const entry = createHttpEntry({
       registry: {
         'health.check': ({ requestId }) => ({ ok: true, requestId })
@@ -47,7 +47,7 @@ describe('http entry binding', () => {
     })
 
     expect(
-      entry({
+      await entry({
         routeId: 'health.check'
       })
     ).toEqual({
@@ -74,11 +74,11 @@ describe('http entry binding', () => {
     })
   })
 
-  it('returns a stable not found response for unknown routes', () => {
+  it('returns a stable not found response for unknown routes', async () => {
     const entry = createHttpEntry({ registry: {} })
 
     expect(
-      entry({
+      await entry({
         requestId: 'req_missing_1',
         routeId: 'unknown.route'
       })
@@ -107,11 +107,11 @@ describe('http entry binding', () => {
     })
   })
 
-  it('uses the default route registry for event collection routes', () => {
+  it('uses the default route registry for event collection routes', async () => {
     const entry = createDefaultHttpEntry()
 
     expect(
-      entry({
+      await entry({
         body: {
           brand_id: 'brand_001',
           event: 'page_view',
@@ -151,7 +151,7 @@ describe('http entry binding', () => {
     })
   })
 
-  it('maps thrown handler errors into a stable internal error envelope', () => {
+  it('maps thrown handler errors into a stable internal error envelope', async () => {
     const entry = createHttpEntry({
       registry: {
         'health.check': () => {
@@ -161,7 +161,7 @@ describe('http entry binding', () => {
     })
 
     expect(
-      entry({
+      await entry({
         requestId: 'req_fail_1',
         routeId: 'health.check'
       })
@@ -190,7 +190,7 @@ describe('http entry binding', () => {
     })
   })
 
-  it('maps type errors into invalid request envelopes', () => {
+  it('maps type errors into invalid request envelopes', async () => {
     const entry = createHttpEntry({
       registry: {
         'health.check': () => {
@@ -200,7 +200,7 @@ describe('http entry binding', () => {
     })
 
     expect(
-      entry({
+      await entry({
         routeId: 'health.check'
       })
     ).toEqual({
@@ -228,7 +228,7 @@ describe('http entry binding', () => {
     })
   })
 
-  it('maps explicit auth errors into stable envelopes', () => {
+  it('maps explicit auth errors into stable envelopes', async () => {
     const entry = createHttpEntry({
       registry: {
         'health.check': () => {
@@ -241,7 +241,7 @@ describe('http entry binding', () => {
     })
 
     expect(
-      entry({
+      await entry({
         requestId: 'req_forbidden_1',
         routeId: 'health.check',
         tokenPayload: {

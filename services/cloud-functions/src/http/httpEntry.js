@@ -43,7 +43,7 @@ const mapHandlerError = (error) => {
   }
 }
 
-export const createHttpEntry = ({ registry }) => (request) => {
+export const createHttpEntry = ({ registry }) => async (request) => {
   const normalizedRequestId = normalizeRequestId(request)
   const requestIdSource = request.requestId ? 'provided' : 'generated'
   const normalizedRequest = {
@@ -70,7 +70,7 @@ export const createHttpEntry = ({ registry }) => (request) => {
 
   try {
     return createSuccessEnvelope({
-      data: handler({
+      data: await handler({
         ...normalizedRequest,
         context
       }),

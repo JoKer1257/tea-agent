@@ -43,9 +43,9 @@ describe('http index entry', () => {
     })
   })
 
-  it('dispatches requests through the default http entry', () => {
+  it('dispatches requests through the default http entry', async () => {
     expect(
-      handleHttpRequest({
+      await handleHttpRequest({
         body: {
           brand_id: 'brand_001',
           event: 'page_view',
@@ -85,9 +85,9 @@ describe('http index entry', () => {
     })
   })
 
-  it('dispatches preview runtime-config requests through the default http entry', () => {
+  it('dispatches preview runtime-config requests through the default http entry', async () => {
     expect(
-      handleHttpRequest({
+      await handleHttpRequest({
         ...createRuntimeConfigRequest({
           brandId: 'brand_001',
           preview: true,
@@ -137,9 +137,9 @@ describe('http index entry', () => {
     })
   })
 
-  it('returns a forbidden envelope when preview access is denied', () => {
+  it('returns a forbidden envelope when preview access is denied', async () => {
     expect(
-      handleHttpRequest({
+      await handleHttpRequest({
         ...createRuntimeConfigRequest({
           brandId: 'brand_002',
           preview: true,
