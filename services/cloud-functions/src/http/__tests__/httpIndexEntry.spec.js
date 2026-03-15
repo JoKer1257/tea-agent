@@ -105,6 +105,10 @@ describe('http index entry', () => {
     ).toEqual({
       data: {
         draftVersion: 7,
+        providerMeta: {
+          provider: 'seed-factory',
+          sourceMode: 'draft'
+        },
         runtimeConfig: {
           brand: {
             name: 'brand_001 示例品牌',
@@ -116,6 +120,7 @@ describe('http index entry', () => {
             '--brand-bg': '#f7f1e8'
           }
         },
+        sourceMode: 'draft',
         templateId: 'preview-brand_001'
       },
       meta: {

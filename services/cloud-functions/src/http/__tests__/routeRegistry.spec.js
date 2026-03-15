@@ -83,6 +83,10 @@ describe('http route registry', () => {
       })
     ).toEqual({
       draftVersion: 7,
+      providerMeta: {
+        provider: 'seed-factory',
+        sourceMode: 'draft'
+      },
       runtimeConfig: {
         brand: {
           name: 'brand_001 示例品牌',
@@ -94,6 +98,7 @@ describe('http route registry', () => {
           '--brand-bg': '#f7f1e8'
         }
       },
+      sourceMode: 'draft',
       templateId: 'preview-brand_001'
     })
   })
