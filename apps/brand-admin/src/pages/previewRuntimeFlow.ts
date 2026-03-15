@@ -260,6 +260,15 @@ const createDemoPreviewRuntimeApiLoader = async ({
     }
   }
 
+  if (responseMode === 'missing') {
+    throw {
+      code: 'runtime_config_not_found',
+      hint: '请先发布该品牌的运行时配置后再查看发布态预览',
+      message: '未找到该品牌的已发布运行时配置',
+      status: 404
+    }
+  }
+
   const fixture = getPreviewBrandFixture(fixtureId)
 
   if (dataSourceMode === 'fixture') {
@@ -292,7 +301,7 @@ export const createPreviewRuntimeApiLoader =
       actorMode?: PreviewDemoActorMode
       dataSourceMode?: PreviewDataSourceMode
       runtimeSourceMode?: PreviewRuntimeSourceMode
-      responseMode?: 'success' | 'failure' | 'forbidden'
+      responseMode?: 'success' | 'failure' | 'forbidden' | 'missing'
     }) => Promise<{
       request: {
         draftVersion?: string
@@ -335,7 +344,7 @@ export const createPreviewRuntimeApiLoader =
     actorMode?: PreviewDemoActorMode
     dataSourceMode?: PreviewDataSourceMode
     runtimeSourceMode?: PreviewRuntimeSourceMode
-    responseMode?: 'success' | 'failure' | 'forbidden'
+    responseMode?: 'success' | 'failure' | 'forbidden' | 'missing'
   }) => {
     const fixture = getPreviewBrandFixture(fixtureId)
     const { request, serviceResponse } = await loadPreviewRuntimeConfig({

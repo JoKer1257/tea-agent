@@ -20,7 +20,7 @@ const selectedRuntimeSourceMode = ref<'draft' | 'published'>('draft')
 const selectedActorMode = ref<'brand_owner' | 'other_brand_member' | 'super_admin' | 'consumer'>(
   'brand_owner'
 )
-const responseMode = ref<'success' | 'failure' | 'forbidden'>('success')
+const responseMode = ref<'success' | 'failure' | 'forbidden' | 'missing'>('success')
 const loading = ref(true)
 const preview = ref()
 const errorState = ref<{
@@ -47,8 +47,10 @@ const provider = ref<{
   sourceLabel: string
   sourceMode: string
 } | null>(null)
+let latestLoadId = 0
 
 const loadPreview = async () => {
+  const loadId = ++latestLoadId
   loading.value = true
   errorState.value = null
   provider.value = null
@@ -62,14 +64,26 @@ const loadPreview = async () => {
       responseMode: responseMode.value
     })
 
+    if (loadId !== latestLoadId) {
+      return
+    }
+
     preview.value = result.preview
     provider.value = result.provider
     request.value = result.request
   } catch (error) {
+    if (loadId !== latestLoadId) {
+      return
+    }
+
     preview.value = null
     provider.value = null
     request.value = null
     errorState.value = error as { code: string; hint?: string; message: string }
+  }
+
+  if (loadId !== latestLoadId) {
+    return
   }
 
   loading.value = false
@@ -92,7 +106,7 @@ watch(selectedActorMode, async () => {
 })
 
 watch(responseMode, async (mode) => {
-  if (mode === 'failure' || mode === 'forbidden' || !errorState.value) {
+  if (mode === 'failure' || mode === 'forbidden' || mode === 'missing' || !errorState.value) {
     await loadPreview()
   }
 })
@@ -169,6 +183,7 @@ onMounted(async () => {
           <option value="success">成功</option>
           <option value="failure">失败</option>
           <option value="forbidden">无权限</option>
+          <option value="missing">缺失配置</option>
         </select>
       </label>
     </header>

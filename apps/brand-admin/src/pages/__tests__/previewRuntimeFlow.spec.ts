@@ -143,6 +143,20 @@ describe('preview runtime flow', () => {
     })
   })
 
+  it('rejects with a stable missing-config error in missing mode', async () => {
+    await expect(
+      loadBrandConfigPreviewPageProps({
+        fixtureId: 'mountain-mist',
+        responseMode: 'missing',
+        runtimeSourceMode: 'published'
+      })
+    ).rejects.toMatchObject({
+      code: 'runtime_config_not_found',
+      hint: '请先发布该品牌的运行时配置后再查看发布态预览',
+      message: '未找到该品牌的已发布运行时配置'
+    })
+  })
+
   it('supports injecting a preview service adapter for async demo flows', async () => {
     const adapterCalls: Array<Record<string, unknown>> = []
     const loadFromAdapter = createPreviewRuntimeApiLoader({

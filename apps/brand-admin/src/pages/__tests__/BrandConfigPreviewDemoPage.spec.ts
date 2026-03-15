@@ -108,6 +108,20 @@ describe('brand config preview demo page', () => {
     expect(wrapper.find('.preview-page').exists()).toBe(false)
   })
 
+  it('renders a missing-config state for published runtime mode', async () => {
+    const wrapper = mount(BrandConfigPreviewDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-preview-runtime-source-select"]').setValue('published')
+    await wrapper.get('[data-testid="brand-preview-response-mode-select"]').setValue('missing')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('未找到该品牌的已发布运行时配置')
+    expect(wrapper.text()).toContain('runtime_config_not_found')
+    expect(wrapper.text()).toContain('请先发布该品牌的运行时配置后再查看发布态预览')
+    expect(wrapper.find('.preview-page').exists()).toBe(false)
+  })
+
   it('switches actor mode and gets a forbidden state from the runtime service', async () => {
     const wrapper = mount(BrandConfigPreviewDemoPage)
 
