@@ -85,4 +85,106 @@ describe('runtime config provider', () => {
       templateId: 'coastal-story'
     })
   })
+
+  it('uses draft and published loaders based on source mode', async () => {
+    const calls = []
+    const provider = createPreviewRuntimeConfigProvider({
+      loadDraftSeed: async (input) => {
+        calls.push({
+          loader: 'draft',
+          ...input
+        })
+
+        return {
+          brandId: input.brandId,
+          brandName: '草稿品牌',
+          draftVersion: input.draftVersion,
+          providerMeta: {
+            provider: 'draft-loader',
+            sourceMode: 'draft'
+          },
+          slogan: '草稿配置链路',
+          sourceMode: 'draft',
+          templateId: 'draft-template'
+        }
+      },
+      loadPublishedSeed: async (input) => {
+        calls.push({
+          loader: 'published',
+          ...input
+        })
+
+        return {
+          brandId: input.brandId,
+          brandName: '已发布品牌',
+          draftVersion: input.draftVersion,
+          providerMeta: {
+            provider: 'published-loader',
+            sourceMode: 'published'
+          },
+          slogan: '已发布配置链路',
+          sourceMode: 'published',
+          templateId: 'published-template'
+        }
+      }
+    })
+
+    const draftResult = await provider({
+      brandId: 'brand_001',
+      draftVersion: 5,
+      sourceMode: 'draft'
+    })
+
+    const publishedResult = await provider({
+      brandId: 'brand_001',
+      draftVersion: 5,
+      sourceMode: 'published'
+    })
+
+    expect(calls).toEqual([
+      {
+        brandId: 'brand_001',
+        draftVersion: 5,
+        loader: 'draft',
+        sourceMode: 'draft'
+      },
+      {
+        brandId: 'brand_001',
+        draftVersion: 5,
+        loader: 'published',
+        sourceMode: 'published'
+      }
+    ])
+
+    expect(draftResult.providerMeta).toEqual({
+      provider: 'draft-loader',
+      sourceMode: 'draft'
+    })
+    expect(draftResult.sourceMode).toBe('draft')
+    expect(publishedResult.providerMeta).toEqual({
+      provider: 'published-loader',
+      sourceMode: 'published'
+    })
+    expect(publishedResult.sourceMode).toBe('published')
+  })
+
+  it('uses the cloudbase adapter skeleton as the default published seed loader', async () => {
+    const provider = createPreviewRuntimeConfigProvider()
+
+    const result = await provider({
+      brandId: 'brand_003',
+      draftVersion: 9,
+      sourceMode: 'published'
+    })
+
+    expect(result.providerMeta).toEqual({
+      collection: 'brand_runtime_configs',
+      documentId: 'published_brand_003_v9',
+      envId: 'tea-platform-preview',
+      provider: 'cloudbase-adapter-skeleton',
+      sourceMode: 'published'
+    })
+    expect(result.sourceMode).toBe('published')
+    expect(result.templateId).toBe('cloudbase-published-template')
+  })
 })
