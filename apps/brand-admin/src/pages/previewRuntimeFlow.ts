@@ -1,8 +1,10 @@
 import { createBrandConfigPreviewModel } from './brandConfigPreviewModel'
 import {
+  createPreviewRuntimeConfigQuery,
   buildMockPreviewRuntimeConfig,
   createPreviewRuntimeConfigServiceResponse
 } from '../../../../src/core/runtime-config/previewRuntimeConfigService.js'
+import { getPreviewBrandFixture } from './previewBrandFixtures'
 
 interface PreviewRuntimeFlowInput {
   brandId: string
@@ -35,3 +37,19 @@ export const createBrandConfigPreviewPageProps = ({
     preview: createBrandConfigPreviewModel(serviceResponse)
   }
 }
+
+const createMockPreviewRuntimeApiLoader =
+  () =>
+  async ({ fixtureId }: { fixtureId: 'mountain-mist' | 'tidal-tea' }) => {
+    const fixture = getPreviewBrandFixture(fixtureId)
+
+    return {
+      ...createBrandConfigPreviewPageProps(fixture),
+      request: createPreviewRuntimeConfigQuery({
+        brandId: fixture.brandId,
+        draftVersion: fixture.draftVersion
+      })
+    }
+  }
+
+export const loadBrandConfigPreviewPageProps = createMockPreviewRuntimeApiLoader()

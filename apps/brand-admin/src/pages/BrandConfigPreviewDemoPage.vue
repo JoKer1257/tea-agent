@@ -1,17 +1,40 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import BrandConfigPreviewPage from './BrandConfigPreviewPage.vue'
-import { createBrandConfigPreviewPageProps } from './previewRuntimeFlow'
-import { createFixtureSelectorOptions, getPreviewBrandFixture } from './previewBrandFixtures'
+import { loadBrandConfigPreviewPageProps } from './previewRuntimeFlow'
+import { createFixtureSelectorOptions } from './previewBrandFixtures'
 
 const fixtureOptions = createFixtureSelectorOptions()
 const selectedFixtureId = ref<'mountain-mist' | 'tidal-tea'>('mountain-mist')
+const loading = ref(true)
+const preview = ref()
+const request = ref<{
+  path: string
+  query: {
+    brandId: string
+    draftVersion: string
+  }
+} | null>(null)
 
-const preview = computed(() => {
-  const fixture = getPreviewBrandFixture(selectedFixtureId.value)
+const loadPreview = async () => {
+  loading.value = true
 
-  return createBrandConfigPreviewPageProps(fixture).preview
+  const result = await loadBrandConfigPreviewPageProps({
+    fixtureId: selectedFixtureId.value
+  })
+
+  preview.value = result.preview
+  request.value = result.request
+  loading.value = false
+}
+
+watch(selectedFixtureId, async () => {
+  await loadPreview()
+})
+
+onMounted(async () => {
+  await loadPreview()
 })
 </script>
 
@@ -34,7 +57,17 @@ const preview = computed(() => {
       </label>
     </header>
 
-    <BrandConfigPreviewPage :preview="preview" />
+    <section v-if="loading" class="preview-demo-page__loading">正在载入示例数据</section>
+
+    <section v-else-if="request" class="preview-demo-page__request">
+      <p class="preview-demo-page__request-eyebrow">Mock API</p>
+      <p class="preview-demo-page__request-path">{{ request.path }}</p>
+      <p class="preview-demo-page__request-query">
+        brandId={{ request.query.brandId }} · draftVersion={{ request.query.draftVersion }}
+      </p>
+    </section>
+
+    <BrandConfigPreviewPage v-if="preview" :preview="preview" />
   </section>
 </template>
 
@@ -88,5 +121,33 @@ const preview = computed(() => {
   background: rgba(255, 255, 255, 0.88);
   color: #24392a;
   font-size: 15px;
+}
+
+.preview-demo-page__loading,
+.preview-demo-page__request {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid rgba(36, 57, 42, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.preview-demo-page__loading {
+  color: #516253;
+}
+
+.preview-demo-page__request-eyebrow {
+  margin: 0;
+  color: #bc611e;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.preview-demo-page__request-path,
+.preview-demo-page__request-query {
+  margin: 0;
+  color: #24392a;
 }
 </style>
