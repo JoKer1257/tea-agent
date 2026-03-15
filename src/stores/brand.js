@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { createThemeVars } from '../core/runtime-config/runtimeConfigLoader.js'
 
 export const useBrandStore = defineStore('brand', {
   state: () => ({
@@ -32,13 +33,12 @@ export const useBrandStore = defineStore('brand', {
 
   getters: {
     currentSku: (state) => state.skus.find(s => s.id === state.currentSkuId) || state.skus[0] || null,
-    themeVars: (state) => ({
-      '--theme-primary': state.brand.theme.primaryColor,
-      '--theme-accent': state.brand.theme.accentColor,
-      '--theme-bg': state.brand.theme.bgColor,
-      '--theme-text-main': '#0C0A09',
-      '--theme-text-sub': '#78716C'
-    })
+    themeVars: (state) =>
+      createThemeVars({
+        accentColor: state.brand.theme.accentColor,
+        bgColor: state.brand.theme.bgColor,
+        primaryColor: state.brand.theme.primaryColor
+      })
   },
 
   actions: {
