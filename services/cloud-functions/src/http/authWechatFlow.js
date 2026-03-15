@@ -1,4 +1,5 @@
 import { buildWeChatAuthResponse, validateWeChatLoginCode } from './authWechat.js'
+import { resolveMockUserIdFromIdentity } from './authUserMergeMock.js'
 import {
   createConsumerSessionEnvelope,
   createWeChatCodeExchangeInput,
@@ -9,6 +10,7 @@ export const createWeChatAuthFlowResult = ({
   brandId,
   code,
   exchangedIdentity,
+  identityStore,
   issuedToken,
   userId
 }) => {
@@ -32,11 +34,19 @@ export const createWeChatAuthFlowResult = ({
     unionid: exchangedIdentity.unionid
   })
 
+  const resolvedUserId =
+    userId ??
+    resolveMockUserIdFromIdentity({
+      identityStore,
+      openid: identity.openid,
+      unionid: identity.unionid
+    }).userId
+
   const session = createConsumerSessionEnvelope({
     brandId,
     openid: identity.openid,
     unionid: identity.unionid,
-    userId
+    userId: resolvedUserId
   })
 
   return buildWeChatAuthResponse({
