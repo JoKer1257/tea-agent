@@ -64,4 +64,17 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('耗时 18ms')
     expect(wrapper.find('.preview-page').exists()).toBe(true)
   })
+
+  it('renders a forbidden state when mock api mode is switched to forbidden', async () => {
+    const wrapper = mount(BrandConfigPreviewDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-preview-response-mode-select"]').setValue('forbidden')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('当前账号没有预览该品牌配置的权限')
+    expect(wrapper.text()).toContain('preview_forbidden')
+    expect(wrapper.text()).toContain('请切换品牌身份或联系管理员开通预览权限')
+    expect(wrapper.find('.preview-page').exists()).toBe(false)
+  })
 })

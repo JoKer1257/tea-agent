@@ -67,4 +67,17 @@ describe('preview runtime flow', () => {
       message: '模拟接口异常'
     })
   })
+
+  it('rejects with a stable forbidden error in forbidden mode', async () => {
+    await expect(
+      loadBrandConfigPreviewPageProps({
+        fixtureId: 'mountain-mist',
+        responseMode: 'forbidden'
+      })
+    ).rejects.toMatchObject({
+      code: 'preview_forbidden',
+      hint: '请切换品牌身份或联系管理员开通预览权限',
+      message: '当前账号没有预览该品牌配置的权限'
+    })
+  })
 })

@@ -7,7 +7,7 @@ import { createFixtureSelectorOptions } from './previewBrandFixtures'
 
 const fixtureOptions = createFixtureSelectorOptions()
 const selectedFixtureId = ref<'mountain-mist' | 'tidal-tea'>('mountain-mist')
-const responseMode = ref<'success' | 'failure'>('success')
+const responseMode = ref<'success' | 'failure' | 'forbidden'>('success')
 const loading = ref(true)
 const preview = ref()
 const errorState = ref<{
@@ -51,7 +51,7 @@ watch(selectedFixtureId, async () => {
 })
 
 watch(responseMode, async (mode) => {
-  if (mode === 'failure' || !errorState.value) {
+  if (mode === 'failure' || mode === 'forbidden' || !errorState.value) {
     await loadPreview()
   }
 })
@@ -87,6 +87,7 @@ onMounted(async () => {
         >
           <option value="success">成功</option>
           <option value="failure">失败</option>
+          <option value="forbidden">无权限</option>
         </select>
       </label>
     </header>

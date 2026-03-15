@@ -45,13 +45,21 @@ const createMockPreviewRuntimeApiLoader =
     responseMode = 'success'
   }: {
     fixtureId: 'mountain-mist' | 'tidal-tea'
-    responseMode?: 'success' | 'failure'
+    responseMode?: 'success' | 'failure' | 'forbidden'
   }) => {
     if (responseMode === 'failure') {
       throw {
         code: 'preview_fetch_failed',
         hint: '切回成功后可重试示例请求',
         message: '模拟接口异常'
+      }
+    }
+
+    if (responseMode === 'forbidden') {
+      throw {
+        code: 'preview_forbidden',
+        hint: '请切换品牌身份或联系管理员开通预览权限',
+        message: '当前账号没有预览该品牌配置的权限'
       }
     }
 
