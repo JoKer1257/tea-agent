@@ -1,4 +1,5 @@
 import { createHttpRouteRegistry } from './routeRegistry.js'
+import { createRequestContext } from './requestContext.js'
 
 export const createHttpEntry = ({ registry }) => (request) => {
   const handler = registry[request.routeId]
@@ -12,7 +13,10 @@ export const createHttpEntry = ({ registry }) => (request) => {
     }
   }
 
-  return handler(request)
+  return handler({
+    ...request,
+    context: createRequestContext(request)
+  })
 }
 
 export const createDefaultHttpEntry = () =>
