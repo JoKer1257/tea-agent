@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+
+import { createDefaultHttpEntry, createHttpEntry } from '../httpEntry.js'
+
+describe('http entry binding', () => {
+  it('dispatches a route id into the provided registry', () => {
+    const entry = createHttpEntry({
+      registry: {
+        'health.check': ({ requestId }) => ({ ok: true, requestId })
+      }
+    })
+
+    expect(
+      entry({
+        requestId: 'req_health_1',
+        routeId: 'health.check'
+      })
+    ).toEqual({
+      ok: true,
+      requestId: 'req_health_1'
+    })
+  })
+
+  it('returns a stable not found response for unknown routes', () => {
+    const entry = createHttpEntry({ registry: {} })
+
+    expect(
+      entry({
+        requestId: 'req_missing_1',
+        routeId: 'unknown.route'
+      })
+    ).toEqual({
+      error: 'route_not_found',
+      requestId: 'req_missing_1',
+      routeId: 'unknown.route',
+      status: 404
+    })
+  })
+
+  it('uses the default route registry for event collection routes', () => {
+    const entry = createDefaultHttpEntry()
+
+    expect(
+      entry({
+        body: {
+          brand_id: 'brand_001',
+          event: 'page_view',
+          timestamp: '2026-03-15T10:00:00Z'
+        },
+        now: '2026-03-15T10:00:01Z',
+        requestId: 'req_1',
+        routeId: 'events.collect',
+        tokenPayload: {
+          actor_type: 'consumer',
+          brand_id: 'brand_001',
+          sub: 'usr_1'
+        }
+      })
+    ).toEqual({
+      accepted: 1,
+      requestId: 'req_1',
+      status: 'accepted'
+    })
+  })
+})
