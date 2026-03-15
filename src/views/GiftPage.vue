@@ -99,7 +99,7 @@ const giftList = ref([
 ])
 
 const selectGift = (gift) => {
-  router.push(`/gift/${gift.id}`)
+  router.push({ name: 'gift-detail', params: { id: gift.id } })
 }
 </script>
 

@@ -18,4 +18,22 @@ describe('router baseline smoke', () => {
 
     expect(new Set(names).size).toBe(names.length)
   })
+
+  it('covers the known in-app navigation targets', () => {
+    const paths = router.getRoutes().map((route) => route.path)
+
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        '/tea/:id',
+        '/gift/:id',
+        '/tasting',
+        '/collection',
+        '/coupons',
+        '/orders',
+        '/addresses',
+        '/settings',
+        '/login'
+      ])
+    )
+  })
 })

@@ -96,6 +96,6 @@ const teaList = ref([
 ])
 
 const viewTeaDetail = (tea) => {
-  router.push(`/tea/${tea.id}`)
+  router.push({ name: 'tea-detail', params: { id: tea.id } })
 }
 </script>

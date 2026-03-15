@@ -95,42 +95,42 @@ const menuItems = ref([
     title: '我的品鉴',
     icon: 'fa fa-book',
     badge: '3',
-    route: '/tasting'
+    route: { name: 'profile-tasting' }
   },
   {
     id: 2,
     title: '我的收藏',
     icon: 'fa fa-heart',
     badge: null,
-    route: '/collection'
+    route: { name: 'profile-collection' }
   },
   {
     id: 3,
     title: '优惠券',
     icon: 'fa fa-ticket',
     badge: '2',
-    route: '/coupons'
+    route: { name: 'profile-coupons' }
   },
   {
     id: 4,
     title: '订单记录',
     icon: 'fa fa-list-alt',
     badge: null,
-    route: '/orders'
+    route: { name: 'profile-orders' }
   },
   {
     id: 5,
     title: '地址管理',
     icon: 'fa fa-map-marker',
     badge: null,
-    route: '/addresses'
+    route: { name: 'profile-addresses' }
   },
   {
     id: 6,
     title: '设置',
     icon: 'fa fa-cog',
     badge: null,
-    route: '/settings'
+    route: { name: 'profile-settings' }
   }
 ])
 
@@ -151,7 +151,7 @@ const logout = () => {
   // 清除用户信息
   localStorage.removeItem('userInfo')
   // 跳转到登录页
-  router.push('/login')
+  router.push({ name: 'login' })
 }
 </script>
 
