@@ -16,8 +16,13 @@ describe('http entry binding', () => {
         routeId: 'health.check'
       })
     ).toEqual({
-      ok: true,
-      requestId: 'req_health_1'
+      data: {
+        ok: true,
+        requestId: 'req_health_1'
+      },
+      requestId: 'req_health_1',
+      routeId: 'health.check',
+      success: true
     })
   })
 
@@ -30,9 +35,13 @@ describe('http entry binding', () => {
         routeId: 'unknown.route'
       })
     ).toEqual({
-      error: 'route_not_found',
+      error: {
+        code: 'route_not_found',
+        message: 'Route not found'
+      },
       requestId: 'req_missing_1',
       routeId: 'unknown.route',
+      success: false,
       status: 404
     })
   })
@@ -57,9 +66,14 @@ describe('http entry binding', () => {
         }
       })
     ).toEqual({
-      accepted: 1,
+      data: {
+        accepted: 1,
+        requestId: 'req_1',
+        status: 'accepted'
+      },
       requestId: 'req_1',
-      status: 'accepted'
+      routeId: 'events.collect',
+      success: true
     })
   })
 })
