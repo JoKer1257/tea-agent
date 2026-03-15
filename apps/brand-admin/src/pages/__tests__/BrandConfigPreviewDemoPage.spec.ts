@@ -22,6 +22,19 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('req_preview_brand_001')
   })
 
+  it('switches to fixture data mode and shows the seeded brand preview', async () => {
+    const wrapper = mount(BrandConfigPreviewDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-preview-data-source-select"]').setValue('fixture')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('山雾茶社')
+    expect(wrapper.text()).toContain('classic-landing')
+    expect(wrapper.text()).toContain('fixture-seed')
+    expect(wrapper.text()).toContain('requestId=fixture_brand_001_7')
+  })
+
   it('switches between brand fixtures from the demo selector', async () => {
     const wrapper = mount(BrandConfigPreviewDemoPage)
 

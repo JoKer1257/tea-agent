@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createPreviewDemoActorTokenPayload,
+  createPreviewDataSourceOptions,
   createPreviewRuntimeApiLoader,
   createBrandConfigPreviewPageProps,
   loadBrandConfigPreviewPageProps
@@ -93,6 +94,19 @@ describe('preview runtime flow', () => {
     })
   })
 
+  it('exposes fixture and runtime data source modes for the preview demo', () => {
+    expect(createPreviewDataSourceOptions()).toEqual([
+      {
+        label: 'Runtime Client',
+        value: 'runtime'
+      },
+      {
+        label: 'Fixture Seed',
+        value: 'fixture'
+      }
+    ])
+  })
+
   it('rejects with a stable mock api error in failure mode', async () => {
     await expect(
       loadBrandConfigPreviewPageProps({
@@ -161,6 +175,7 @@ describe('preview runtime flow', () => {
       {
         actorMode: 'brand_owner',
         brandId: 'brand_001',
+        dataSourceMode: 'runtime',
         draftVersion: 7,
         fixtureId: 'mountain-mist',
         responseMode: 'success'
@@ -185,6 +200,36 @@ describe('preview runtime flow', () => {
           draftVersion: '7'
         },
         source: 'custom-preview-adapter'
+      }
+    })
+  })
+
+  it('can load preview props from the fixture seed mode', async () => {
+    const result = await loadBrandConfigPreviewPageProps({
+      dataSourceMode: 'fixture',
+      fixtureId: 'mountain-mist'
+    })
+
+    expect(result).toEqual({
+      preview: {
+        brandName: '山雾茶社',
+        draftVersion: 7,
+        moduleCountLabel: '3 个模块',
+        modules: ['hero', 'product-grid', 'coupon-strip'],
+        slogan: '春山新芽，慢火出香',
+        templateId: 'classic-landing',
+        themeTokenCount: 2
+      },
+      request: {
+        draftVersion: '7',
+        latencyMs: 0,
+        path: '/admin/preview/runtime-config',
+        query: {
+          brandId: 'brand_001',
+          draftVersion: '7'
+        },
+        requestId: 'fixture_brand_001_7',
+        source: 'fixture-seed'
       }
     })
   })

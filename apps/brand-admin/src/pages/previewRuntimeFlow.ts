@@ -27,6 +27,8 @@ export type PreviewDemoActorMode =
   | 'super_admin'
   | 'consumer'
 
+export type PreviewDataSourceMode = 'runtime' | 'fixture'
+
 export const createBrandConfigPreviewPageProps = ({
   brandId,
   brandName,
@@ -104,6 +106,17 @@ export const createPreviewDemoActorOptions = () => [
   }
 ] as const
 
+export const createPreviewDataSourceOptions = () => [
+  {
+    label: 'Runtime Client',
+    value: 'runtime'
+  },
+  {
+    label: 'Fixture Seed',
+    value: 'fixture'
+  }
+] as const
+
 const previewRuntimeServiceClient = createPreviewRuntimeConfigClient({
   requestPreviewRuntimeConfig: async (request) =>
     handleHttpRequest({
@@ -113,13 +126,48 @@ const previewRuntimeServiceClient = createPreviewRuntimeConfigClient({
     })
 })
 
+const createFixturePreviewRuntimeLoader = async ({
+  fixtureId
+}: {
+  fixtureId: 'mountain-mist' | 'tidal-tea'
+  actorMode?: PreviewDemoActorMode
+  responseMode?: 'success' | 'failure' | 'forbidden'
+}) => {
+  const fixture = getPreviewBrandFixture(fixtureId)
+  const mockPayload = buildMockPreviewRuntimeConfig({
+    brandName: fixture.brandName,
+    slogan: fixture.slogan,
+    templateId: fixture.templateId
+  })
+
+  return {
+    request: {
+      ...createPreviewRuntimeConfigQuery({
+        brandId: fixture.brandId,
+        draftVersion: fixture.draftVersion
+      }),
+      draftVersion: String(fixture.draftVersion),
+      latencyMs: 0,
+      requestId: `fixture_${fixture.brandId}_${fixture.draftVersion}`,
+      source: 'fixture-seed'
+    },
+    serviceResponse: createPreviewRuntimeConfigServiceResponse({
+      draftVersion: fixture.draftVersion,
+      runtimeConfig: mockPayload.runtimeConfig,
+      templateId: mockPayload.templateId
+    })
+  }
+}
+
 const createDemoPreviewRuntimeApiLoader = async ({
   fixtureId,
   actorMode = 'brand_owner',
+  dataSourceMode = 'runtime',
   responseMode = 'success'
 }: {
   fixtureId: 'mountain-mist' | 'tidal-tea'
   actorMode?: PreviewDemoActorMode
+  dataSourceMode?: PreviewDataSourceMode
   responseMode?: 'success' | 'failure' | 'forbidden'
 }) => {
   if (responseMode === 'failure') {
@@ -132,6 +180,14 @@ const createDemoPreviewRuntimeApiLoader = async ({
   }
 
   const fixture = getPreviewBrandFixture(fixtureId)
+
+  if (dataSourceMode === 'fixture') {
+    return createFixturePreviewRuntimeLoader({
+      fixtureId,
+      actorMode,
+      responseMode
+    })
+  }
 
   return previewRuntimeServiceClient({
     brandId: fixture.brandId,
@@ -152,9 +208,11 @@ export const createPreviewRuntimeApiLoader =
       draftVersion: number
       fixtureId: 'mountain-mist' | 'tidal-tea'
       actorMode?: PreviewDemoActorMode
+      dataSourceMode?: PreviewDataSourceMode
       responseMode?: 'success' | 'failure' | 'forbidden'
     }) => Promise<{
       request: {
+        draftVersion?: string
         latencyMs: number
         path: string
         query: Record<string, string>
@@ -178,10 +236,12 @@ export const createPreviewRuntimeApiLoader =
   async ({
     fixtureId,
     actorMode = 'brand_owner',
+    dataSourceMode = 'runtime',
     responseMode = 'success'
   }: {
     fixtureId: 'mountain-mist' | 'tidal-tea'
     actorMode?: PreviewDemoActorMode
+    dataSourceMode?: PreviewDataSourceMode
     responseMode?: 'success' | 'failure' | 'forbidden'
   }) => {
     const fixture = getPreviewBrandFixture(fixtureId)
@@ -190,6 +250,7 @@ export const createPreviewRuntimeApiLoader =
       draftVersion: fixture.draftVersion,
       fixtureId,
       actorMode,
+      dataSourceMode,
       responseMode
     })
 

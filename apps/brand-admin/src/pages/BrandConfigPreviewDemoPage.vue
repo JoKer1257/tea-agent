@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 
 import BrandConfigPreviewPage from './BrandConfigPreviewPage.vue'
 import {
+  createPreviewDataSourceOptions,
   createPreviewDemoActorOptions,
   loadBrandConfigPreviewPageProps
 } from './previewRuntimeFlow'
@@ -10,7 +11,9 @@ import { createFixtureSelectorOptions } from './previewBrandFixtures'
 
 const fixtureOptions = createFixtureSelectorOptions()
 const actorOptions = createPreviewDemoActorOptions()
+const dataSourceOptions = createPreviewDataSourceOptions()
 const selectedFixtureId = ref<'mountain-mist' | 'tidal-tea'>('mountain-mist')
+const selectedDataSourceMode = ref<'runtime' | 'fixture'>('runtime')
 const selectedActorMode = ref<'brand_owner' | 'other_brand_member' | 'super_admin' | 'consumer'>(
   'brand_owner'
 )
@@ -40,6 +43,7 @@ const loadPreview = async () => {
   try {
     const result = await loadBrandConfigPreviewPageProps({
       actorMode: selectedActorMode.value,
+      dataSourceMode: selectedDataSourceMode.value,
       fixtureId: selectedFixtureId.value,
       responseMode: responseMode.value
     })
@@ -56,6 +60,10 @@ const loadPreview = async () => {
 }
 
 watch(selectedFixtureId, async () => {
+  await loadPreview()
+})
+
+watch(selectedDataSourceMode, async () => {
   await loadPreview()
 })
 
@@ -87,6 +95,18 @@ onMounted(async () => {
           class="preview-demo-page__select"
         >
           <option v-for="option in fixtureOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
+      <label class="preview-demo-page__selector">
+        <span class="preview-demo-page__selector-label">数据来源模式</span>
+        <select
+          v-model="selectedDataSourceMode"
+          data-testid="brand-preview-data-source-select"
+          class="preview-demo-page__select"
+        >
+          <option v-for="option in dataSourceOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </option>
         </select>
