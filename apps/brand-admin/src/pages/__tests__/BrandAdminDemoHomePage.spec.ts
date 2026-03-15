@@ -9,8 +9,16 @@ describe('brand admin demo home page', () => {
 
     expect(wrapper.text()).toContain('品牌后台 Demo 首页')
     expect(wrapper.text()).toContain('品牌预览 Demo')
+    expect(wrapper.text()).toContain('配置页占位')
+    expect(wrapper.text()).toContain('模板页占位')
     expect(wrapper.get('[data-testid="brand-admin-demo-preview-link"]').attributes('href')).toBe(
       '#/admin/brand/preview-demo'
+    )
+    expect(wrapper.get('[data-testid="brand-admin-demo-config-link"]').attributes('href')).toBe(
+      '#/admin/brand/config'
+    )
+    expect(wrapper.get('[data-testid="brand-admin-demo-templates-link"]').attributes('href')).toBe(
+      '#/admin/brand/templates'
     )
   })
 })

@@ -6,8 +6,21 @@ defineOptions({
 const demoLinks = [
   {
     description: '查看运行时配置如何映射成品牌化预览页面。',
+    testId: 'brand-admin-demo-preview-link',
     href: '#/admin/brand/preview-demo',
     title: '品牌预览 Demo'
+  },
+  {
+    description: '进入当前配置页占位路由，后续替换成真实配置表单。',
+    testId: 'brand-admin-demo-config-link',
+    href: '#/admin/brand/config',
+    title: '配置页占位'
+  },
+  {
+    description: '进入模板管理占位路由，后续接入授权与版本发布能力。',
+    testId: 'brand-admin-demo-templates-link',
+    href: '#/admin/brand/templates',
+    title: '模板页占位'
   }
 ]
 </script>
@@ -25,7 +38,7 @@ const demoLinks = [
         v-for="link in demoLinks"
         :key="link.href"
         :href="link.href"
-        :data-testid="link.href === '#/admin/brand/preview-demo' ? 'brand-admin-demo-preview-link' : undefined"
+        :data-testid="link.testId"
         class="admin-demo-home__card"
       >
         <strong class="admin-demo-home__card-title">{{ link.title }}</strong>
