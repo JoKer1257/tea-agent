@@ -49,11 +49,19 @@ describe('http index entry', () => {
       },
       meta: {
         actorType: 'consumer',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'success'
+        }
       },
       requestId: 'req_1',
       routeId: 'events.collect',
-      success: true
+      success: true,
+      trace: {
+        handler: 'events.collect',
+        requestId: 'req_1',
+        routeId: 'events.collect'
+      }
     })
   })
 })
