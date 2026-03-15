@@ -15,10 +15,20 @@ export const createSuccessEnvelope = ({ data, meta, requestId, routeId, trace })
   ...(typeof trace === 'undefined' ? {} : { trace })
 })
 
-export const createErrorEnvelope = ({ code, meta, requestId, routeId, status, trace }) => ({
+export const createErrorEnvelope = ({
+  code,
+  hint,
+  message,
+  meta,
+  requestId,
+  routeId,
+  status,
+  trace
+}) => ({
   error: {
     code,
-    message: ERROR_MESSAGES[code] ?? 'Unexpected error'
+    ...(typeof hint === 'undefined' ? {} : { hint }),
+    message: message ?? ERROR_MESSAGES[code] ?? 'Unexpected error'
   },
   ...(typeof meta === 'undefined' ? {} : { meta }),
   requestId,

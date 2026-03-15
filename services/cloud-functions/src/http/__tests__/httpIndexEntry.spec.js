@@ -157,7 +157,8 @@ describe('http index entry', () => {
     ).toEqual({
       error: {
         code: 'preview_forbidden',
-        message: 'Unexpected error'
+        hint: '请切换品牌身份或联系管理员开通预览权限',
+        message: '当前账号没有预览该品牌配置的权限'
       },
       meta: {
         actorType: 'brand_member',

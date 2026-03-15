@@ -1,9 +1,16 @@
 import { createBrandConfigPreviewModel } from './brandConfigPreviewModel'
 import {
-  createPreviewRuntimeConfigQuery,
   buildMockPreviewRuntimeConfig,
+  createPreviewRuntimeConfigClient,
+  createPreviewRuntimeConfigQuery,
   createPreviewRuntimeConfigServiceResponse
 } from '../../../../src/core/runtime-config/previewRuntimeConfigService.js'
+import {
+  createBrandMemberTokenPayload,
+  createConsumerTokenPayload,
+  createSuperAdminTokenPayload
+} from '../../../../src/core/auth/tokenPayload.js'
+import { handleHttpRequest } from '../../../../services/cloud-functions/src/http/index.js'
 import { getPreviewBrandFixture } from './previewBrandFixtures'
 
 interface PreviewRuntimeFlowInput {
@@ -13,6 +20,12 @@ interface PreviewRuntimeFlowInput {
   slogan: string
   templateId: string
 }
+
+export type PreviewDemoActorMode =
+  | 'brand_owner'
+  | 'other_brand_member'
+  | 'super_admin'
+  | 'consumer'
 
 export const createBrandConfigPreviewPageProps = ({
   brandId,
@@ -38,67 +51,114 @@ export const createBrandConfigPreviewPageProps = ({
   }
 }
 
-const createMockPreviewRuntimeApiLoader = async ({
+export const createPreviewDemoActorTokenPayload = ({
+  actorMode,
+  fixtureBrandId
+}: {
+  actorMode: PreviewDemoActorMode
+  fixtureBrandId: string
+}) => {
+  if (actorMode === 'super_admin') {
+    return createSuperAdminTokenPayload({
+      mfaVerified: true,
+      subject: 'super_admin_demo'
+    })
+  }
+
+  if (actorMode === 'consumer') {
+    return createConsumerTokenPayload({
+      brandId: fixtureBrandId,
+      openid: `openid_${fixtureBrandId}`,
+      subject: `consumer_${fixtureBrandId}`,
+      unionid: `unionid_${fixtureBrandId}`
+    })
+  }
+
+  return createBrandMemberTokenPayload({
+    brandId:
+      actorMode === 'other_brand_member'
+        ? `brand_shadow_${fixtureBrandId.slice('brand_'.length)}`
+        : fixtureBrandId,
+    email: `${actorMode}@tea-agent.local`,
+    role: 'brand_admin',
+    subject: `${actorMode}_${fixtureBrandId}`
+  })
+}
+
+export const createPreviewDemoActorOptions = () => [
+  {
+    label: '品牌管理员（当前品牌）',
+    value: 'brand_owner'
+  },
+  {
+    label: '品牌管理员（其他品牌）',
+    value: 'other_brand_member'
+  },
+  {
+    label: '超级管理员',
+    value: 'super_admin'
+  },
+  {
+    label: '消费者',
+    value: 'consumer'
+  }
+] as const
+
+const previewRuntimeServiceClient = createPreviewRuntimeConfigClient({
+  requestPreviewRuntimeConfig: async (request) =>
+    handleHttpRequest({
+      ...request,
+      durationMs: 18,
+      requestId: `req_preview_${request.params.brandId}`
+    })
+})
+
+const createDemoPreviewRuntimeApiLoader = async ({
   fixtureId,
+  actorMode = 'brand_owner',
   responseMode = 'success'
 }: {
   fixtureId: 'mountain-mist' | 'tidal-tea'
+  actorMode?: PreviewDemoActorMode
   responseMode?: 'success' | 'failure' | 'forbidden'
 }) => {
   if (responseMode === 'failure') {
     throw {
       code: 'preview_fetch_failed',
       hint: '切回成功后可重试示例请求',
-      message: '模拟接口异常'
-    }
-  }
-
-  if (responseMode === 'forbidden') {
-    throw {
-      code: 'preview_forbidden',
-      hint: '请切换品牌身份或联系管理员开通预览权限',
-      message: '当前账号没有预览该品牌配置的权限'
+      message: '模拟接口异常',
+      status: 500
     }
   }
 
   const fixture = getPreviewBrandFixture(fixtureId)
-  const mockPayload = buildMockPreviewRuntimeConfig({
-    brandName: fixture.brandName,
-    slogan: fixture.slogan,
-    templateId: fixture.templateId
-  })
 
-  return {
-    request: {
-      ...createPreviewRuntimeConfigQuery({
-        brandId: fixture.brandId,
-        draftVersion: fixture.draftVersion
-      }),
-      latencyMs: 18,
-      source: 'mock-preview-service'
-    },
-    serviceResponse: createPreviewRuntimeConfigServiceResponse({
-      draftVersion: fixture.draftVersion,
-      runtimeConfig: mockPayload.runtimeConfig,
-      templateId: mockPayload.templateId
+  return previewRuntimeServiceClient({
+    brandId: fixture.brandId,
+    draftVersion: fixture.draftVersion,
+    tokenPayload: createPreviewDemoActorTokenPayload({
+      actorMode: responseMode === 'forbidden' ? 'consumer' : actorMode,
+      fixtureBrandId: fixture.brandId
     })
-  }
+  })
 }
 
 export const createPreviewRuntimeApiLoader =
   ({
-    loadPreviewRuntimeConfig = createMockPreviewRuntimeApiLoader
+    loadPreviewRuntimeConfig = createDemoPreviewRuntimeApiLoader
   }: {
     loadPreviewRuntimeConfig?: (input: {
       brandId: string
       draftVersion: number
       fixtureId: 'mountain-mist' | 'tidal-tea'
+      actorMode?: PreviewDemoActorMode
       responseMode?: 'success' | 'failure' | 'forbidden'
     }) => Promise<{
       request: {
         latencyMs: number
         path: string
         query: Record<string, string>
+        requestId?: string
         source: string
       }
       serviceResponse: {
@@ -117,9 +177,11 @@ export const createPreviewRuntimeApiLoader =
   } = {}) =>
   async ({
     fixtureId,
+    actorMode = 'brand_owner',
     responseMode = 'success'
   }: {
     fixtureId: 'mountain-mist' | 'tidal-tea'
+    actorMode?: PreviewDemoActorMode
     responseMode?: 'success' | 'failure' | 'forbidden'
   }) => {
     const fixture = getPreviewBrandFixture(fixtureId)
@@ -127,6 +189,7 @@ export const createPreviewRuntimeApiLoader =
       brandId: fixture.brandId,
       draftVersion: fixture.draftVersion,
       fixtureId,
+      actorMode,
       responseMode
     })
 

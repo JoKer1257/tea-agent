@@ -24,6 +24,8 @@ const mapHandlerError = (error) => {
   if (error && typeof error === 'object' && 'code' in error && 'status' in error) {
     return {
       code: error.code,
+      hint: error.hint,
+      message: error.message,
       status: error.status
     }
   }
@@ -85,7 +87,9 @@ export const createHttpEntry = ({ registry }) => (request) => {
 
     return createErrorEnvelope({
       code: mappedError.code,
+      hint: mappedError.hint,
       meta: createEnvelopeMeta(context, requestIdSource, 'error'),
+      message: mappedError.message,
       requestId: normalizedRequestId,
       routeId: normalizedRequest.routeId,
       status: mappedError.status,

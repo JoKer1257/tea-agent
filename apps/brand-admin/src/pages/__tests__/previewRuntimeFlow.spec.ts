@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createPreviewDemoActorTokenPayload,
   createPreviewRuntimeApiLoader,
   createBrandConfigPreviewPageProps,
   loadBrandConfigPreviewPageProps
@@ -37,23 +38,58 @@ describe('preview runtime flow', () => {
 
     expect(result).toEqual({
       preview: {
-        brandName: '潮汐茶铺',
+        brandName: 'brand_002 示例品牌',
         draftVersion: 3,
         moduleCountLabel: '3 个模块',
         modules: ['hero', 'product-grid', 'coupon-strip'],
-        slogan: '海风入盏，焙火回甘',
-        templateId: 'coastal-story',
+        slogan: '品牌预览骨架已连接',
+        templateId: 'preview-brand_002',
         themeTokenCount: 2
       },
       request: {
+        draftVersion: '3',
         latencyMs: 18,
         path: '/admin/preview/runtime-config',
         query: {
           brandId: 'brand_002',
           draftVersion: '3'
         },
-        source: 'mock-preview-service'
+        requestId: 'req_preview_brand_002',
+        source: 'runtime-config.get'
       }
+    })
+  })
+
+  it('creates actor-aware token payloads for the demo preview client', () => {
+    expect(
+      createPreviewDemoActorTokenPayload({
+        actorMode: 'brand_owner',
+        fixtureBrandId: 'brand_001'
+      })
+    ).toMatchObject({
+      actor_type: 'brand_member',
+      brand_id: 'brand_001',
+      role: 'brand_admin'
+    })
+
+    expect(
+      createPreviewDemoActorTokenPayload({
+        actorMode: 'other_brand_member',
+        fixtureBrandId: 'brand_001'
+      })
+    ).toMatchObject({
+      actor_type: 'brand_member',
+      brand_id: 'brand_shadow_001'
+    })
+
+    expect(
+      createPreviewDemoActorTokenPayload({
+        actorMode: 'super_admin',
+        fixtureBrandId: 'brand_001'
+      })
+    ).toMatchObject({
+      actor_type: 'super_admin',
+      role: 'super_admin'
     })
   })
 
@@ -123,6 +159,7 @@ describe('preview runtime flow', () => {
 
     expect(adapterCalls).toEqual([
       {
+        actorMode: 'brand_owner',
         brandId: 'brand_001',
         draftVersion: 7,
         fixtureId: 'mountain-mist',
