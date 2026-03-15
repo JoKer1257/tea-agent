@@ -30,4 +30,12 @@ describe('brand admin demo home page', () => {
     expect(wrapper.get('[data-testid="brand-admin-demo-templates-badge"]').text()).toBe('占位')
     expect(wrapper.text()).toContain('Phase 0 当前可直接走查')
   })
+
+  it('summarizes route readiness counts for the demo home', () => {
+    const wrapper = mount(BrandAdminDemoHomePage)
+
+    expect(wrapper.get('[data-testid="brand-admin-summary-demo-count"]').text()).toBe('1')
+    expect(wrapper.get('[data-testid="brand-admin-summary-placeholder-count"]').text()).toBe('2')
+    expect(wrapper.text()).toContain('当前共 3 个后台入口')
+  })
 })

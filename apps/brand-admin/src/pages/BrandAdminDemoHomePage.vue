@@ -32,6 +32,12 @@ const demoLinks = [
     title: '模板页占位'
   }
 ]
+
+const summary = {
+  demoCount: demoLinks.filter((link) => link.badge === '可演示').length,
+  placeholderCount: demoLinks.filter((link) => link.badge === '占位').length,
+  totalCount: demoLinks.length
+}
 </script>
 
 <template>
@@ -40,6 +46,21 @@ const demoLinks = [
       <p class="admin-demo-home__eyebrow">Phase 0</p>
       <h1 class="admin-demo-home__title">品牌后台 Demo 首页</h1>
       <p class="admin-demo-home__summary">当前先开放可演示入口，方便后续逐步替换成真实后台模块。</p>
+      <section class="admin-demo-home__summary-bar">
+        <p class="admin-demo-home__summary-line">当前共 {{ summary.totalCount }} 个后台入口</p>
+        <div class="admin-demo-home__summary-stats">
+          <span class="admin-demo-home__summary-pill">
+            可演示
+            <strong data-testid="brand-admin-summary-demo-count">{{ summary.demoCount }}</strong>
+          </span>
+          <span class="admin-demo-home__summary-pill">
+            占位
+            <strong data-testid="brand-admin-summary-placeholder-count">{{
+              summary.placeholderCount
+            }}</strong>
+          </span>
+        </div>
+      </section>
     </header>
 
     <nav class="admin-demo-home__grid">
@@ -93,6 +114,37 @@ const demoLinks = [
   max-width: 560px;
   color: #516253;
   line-height: 1.6;
+}
+
+.admin-demo-home__summary-bar {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(36, 57, 42, 0.1);
+}
+
+.admin-demo-home__summary-line {
+  margin: 0;
+  color: #24392a;
+  font-weight: 600;
+}
+
+.admin-demo-home__summary-stats {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-demo-home__summary-pill {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eef2ea;
+  color: #2f6b3f;
 }
 
 .admin-demo-home__grid {
