@@ -16,6 +16,9 @@ const currentRoute = computed(() => route.name)
 </script>
 
 <style>
+@import './assets/styles/global.css';
+@import 'https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css';
+
 /* 基础样式 */
 #app {
   font-family: 'PingFang SC', 'Noto Sans TC', 'Helvetica Neue', sans-serif;
@@ -23,14 +26,4 @@ const currentRoute = computed(() => route.name)
   margin: 0;
   padding: 0;
 }
-
-body {
-  margin: 0;
-  padding: 0;
-  background-color: #F2EFE9;
-}
-
-/* 引入全局样式和依赖 */
-@import './assets/styles/global.css';
-@import 'https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css';
 </style>
