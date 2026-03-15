@@ -42,9 +42,14 @@ describe('http index entry', () => {
         }
       })
     ).toEqual({
-      accepted: 1,
+      data: {
+        accepted: 1,
+        requestId: 'req_1',
+        status: 'accepted'
+      },
       requestId: 'req_1',
-      status: 'accepted'
+      routeId: 'events.collect',
+      success: true
     })
   })
 })
