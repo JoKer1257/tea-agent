@@ -166,13 +166,16 @@ describe('http index entry', () => {
       data: {
         draftVersion: 7,
         providerMeta: {
-          provider: 'seed-factory',
+          collection: 'brand_runtime_configs',
+          documentId: 'published_brand_001_v7',
+          envId: 'tea-platform-preview',
+          provider: 'cloudbase-adapter-skeleton',
           sourceMode: 'published'
         },
         runtimeConfig: {
           brand: {
-            name: 'brand_001 示例品牌',
-            slogan: '品牌预览骨架已连接'
+            name: 'published_published_brand_001_v7 示例品牌',
+            slogan: 'CloudBase 适配骨架待接真实数据'
           },
           modules: ['hero', 'product-grid', 'coupon-strip'],
           themeVars: {
@@ -181,7 +184,7 @@ describe('http index entry', () => {
           }
         },
         sourceMode: 'published',
-        templateId: 'preview-brand_001'
+        templateId: 'cloudbase-published-template'
       },
       meta: {
         actorType: 'brand_member',

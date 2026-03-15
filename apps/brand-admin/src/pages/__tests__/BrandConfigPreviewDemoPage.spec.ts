@@ -48,7 +48,7 @@ describe('brand config preview demo page', () => {
 
     expect(wrapper.text()).toContain('已发布配置')
     expect(wrapper.text()).toContain('published')
-    expect(wrapper.text()).toContain('seed-factory')
+    expect(wrapper.text()).toContain('cloudbase-adapter-skeleton')
   })
 
   it('switches between brand fixtures from the demo selector', async () => {
