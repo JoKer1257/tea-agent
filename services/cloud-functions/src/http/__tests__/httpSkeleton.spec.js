@@ -12,6 +12,7 @@ describe('cloud functions http skeleton', () => {
     expect(HTTP_ROUTE_IDS).toEqual([
       'health.check',
       'auth.token.introspect',
+      'auth.wechat.login',
       'runtime-config.get',
       'events.collect',
       'events.collect-batch'
