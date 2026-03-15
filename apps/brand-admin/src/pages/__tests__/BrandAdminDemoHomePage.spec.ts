@@ -1,0 +1,16 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import BrandAdminDemoHomePage from '../BrandAdminDemoHomePage.vue'
+
+describe('brand admin demo home page', () => {
+  it('renders demo navigation links for phase 0 pages', () => {
+    const wrapper = mount(BrandAdminDemoHomePage)
+
+    expect(wrapper.text()).toContain('品牌后台 Demo 首页')
+    expect(wrapper.text()).toContain('品牌预览 Demo')
+    expect(wrapper.get('[data-testid="brand-admin-demo-preview-link"]').attributes('href')).toBe(
+      '#/admin/brand/preview-demo'
+    )
+  })
+})
