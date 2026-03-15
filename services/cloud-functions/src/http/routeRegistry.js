@@ -2,10 +2,7 @@ import { createCollectResponse } from './eventsCollect.js'
 import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHandler.js'
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
 import { assertBrandPreviewAccess } from '../../../../src/core/auth/previewAccess.js'
-import {
-  buildMockPreviewRuntimeConfig,
-  createPreviewRuntimeConfigServiceResponse
-} from '../../../../src/core/runtime-config/previewRuntimeConfigService.js'
+import { createPreviewRuntimeConfigProvider } from './runtimeConfigProvider.js'
 
 const createHealthCheckHandler = () => ({ requestId }) => ({
   ok: true,
@@ -55,7 +52,9 @@ const createAuthWechatLoginHandler = () => ({
     issuedToken
   })
 
-const createRuntimeConfigHandler = () => ({ params = {}, query = {}, tokenPayload = {} }) => {
+const createRuntimeConfigHandler =
+  ({ loadPreviewRuntimeConfig }) =>
+  async ({ params = {}, query = {}, tokenPayload = {} }) => {
   const brandId = params.brandId ?? 'brand_unknown'
   const draftVersion = Number(query.version ?? 1)
 
@@ -67,23 +66,21 @@ const createRuntimeConfigHandler = () => ({ params = {}, query = {}, tokenPayloa
     })
   }
 
-  const mockPayload = buildMockPreviewRuntimeConfig({
-    brandName: `${brandId} 示例品牌`,
-    slogan: '品牌预览骨架已连接',
-    templateId: `preview-${brandId}`
-  })
-
-  return createPreviewRuntimeConfigServiceResponse({
+  return loadPreviewRuntimeConfig({
+    brandId,
     draftVersion,
-    runtimeConfig: mockPayload.runtimeConfig,
-    templateId: mockPayload.templateId
+    preview: Boolean(query.preview)
   })
 }
 
-export const createHttpRouteRegistry = () => ({
+export const createHttpRouteRegistry = ({
+  loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider()
+} = {}) => ({
   'health.check': createHealthCheckHandler(),
   'auth.wechat.login': createAuthWechatLoginHandler(),
-  'runtime-config.get': createRuntimeConfigHandler(),
+  'runtime-config.get': createRuntimeConfigHandler({
+    loadPreviewRuntimeConfig
+  }),
   'events.collect': createCollectEndpoint(),
   'events.collect-batch': createCollectBatchEndpoint()
 })

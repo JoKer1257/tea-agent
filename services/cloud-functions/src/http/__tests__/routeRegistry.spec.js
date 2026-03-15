@@ -60,13 +60,13 @@ describe('http route registry', () => {
     })
   })
 
-  it('binds runtime config preview requests to a stable preview response', () => {
+  it('binds runtime config preview requests to a stable preview response', async () => {
     const registry = createHttpRouteRegistry()
 
     expect(Object.keys(registry)).toContain('runtime-config.get')
 
     expect(
-      registry['runtime-config.get']({
+      await registry['runtime-config.get']({
         params: {
           brandId: 'brand_001'
         },
@@ -98,10 +98,10 @@ describe('http route registry', () => {
     })
   })
 
-  it('rejects preview requests when the brand member belongs to another brand', () => {
+  it('rejects preview requests when the brand member belongs to another brand', async () => {
     const registry = createHttpRouteRegistry()
 
-    try {
+    await expect(
       registry['runtime-config.get']({
         params: {
           brandId: 'brand_002'
@@ -117,13 +117,73 @@ describe('http route registry', () => {
           sub: 'member_001'
         }
       })
-    } catch (error) {
-      expect(error).toMatchObject({
-        code: 'preview_forbidden',
-        hint: '请切换品牌身份或联系管理员开通预览权限',
-        message: '当前账号没有预览该品牌配置的权限',
-        status: 403
+    ).rejects.toMatchObject({
+      code: 'preview_forbidden',
+      hint: '请切换品牌身份或联系管理员开通预览权限',
+      message: '当前账号没有预览该品牌配置的权限',
+      status: 403
+    })
+  })
+
+  it('uses an injected runtime config provider for preview responses', async () => {
+    const providerCalls = []
+    const registry = createHttpRouteRegistry({
+      loadPreviewRuntimeConfig: async (input) => {
+        providerCalls.push(input)
+
+        return {
+          draftVersion: input.draftVersion,
+          runtimeConfig: {
+            brand: {
+              name: '注入式品牌',
+              slogan: '通过 provider 提供'
+            },
+            modules: ['hero', 'story-strip'],
+            themeVars: {
+              '--brand-accent': '#123456'
+            }
+          },
+          templateId: 'provider-template'
+        }
+      }
+    })
+
+    expect(
+      await registry['runtime-config.get']({
+        params: {
+          brandId: 'brand_009'
+        },
+        query: {
+          preview: true,
+          version: 12
+        },
+        tokenPayload: {
+          actor_type: 'super_admin',
+          role: 'super_admin',
+          sub: 'super_001'
+        }
       })
-    }
+    ).toEqual({
+      draftVersion: 12,
+      runtimeConfig: {
+        brand: {
+          name: '注入式品牌',
+          slogan: '通过 provider 提供'
+        },
+        modules: ['hero', 'story-strip'],
+        themeVars: {
+          '--brand-accent': '#123456'
+        }
+      },
+      templateId: 'provider-template'
+    })
+
+    expect(providerCalls).toEqual([
+      {
+        brandId: 'brand_009',
+        draftVersion: 12,
+        preview: true
+      }
+    ])
   })
 })
