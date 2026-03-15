@@ -1,0 +1,37 @@
+import AdminShell from '../layouts/AdminShell.vue'
+
+export const adminRoutes = [
+  { path: '/admin', name: 'admin-home', component: AdminShell },
+  { path: '/admin/brand/config', name: 'admin-brand-config', component: AdminShell },
+  { path: '/admin/brand/templates', name: 'admin-brand-templates', component: AdminShell },
+  { path: '/admin/brand/preview', name: 'admin-brand-preview', component: AdminShell },
+  { path: '/admin/brands/:brandId', name: 'admin-brand-home', component: AdminShell }
+]
+
+export const createBrandAdminHomePath = (brandId: string) => `/admin/brands/${brandId}`
+
+export const canEnterBrandAdminRoute = ({
+  actorType,
+  routeBrandId,
+  tokenBrandId
+}: {
+  actorType: string
+  routeBrandId?: string
+  tokenBrandId?: string
+}) => {
+  if (actorType !== 'brand_member') {
+    return {
+      allowed: false,
+      redirectTo: '/home'
+    }
+  }
+
+  if (routeBrandId && tokenBrandId && routeBrandId !== tokenBrandId) {
+    return {
+      allowed: false,
+      redirectTo: '/admin'
+    }
+  }
+
+  return { allowed: true }
+}
