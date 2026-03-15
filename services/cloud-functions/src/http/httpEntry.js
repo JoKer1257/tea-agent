@@ -2,14 +2,22 @@ import { createHttpRouteRegistry } from './routeRegistry.js'
 import { createRequestContext } from './requestContext.js'
 import { createErrorEnvelope, createSuccessEnvelope } from './responseEnvelope.js'
 
-const createEnvelopeMeta = (context) => ({
-  actorType: context.actorType ?? 'anonymous'
+const createEnvelopeMeta = (context, requestIdSource) => ({
+  actorType: context.actorType ?? 'anonymous',
+  requestIdSource
 })
 
 const normalizeRequestId = ({ requestId, routeId }) =>
   requestId ?? `req_${String(routeId ?? 'unknown').replace(/[^a-zA-Z0-9]+/g, '_')}_auto`
 
 const mapHandlerError = (error) => {
+  if (error && typeof error === 'object' && 'code' in error && 'status' in error) {
+    return {
+      code: error.code,
+      status: error.status
+    }
+  }
+
   if (error instanceof TypeError) {
     return {
       code: 'invalid_request',
@@ -25,6 +33,7 @@ const mapHandlerError = (error) => {
 
 export const createHttpEntry = ({ registry }) => (request) => {
   const normalizedRequestId = normalizeRequestId(request)
+  const requestIdSource = request.requestId ? 'provided' : 'generated'
   const normalizedRequest = {
     ...request,
     requestId: normalizedRequestId
@@ -35,7 +44,7 @@ export const createHttpEntry = ({ registry }) => (request) => {
   if (!handler) {
     return createErrorEnvelope({
       code: 'route_not_found',
-      meta: createEnvelopeMeta(context),
+      meta: createEnvelopeMeta(context, requestIdSource),
       requestId: normalizedRequestId,
       routeId: normalizedRequest.routeId,
       status: 404
@@ -48,7 +57,7 @@ export const createHttpEntry = ({ registry }) => (request) => {
         ...normalizedRequest,
         context
       }),
-      meta: createEnvelopeMeta(context),
+      meta: createEnvelopeMeta(context, requestIdSource),
       requestId: normalizedRequestId,
       routeId: normalizedRequest.routeId
     })
@@ -57,7 +66,7 @@ export const createHttpEntry = ({ registry }) => (request) => {
 
     return createErrorEnvelope({
       code: mappedError.code,
-      meta: createEnvelopeMeta(context),
+      meta: createEnvelopeMeta(context, requestIdSource),
       requestId: normalizedRequestId,
       routeId: normalizedRequest.routeId,
       status: mappedError.status

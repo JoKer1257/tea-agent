@@ -1,7 +1,9 @@
 const ERROR_MESSAGES = {
+  forbidden: 'Forbidden',
   invalid_request: 'Invalid request',
   internal_error: 'Internal server error',
-  route_not_found: 'Route not found'
+  route_not_found: 'Route not found',
+  unauthorized: 'Unauthorized'
 }
 
 export const createSuccessEnvelope = ({ data, meta, requestId, routeId }) => ({

@@ -21,7 +21,8 @@ describe('http entry binding', () => {
         requestId: 'req_health_1'
       },
       meta: {
-        actorType: 'anonymous'
+        actorType: 'anonymous',
+        requestIdSource: 'provided'
       },
       requestId: 'req_health_1',
       routeId: 'health.check',
@@ -46,7 +47,8 @@ describe('http entry binding', () => {
         requestId: 'req_health_check_auto'
       },
       meta: {
-        actorType: 'anonymous'
+        actorType: 'anonymous',
+        requestIdSource: 'generated'
       },
       requestId: 'req_health_check_auto',
       routeId: 'health.check',
@@ -68,7 +70,8 @@ describe('http entry binding', () => {
         message: 'Route not found'
       },
       meta: {
-        actorType: 'anonymous'
+        actorType: 'anonymous',
+        requestIdSource: 'provided'
       },
       requestId: 'req_missing_1',
       routeId: 'unknown.route',
@@ -103,7 +106,8 @@ describe('http entry binding', () => {
         status: 'accepted'
       },
       meta: {
-        actorType: 'consumer'
+        actorType: 'consumer',
+        requestIdSource: 'provided'
       },
       requestId: 'req_1',
       routeId: 'events.collect',
@@ -131,7 +135,8 @@ describe('http entry binding', () => {
         message: 'Internal server error'
       },
       meta: {
-        actorType: 'anonymous'
+        actorType: 'anonymous',
+        requestIdSource: 'provided'
       },
       requestId: 'req_fail_1',
       routeId: 'health.check',
@@ -159,11 +164,48 @@ describe('http entry binding', () => {
         message: 'Invalid request'
       },
       meta: {
-        actorType: 'anonymous'
+        actorType: 'anonymous',
+        requestIdSource: 'generated'
       },
       requestId: 'req_health_check_auto',
       routeId: 'health.check',
       status: 400,
+      success: false
+    })
+  })
+
+  it('maps explicit auth errors into stable envelopes', () => {
+    const entry = createHttpEntry({
+      registry: {
+        'health.check': () => {
+          throw {
+            code: 'forbidden',
+            status: 403
+          }
+        }
+      }
+    })
+
+    expect(
+      entry({
+        requestId: 'req_forbidden_1',
+        routeId: 'health.check',
+        tokenPayload: {
+          actor_type: 'brand_member'
+        }
+      })
+    ).toEqual({
+      error: {
+        code: 'forbidden',
+        message: 'Forbidden'
+      },
+      meta: {
+        actorType: 'brand_member',
+        requestIdSource: 'provided'
+      },
+      requestId: 'req_forbidden_1',
+      routeId: 'health.check',
+      status: 403,
       success: false
     })
   })

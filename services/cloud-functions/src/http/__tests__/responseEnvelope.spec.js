@@ -10,7 +10,8 @@ describe('http response envelope', () => {
           accepted: 1
         },
         meta: {
-          actorType: 'consumer'
+          actorType: 'consumer',
+          requestIdSource: 'provided'
         },
         requestId: 'req_1',
         routeId: 'events.collect'
@@ -20,7 +21,8 @@ describe('http response envelope', () => {
         accepted: 1
       },
       meta: {
-        actorType: 'consumer'
+        actorType: 'consumer',
+        requestIdSource: 'provided'
       },
       requestId: 'req_1',
       routeId: 'events.collect',
@@ -33,7 +35,8 @@ describe('http response envelope', () => {
       createErrorEnvelope({
         code: 'internal_error',
         meta: {
-          actorType: 'anonymous'
+          actorType: 'anonymous',
+          requestIdSource: 'provided'
         },
         requestId: 'req_internal_1',
         routeId: 'events.collect',
@@ -45,7 +48,8 @@ describe('http response envelope', () => {
         message: 'Internal server error'
       },
       meta: {
-        actorType: 'anonymous'
+        actorType: 'anonymous',
+        requestIdSource: 'provided'
       },
       requestId: 'req_internal_1',
       routeId: 'events.collect',
@@ -78,6 +82,10 @@ describe('http response envelope', () => {
     expect(
       createErrorEnvelope({
         code: 'invalid_request',
+        meta: {
+          actorType: 'anonymous',
+          requestIdSource: 'generated'
+        },
         requestId: 'req_bad_1',
         routeId: 'health.check',
         status: 400
@@ -87,9 +95,69 @@ describe('http response envelope', () => {
         code: 'invalid_request',
         message: 'Invalid request'
       },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'generated'
+      },
       requestId: 'req_bad_1',
       routeId: 'health.check',
       status: 400,
+      success: false
+    })
+  })
+
+  it('creates a stable unauthorized envelope', () => {
+    expect(
+      createErrorEnvelope({
+        code: 'unauthorized',
+        meta: {
+          actorType: 'anonymous',
+          requestIdSource: 'generated'
+        },
+        requestId: 'req_auth_1',
+        routeId: 'auth.wechat.login',
+        status: 401
+      })
+    ).toEqual({
+      error: {
+        code: 'unauthorized',
+        message: 'Unauthorized'
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'generated'
+      },
+      requestId: 'req_auth_1',
+      routeId: 'auth.wechat.login',
+      status: 401,
+      success: false
+    })
+  })
+
+  it('creates a stable forbidden envelope', () => {
+    expect(
+      createErrorEnvelope({
+        code: 'forbidden',
+        meta: {
+          actorType: 'brand_member',
+          requestIdSource: 'provided'
+        },
+        requestId: 'req_forbidden_1',
+        routeId: 'events.collect',
+        status: 403
+      })
+    ).toEqual({
+      error: {
+        code: 'forbidden',
+        message: 'Forbidden'
+      },
+      meta: {
+        actorType: 'brand_member',
+        requestIdSource: 'provided'
+      },
+      requestId: 'req_forbidden_1',
+      routeId: 'events.collect',
+      status: 403,
       success: false
     })
   })
