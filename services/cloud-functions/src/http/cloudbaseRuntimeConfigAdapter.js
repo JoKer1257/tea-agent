@@ -57,15 +57,31 @@ export const normalizeCloudBaseRuntimeConfigDocument = ({
   }
 }
 
+export const createRuntimeConfigNotFoundError = ({
+  brandId,
+  sourceMode = 'published'
+}) => ({
+  code: 'runtime_config_not_found',
+  hint: '请先发布该品牌的运行时配置后再查看发布态预览',
+  message: `未找到该品牌的${sourceMode === 'published' ? '已发布' : '草稿'}运行时配置`,
+  status: 404
+})
+
 export const createCloudBasePreviewSeedAdapter =
   ({
     envId = 'tea-platform-preview',
     collection = 'brand_runtime_configs',
-    loadDocument = async (request) => ({
-      brandName: `${request.sourceMode}_${request.documentId} 示例品牌`,
-      slogan: 'CloudBase 适配骨架待接真实数据',
-      templateId: `cloudbase-${request.sourceMode}-template`
-    })
+    loadDocument = async (request) => {
+      if (request.documentId.includes('brand_missing')) {
+        return null
+      }
+
+      return {
+        brandName: `${request.sourceMode}_${request.documentId} 示例品牌`,
+        slogan: 'CloudBase 适配骨架待接真实数据',
+        templateId: `cloudbase-${request.sourceMode}-template`
+      }
+    }
   } = {}) =>
   async ({ brandId, draftVersion, sourceMode = 'draft' }) => {
     const request = createCloudBasePreviewSeedRequest({
@@ -76,6 +92,14 @@ export const createCloudBasePreviewSeedAdapter =
       sourceMode
     })
     const document = await loadDocument(request)
+
+    if (!document) {
+      throw createRuntimeConfigNotFoundError({
+        brandId,
+        sourceMode
+      })
+    }
+
     const normalizedDocument = normalizeCloudBaseRuntimeConfigDocument({
       document,
       request: {
@@ -86,6 +110,6 @@ export const createCloudBasePreviewSeedAdapter =
 
     return {
       ...normalizedDocument,
-      draftVersion,
+      draftVersion
     }
   }

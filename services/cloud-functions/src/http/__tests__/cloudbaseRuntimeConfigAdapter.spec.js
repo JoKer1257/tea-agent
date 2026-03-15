@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   normalizeCloudBaseRuntimeConfigDocument,
   createCloudBasePreviewSeedAdapter,
-  createCloudBasePreviewSeedRequest
+  createCloudBasePreviewSeedRequest,
+  createRuntimeConfigNotFoundError
 } from '../cloudbaseRuntimeConfigAdapter.js'
 
 describe('cloudbase runtime config adapter skeleton', () => {
@@ -123,5 +124,24 @@ describe('cloudbase runtime config adapter skeleton', () => {
       slogan: '云雾入盏，焙火留香',
       templateId: 'published-yunling'
     })
+  })
+
+  it('raises a stable not-found error when the CloudBase document is missing', async () => {
+    const adapter = createCloudBasePreviewSeedAdapter({
+      loadDocument: async () => null
+    })
+
+    await expect(
+      adapter({
+        brandId: 'brand_009',
+        draftVersion: 4,
+        sourceMode: 'published'
+      })
+    ).rejects.toEqual(
+      createRuntimeConfigNotFoundError({
+        brandId: 'brand_009',
+        sourceMode: 'published'
+      })
+    )
   })
 })

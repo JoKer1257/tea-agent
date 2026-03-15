@@ -247,4 +247,48 @@ describe('http index entry', () => {
       }
     })
   })
+
+  it('returns a stable 404 envelope when published runtime config is missing', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createRuntimeConfigRequest({
+          brandId: 'brand_missing',
+          preview: true,
+          sourceMode: 'published',
+          version: 7
+        }),
+        durationMs: 9,
+        requestId: 'req_preview_missing',
+        tokenPayload: {
+          actor_type: 'brand_member',
+          brand_id: 'brand_missing',
+          role: 'brand_admin',
+          sub: 'member_missing'
+        }
+      })
+    ).toEqual({
+      error: {
+        code: 'runtime_config_not_found',
+        hint: '请先发布该品牌的运行时配置后再查看发布态预览',
+        message: '未找到该品牌的已发布运行时配置'
+      },
+      meta: {
+        actorType: 'brand_member',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 9,
+          outcome: 'error'
+        }
+      },
+      requestId: 'req_preview_missing',
+      routeId: 'runtime-config.get',
+      status: 404,
+      success: false,
+      trace: {
+        handler: 'runtime-config.get',
+        requestId: 'req_preview_missing',
+        routeId: 'runtime-config.get'
+      }
+    })
+  })
 })
