@@ -29,6 +29,31 @@ describe('http entry binding', () => {
     })
   })
 
+  it('generates a fallback request id when requestId is missing', () => {
+    const entry = createHttpEntry({
+      registry: {
+        'health.check': ({ requestId }) => ({ ok: true, requestId })
+      }
+    })
+
+    expect(
+      entry({
+        routeId: 'health.check'
+      })
+    ).toEqual({
+      data: {
+        ok: true,
+        requestId: 'req_health_check_auto'
+      },
+      meta: {
+        actorType: 'anonymous'
+      },
+      requestId: 'req_health_check_auto',
+      routeId: 'health.check',
+      success: true
+    })
+  })
+
   it('returns a stable not found response for unknown routes', () => {
     const entry = createHttpEntry({ registry: {} })
 
@@ -111,6 +136,34 @@ describe('http entry binding', () => {
       requestId: 'req_fail_1',
       routeId: 'health.check',
       status: 500,
+      success: false
+    })
+  })
+
+  it('maps type errors into invalid request envelopes', () => {
+    const entry = createHttpEntry({
+      registry: {
+        'health.check': () => {
+          throw new TypeError('missing payload')
+        }
+      }
+    })
+
+    expect(
+      entry({
+        routeId: 'health.check'
+      })
+    ).toEqual({
+      error: {
+        code: 'invalid_request',
+        message: 'Invalid request'
+      },
+      meta: {
+        actorType: 'anonymous'
+      },
+      requestId: 'req_health_check_auto',
+      routeId: 'health.check',
+      status: 400,
       success: false
     })
   })

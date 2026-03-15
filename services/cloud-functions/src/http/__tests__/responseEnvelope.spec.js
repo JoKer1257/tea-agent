@@ -73,4 +73,24 @@ describe('http response envelope', () => {
       success: false
     })
   })
+
+  it('creates a stable invalid request envelope', () => {
+    expect(
+      createErrorEnvelope({
+        code: 'invalid_request',
+        requestId: 'req_bad_1',
+        routeId: 'health.check',
+        status: 400
+      })
+    ).toEqual({
+      error: {
+        code: 'invalid_request',
+        message: 'Invalid request'
+      },
+      requestId: 'req_bad_1',
+      routeId: 'health.check',
+      status: 400,
+      success: false
+    })
+  })
 })
