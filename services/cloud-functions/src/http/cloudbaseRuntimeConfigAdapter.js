@@ -23,6 +23,11 @@ export const normalizeCloudBaseRuntimeConfigDocument = ({
           brand: {
             name: document.brandName,
             slogan: document.slogan
+          },
+          modules: ['hero', 'product-grid', 'coupon-strip'],
+          themeVars: {
+            '--brand-accent': '#2f6b3f',
+            '--brand-bg': '#f7f1e8'
           }
         }
       : undefined)

@@ -69,6 +69,11 @@ describe('cloudbase runtime config adapter skeleton', () => {
         brand: {
           name: '云开发茶铺',
           slogan: '从 CloudBase 适配层返回'
+        },
+        modules: ['hero', 'product-grid', 'coupon-strip'],
+        themeVars: {
+          '--brand-accent': '#2f6b3f',
+          '--brand-bg': '#f7f1e8'
         }
       },
       slogan: '从 CloudBase 适配层返回',
