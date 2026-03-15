@@ -1,0 +1,7 @@
+{
+  "name": "@tea-platform/shared-contracts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Shared platform contracts for auth, tenant, runtime config, and events"
+}
