@@ -11,10 +11,18 @@ describe('http response envelope', () => {
         },
         meta: {
           actorType: 'consumer',
-          requestIdSource: 'provided'
+          requestIdSource: 'provided',
+          telemetry: {
+            outcome: 'success'
+          }
         },
         requestId: 'req_1',
-        routeId: 'events.collect'
+        routeId: 'events.collect',
+        trace: {
+          handler: 'events.collect',
+          requestId: 'req_1',
+          routeId: 'events.collect'
+        }
       })
     ).toEqual({
       data: {
@@ -22,11 +30,19 @@ describe('http response envelope', () => {
       },
       meta: {
         actorType: 'consumer',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'success'
+        }
       },
       requestId: 'req_1',
       routeId: 'events.collect',
-      success: true
+      success: true,
+      trace: {
+        handler: 'events.collect',
+        requestId: 'req_1',
+        routeId: 'events.collect'
+      }
     })
   })
 
@@ -36,11 +52,19 @@ describe('http response envelope', () => {
         code: 'internal_error',
         meta: {
           actorType: 'anonymous',
-          requestIdSource: 'provided'
+          requestIdSource: 'provided',
+          telemetry: {
+            outcome: 'error'
+          }
         },
         requestId: 'req_internal_1',
         routeId: 'events.collect',
-        status: 500
+        status: 500,
+        trace: {
+          handler: 'events.collect',
+          requestId: 'req_internal_1',
+          routeId: 'events.collect'
+        }
       })
     ).toEqual({
       error: {
@@ -49,12 +73,20 @@ describe('http response envelope', () => {
       },
       meta: {
         actorType: 'anonymous',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'error'
+        }
       },
       requestId: 'req_internal_1',
       routeId: 'events.collect',
       status: 500,
-      success: false
+      success: false,
+      trace: {
+        handler: 'events.collect',
+        requestId: 'req_internal_1',
+        routeId: 'events.collect'
+      }
     })
   })
 

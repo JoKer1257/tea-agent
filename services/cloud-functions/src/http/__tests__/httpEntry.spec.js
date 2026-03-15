@@ -22,11 +22,19 @@ describe('http entry binding', () => {
       },
       meta: {
         actorType: 'anonymous',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'success'
+        }
       },
       requestId: 'req_health_1',
       routeId: 'health.check',
-      success: true
+      success: true,
+      trace: {
+        handler: 'health.check',
+        requestId: 'req_health_1',
+        routeId: 'health.check'
+      }
     })
   })
 
@@ -48,11 +56,19 @@ describe('http entry binding', () => {
       },
       meta: {
         actorType: 'anonymous',
-        requestIdSource: 'generated'
+        requestIdSource: 'generated',
+        telemetry: {
+          outcome: 'success'
+        }
       },
       requestId: 'req_health_check_auto',
       routeId: 'health.check',
-      success: true
+      success: true,
+      trace: {
+        handler: 'health.check',
+        requestId: 'req_health_check_auto',
+        routeId: 'health.check'
+      }
     })
   })
 
@@ -71,12 +87,20 @@ describe('http entry binding', () => {
       },
       meta: {
         actorType: 'anonymous',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'error'
+        }
       },
       requestId: 'req_missing_1',
       routeId: 'unknown.route',
       success: false,
-      status: 404
+      status: 404,
+      trace: {
+        handler: 'unknown.route',
+        requestId: 'req_missing_1',
+        routeId: 'unknown.route'
+      }
     })
   })
 
@@ -107,11 +131,19 @@ describe('http entry binding', () => {
       },
       meta: {
         actorType: 'consumer',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'success'
+        }
       },
       requestId: 'req_1',
       routeId: 'events.collect',
-      success: true
+      success: true,
+      trace: {
+        handler: 'events.collect',
+        requestId: 'req_1',
+        routeId: 'events.collect'
+      }
     })
   })
 
@@ -136,12 +168,20 @@ describe('http entry binding', () => {
       },
       meta: {
         actorType: 'anonymous',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'error'
+        }
       },
       requestId: 'req_fail_1',
       routeId: 'health.check',
       status: 500,
-      success: false
+      success: false,
+      trace: {
+        handler: 'health.check',
+        requestId: 'req_fail_1',
+        routeId: 'health.check'
+      }
     })
   })
 
@@ -165,12 +205,20 @@ describe('http entry binding', () => {
       },
       meta: {
         actorType: 'anonymous',
-        requestIdSource: 'generated'
+        requestIdSource: 'generated',
+        telemetry: {
+          outcome: 'error'
+        }
       },
       requestId: 'req_health_check_auto',
       routeId: 'health.check',
       status: 400,
-      success: false
+      success: false,
+      trace: {
+        handler: 'health.check',
+        requestId: 'req_health_check_auto',
+        routeId: 'health.check'
+      }
     })
   })
 
@@ -201,12 +249,20 @@ describe('http entry binding', () => {
       },
       meta: {
         actorType: 'brand_member',
-        requestIdSource: 'provided'
+        requestIdSource: 'provided',
+        telemetry: {
+          outcome: 'error'
+        }
       },
       requestId: 'req_forbidden_1',
       routeId: 'health.check',
       status: 403,
-      success: false
+      success: false,
+      trace: {
+        handler: 'health.check',
+        requestId: 'req_forbidden_1',
+        routeId: 'health.check'
+      }
     })
   })
 })

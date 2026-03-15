@@ -6,15 +6,16 @@ const ERROR_MESSAGES = {
   unauthorized: 'Unauthorized'
 }
 
-export const createSuccessEnvelope = ({ data, meta, requestId, routeId }) => ({
+export const createSuccessEnvelope = ({ data, meta, requestId, routeId, trace }) => ({
   data,
   ...(typeof meta === 'undefined' ? {} : { meta }),
   requestId,
   routeId,
-  success: true
+  success: true,
+  ...(typeof trace === 'undefined' ? {} : { trace })
 })
 
-export const createErrorEnvelope = ({ code, meta, requestId, routeId, status }) => ({
+export const createErrorEnvelope = ({ code, meta, requestId, routeId, status, trace }) => ({
   error: {
     code,
     message: ERROR_MESSAGES[code] ?? 'Unexpected error'
@@ -23,5 +24,6 @@ export const createErrorEnvelope = ({ code, meta, requestId, routeId, status }) 
   requestId,
   routeId,
   status,
-  success: false
+  success: false,
+  ...(typeof trace === 'undefined' ? {} : { trace })
 })

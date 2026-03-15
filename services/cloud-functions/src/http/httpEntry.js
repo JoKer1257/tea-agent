@@ -2,9 +2,18 @@ import { createHttpRouteRegistry } from './routeRegistry.js'
 import { createRequestContext } from './requestContext.js'
 import { createErrorEnvelope, createSuccessEnvelope } from './responseEnvelope.js'
 
-const createEnvelopeMeta = (context, requestIdSource) => ({
+const createEnvelopeMeta = (context, requestIdSource, outcome) => ({
   actorType: context.actorType ?? 'anonymous',
-  requestIdSource
+  requestIdSource,
+  telemetry: {
+    outcome
+  }
+})
+
+const createTrace = ({ requestId, routeId }) => ({
+  handler: routeId,
+  requestId,
+  routeId
 })
 
 const normalizeRequestId = ({ requestId, routeId }) =>
@@ -44,10 +53,14 @@ export const createHttpEntry = ({ registry }) => (request) => {
   if (!handler) {
     return createErrorEnvelope({
       code: 'route_not_found',
-      meta: createEnvelopeMeta(context, requestIdSource),
+      meta: createEnvelopeMeta(context, requestIdSource, 'error'),
       requestId: normalizedRequestId,
       routeId: normalizedRequest.routeId,
-      status: 404
+      status: 404,
+      trace: createTrace({
+        requestId: normalizedRequestId,
+        routeId: normalizedRequest.routeId
+      })
     })
   }
 
@@ -57,19 +70,27 @@ export const createHttpEntry = ({ registry }) => (request) => {
         ...normalizedRequest,
         context
       }),
-      meta: createEnvelopeMeta(context, requestIdSource),
+      meta: createEnvelopeMeta(context, requestIdSource, 'success'),
       requestId: normalizedRequestId,
-      routeId: normalizedRequest.routeId
+      routeId: normalizedRequest.routeId,
+      trace: createTrace({
+        requestId: normalizedRequestId,
+        routeId: normalizedRequest.routeId
+      })
     })
   } catch (error) {
     const mappedError = mapHandlerError(error)
 
     return createErrorEnvelope({
       code: mappedError.code,
-      meta: createEnvelopeMeta(context, requestIdSource),
+      meta: createEnvelopeMeta(context, requestIdSource, 'error'),
       requestId: normalizedRequestId,
       routeId: normalizedRequest.routeId,
-      status: mappedError.status
+      status: mappedError.status,
+      trace: createTrace({
+        requestId: normalizedRequestId,
+        routeId: normalizedRequest.routeId
+      })
     })
   }
 }
