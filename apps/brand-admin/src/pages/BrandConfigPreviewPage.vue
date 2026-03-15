@@ -1,8 +1,12 @@
 <script setup lang="ts">
 interface PreviewSummary {
+  brandName?: string
   draftVersion: number
+  moduleCountLabel?: string
   modules: string[]
+  slogan?: string
   templateId: string
+  themeTokenCount?: number
 }
 
 defineProps<{
@@ -15,7 +19,9 @@ defineProps<{
     <header class="preview-page__header">
       <p class="preview-page__eyebrow">Runtime Preview</p>
       <h2 class="preview-page__title">运行时预览</h2>
+      <p v-if="preview.brandName" class="preview-page__brand">{{ preview.brandName }}</p>
       <p class="preview-page__meta">草稿版本 {{ preview.draftVersion }}</p>
+      <p v-if="preview.slogan" class="preview-page__slogan">{{ preview.slogan }}</p>
     </header>
 
     <article class="preview-page__panel">
@@ -26,6 +32,9 @@ defineProps<{
 
       <div class="preview-page__row preview-page__row--stack">
         <span class="preview-page__label">已启用模块</span>
+        <p v-if="preview.moduleCountLabel" class="preview-page__helper">
+          {{ preview.moduleCountLabel }}
+        </p>
         <ul class="preview-page__chips">
           <li
             v-for="moduleName in preview.modules"
@@ -35,6 +44,11 @@ defineProps<{
             {{ moduleName }}
           </li>
         </ul>
+      </div>
+
+      <div v-if="typeof preview.themeTokenCount === 'number'" class="preview-page__row">
+        <span class="preview-page__label">主题变量</span>
+        <strong class="preview-page__value">{{ preview.themeTokenCount }} 个主题变量</strong>
       </div>
     </article>
   </section>
@@ -70,6 +84,18 @@ defineProps<{
   color: #6b756c;
 }
 
+.preview-page__brand {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #24392a;
+}
+
+.preview-page__slogan {
+  margin: 0;
+  color: #6b756c;
+}
+
 .preview-page__panel {
   display: grid;
   gap: 16px;
@@ -93,6 +119,11 @@ defineProps<{
 
 .preview-page__label {
   color: #6b756c;
+}
+
+.preview-page__helper {
+  margin: 0 0 8px;
+  color: #8b948d;
 }
 
 .preview-page__value {
