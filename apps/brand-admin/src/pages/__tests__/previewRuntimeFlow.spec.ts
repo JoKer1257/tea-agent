@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createPreviewDemoActorTokenPayload,
   createPreviewDataSourceOptions,
+  createPreviewRuntimeSourceOptions,
   createPreviewRuntimeApiLoader,
   createBrandConfigPreviewPageProps,
   loadBrandConfigPreviewPageProps
@@ -39,6 +40,9 @@ describe('preview runtime flow', () => {
 
     expect(result).toEqual({
       provider: {
+        collection: undefined,
+        documentId: undefined,
+        envId: undefined,
         provider: 'seed-factory',
         sourceLabel: '草稿预览',
         sourceMode: 'draft'
@@ -58,7 +62,8 @@ describe('preview runtime flow', () => {
         path: '/admin/preview/runtime-config',
         query: {
           brandId: 'brand_002',
-          draftVersion: '3'
+          draftVersion: '3',
+          sourceMode: 'draft'
         },
         requestId: 'req_preview_brand_002',
         source: 'runtime-config.get'
@@ -190,12 +195,16 @@ describe('preview runtime flow', () => {
         dataSourceMode: 'runtime',
         draftVersion: 7,
         fixtureId: 'mountain-mist',
+        runtimeSourceMode: 'draft',
         responseMode: 'success'
       }
     ])
 
     expect(result).toEqual({
       provider: {
+        collection: undefined,
+        documentId: undefined,
+        envId: undefined,
         provider: 'cloudbase-adapter-skeleton',
         sourceLabel: '已发布配置',
         sourceMode: 'published'
@@ -214,7 +223,8 @@ describe('preview runtime flow', () => {
         path: '/admin/preview/runtime-config',
         query: {
           brandId: 'brand_001',
-          draftVersion: '7'
+          draftVersion: '7',
+          sourceMode: 'draft'
         },
         source: 'custom-preview-adapter'
       }
@@ -229,6 +239,9 @@ describe('preview runtime flow', () => {
 
     expect(result).toEqual({
       provider: {
+        collection: undefined,
+        documentId: undefined,
+        envId: undefined,
         provider: 'fixture-seed',
         sourceLabel: '本地示例数据',
         sourceMode: 'fixture'
@@ -248,11 +261,95 @@ describe('preview runtime flow', () => {
         path: '/admin/preview/runtime-config',
         query: {
           brandId: 'brand_001',
-          draftVersion: '7'
+          draftVersion: '7',
+          sourceMode: 'fixture'
         },
         requestId: 'fixture_brand_001_7',
         source: 'fixture-seed'
       }
+    })
+  })
+
+  it('exposes draft and published runtime source options for the demo', () => {
+    expect(createPreviewRuntimeSourceOptions()).toEqual([
+      {
+        label: '草稿预览',
+        value: 'draft'
+      },
+      {
+        label: '已发布配置',
+        value: 'published'
+      }
+    ])
+  })
+
+  it('passes published runtime source mode to the injected adapter', async () => {
+    const adapterCalls: Array<Record<string, unknown>> = []
+    const loadFromAdapter = createPreviewRuntimeApiLoader({
+      loadPreviewRuntimeConfig: async (input) => {
+        adapterCalls.push(input)
+
+        return {
+          request: {
+            latencyMs: 10,
+            path: '/admin/preview/runtime-config',
+            query: {
+              brandId: input.brandId,
+              draftVersion: String(input.draftVersion),
+              sourceMode: String(input.runtimeSourceMode)
+            },
+            source: 'runtime-config.get'
+          },
+          serviceResponse: {
+            ...createPreviewRuntimeConfigServiceResponse({
+              draftVersion: input.draftVersion,
+              runtimeConfig: {
+                brand: {
+                  name: '发布态品牌',
+                  slogan: '读取已发布配置'
+                },
+                modules: ['hero'],
+                themeVars: {
+                  '--brand-accent': '#123456'
+                }
+              },
+              templateId: 'published-template'
+            }),
+            providerMeta: {
+              provider: 'cloudbase-adapter-skeleton',
+              sourceMode: 'published'
+            },
+            sourceMode: 'published'
+          }
+        }
+      }
+    })
+
+    const result = await loadFromAdapter({
+      fixtureId: 'tidal-tea',
+      runtimeSourceMode: 'published'
+    })
+
+    expect(adapterCalls).toEqual([
+      {
+        actorMode: 'brand_owner',
+        brandId: 'brand_002',
+        dataSourceMode: 'runtime',
+        draftVersion: 3,
+        fixtureId: 'tidal-tea',
+        responseMode: 'success',
+        runtimeSourceMode: 'published'
+      }
+    ])
+    expect(result.provider).toEqual({
+      provider: 'cloudbase-adapter-skeleton',
+      sourceLabel: '已发布配置',
+      sourceMode: 'published'
+    })
+    expect(result.request.query).toEqual({
+      brandId: 'brand_002',
+      draftVersion: '3',
+      sourceMode: 'published'
     })
   })
 })

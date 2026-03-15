@@ -39,6 +39,18 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('本地示例数据')
   })
 
+  it('switches runtime source mode and reflects published provider metadata', async () => {
+    const wrapper = mount(BrandConfigPreviewDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-preview-runtime-source-select"]').setValue('published')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('已发布配置')
+    expect(wrapper.text()).toContain('published')
+    expect(wrapper.text()).toContain('seed-factory')
+  })
+
   it('switches between brand fixtures from the demo selector', async () => {
     const wrapper = mount(BrandConfigPreviewDemoPage)
 

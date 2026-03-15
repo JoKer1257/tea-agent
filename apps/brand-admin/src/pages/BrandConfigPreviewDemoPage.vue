@@ -5,6 +5,7 @@ import BrandConfigPreviewPage from './BrandConfigPreviewPage.vue'
 import {
   createPreviewDataSourceOptions,
   createPreviewDemoActorOptions,
+  createPreviewRuntimeSourceOptions,
   loadBrandConfigPreviewPageProps
 } from './previewRuntimeFlow'
 import { createFixtureSelectorOptions } from './previewBrandFixtures'
@@ -12,8 +13,10 @@ import { createFixtureSelectorOptions } from './previewBrandFixtures'
 const fixtureOptions = createFixtureSelectorOptions()
 const actorOptions = createPreviewDemoActorOptions()
 const dataSourceOptions = createPreviewDataSourceOptions()
+const runtimeSourceOptions = createPreviewRuntimeSourceOptions()
 const selectedFixtureId = ref<'mountain-mist' | 'tidal-tea'>('mountain-mist')
 const selectedDataSourceMode = ref<'runtime' | 'fixture'>('runtime')
+const selectedRuntimeSourceMode = ref<'draft' | 'published'>('draft')
 const selectedActorMode = ref<'brand_owner' | 'other_brand_member' | 'super_admin' | 'consumer'>(
   'brand_owner'
 )
@@ -31,6 +34,7 @@ const request = ref<{
   query: {
     brandId: string
     draftVersion: string
+    sourceMode?: string
   }
   requestId?: string
   source: string
@@ -54,6 +58,7 @@ const loadPreview = async () => {
       actorMode: selectedActorMode.value,
       dataSourceMode: selectedDataSourceMode.value,
       fixtureId: selectedFixtureId.value,
+      runtimeSourceMode: selectedRuntimeSourceMode.value,
       responseMode: responseMode.value
     })
 
@@ -75,6 +80,10 @@ watch(selectedFixtureId, async () => {
 })
 
 watch(selectedDataSourceMode, async () => {
+  await loadPreview()
+})
+
+watch(selectedRuntimeSourceMode, async () => {
   await loadPreview()
 })
 
@@ -118,6 +127,22 @@ onMounted(async () => {
           class="preview-demo-page__select"
         >
           <option v-for="option in dataSourceOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
+      <label class="preview-demo-page__selector">
+        <span class="preview-demo-page__selector-label">运行时来源模式</span>
+        <select
+          v-model="selectedRuntimeSourceMode"
+          data-testid="brand-preview-runtime-source-select"
+          class="preview-demo-page__select"
+        >
+          <option
+            v-for="option in runtimeSourceOptions"
+            :key="option.value"
+            :value="option.value"
+          >
             {{ option.label }}
           </option>
         </select>
@@ -170,6 +195,7 @@ onMounted(async () => {
       <p class="preview-demo-page__request-path">{{ request.path }}</p>
       <p class="preview-demo-page__request-query">
         brandId={{ request.query.brandId }} · draftVersion={{ request.query.draftVersion }}
+        <template v-if="request.query.sourceMode"> · sourceMode={{ request.query.sourceMode }}</template>
       </p>
       <p v-if="request.requestId" class="preview-demo-page__request-id">requestId={{ request.requestId }}</p>
       <p class="preview-demo-page__request-meta">耗时 {{ request.latencyMs }}ms · {{ request.source }}</p>

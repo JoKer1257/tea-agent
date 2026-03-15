@@ -1,8 +1,13 @@
-export const createPreviewRuntimeConfigQuery = ({ brandId, draftVersion }) => ({
+export const createPreviewRuntimeConfigQuery = ({
+  brandId,
+  draftVersion,
+  sourceMode
+}) => ({
   path: '/admin/preview/runtime-config',
   query: {
     brandId,
-    draftVersion: String(draftVersion)
+    draftVersion: String(draftVersion),
+    ...(sourceMode ? { sourceMode } : {})
   }
 })
 
@@ -75,11 +80,12 @@ export const normalizePreviewRuntimeConfigEnvelope = ({
 
 export const createPreviewRuntimeConfigClient =
   ({ requestPreviewRuntimeConfig }) =>
-  async ({ brandId, draftVersion, tokenPayload }) => {
+  async ({ brandId, draftVersion, sourceMode, tokenPayload }) => {
     const envelope = await requestPreviewRuntimeConfig({
       params: { brandId },
       query: {
         preview: true,
+        ...(sourceMode ? { sourceMode } : {}),
         version: draftVersion
       },
       routeId: 'runtime-config.get',
