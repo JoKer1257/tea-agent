@@ -10,10 +10,16 @@ export const HTTP_ROUTE_IDS = [
   'events.collect-batch'
 ]
 
-export const createRuntimeConfigRequest = ({ brandId, preview = false, version }) => ({
+export const createRuntimeConfigRequest = ({
+  brandId,
+  preview = false,
+  sourceMode,
+  version
+}) => ({
   params: { brandId },
   query: {
     preview,
+    ...(sourceMode ? { sourceMode } : {}),
     version
   },
   routeId: 'runtime-config.get'

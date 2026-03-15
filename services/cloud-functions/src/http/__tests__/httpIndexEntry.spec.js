@@ -16,6 +16,7 @@ describe('http index entry', () => {
       createRuntimeConfigRequest({
         brandId: 'brand_001',
         preview: true,
+        sourceMode: 'published',
         version: 7
       })
     ).toEqual({
@@ -24,6 +25,7 @@ describe('http index entry', () => {
       },
       query: {
         preview: true,
+        sourceMode: 'published',
         version: 7
       },
       routeId: 'runtime-config.get'
@@ -137,6 +139,64 @@ describe('http index entry', () => {
       trace: {
         handler: 'runtime-config.get',
         requestId: 'req_preview_1',
+        routeId: 'runtime-config.get'
+      }
+    })
+  })
+
+  it('dispatches published runtime-config requests with source-mode metadata', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createRuntimeConfigRequest({
+          brandId: 'brand_001',
+          preview: true,
+          sourceMode: 'published',
+          version: 7
+        }),
+        durationMs: 18,
+        requestId: 'req_preview_published',
+        tokenPayload: {
+          actor_type: 'brand_member',
+          brand_id: 'brand_001',
+          role: 'brand_admin',
+          sub: 'member_001'
+        }
+      })
+    ).toEqual({
+      data: {
+        draftVersion: 7,
+        providerMeta: {
+          provider: 'seed-factory',
+          sourceMode: 'published'
+        },
+        runtimeConfig: {
+          brand: {
+            name: 'brand_001 示例品牌',
+            slogan: '品牌预览骨架已连接'
+          },
+          modules: ['hero', 'product-grid', 'coupon-strip'],
+          themeVars: {
+            '--brand-accent': '#2f6b3f',
+            '--brand-bg': '#f7f1e8'
+          }
+        },
+        sourceMode: 'published',
+        templateId: 'preview-brand_001'
+      },
+      meta: {
+        actorType: 'brand_member',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 18,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_preview_published',
+      routeId: 'runtime-config.get',
+      success: true,
+      trace: {
+        handler: 'runtime-config.get',
+        requestId: 'req_preview_published',
         routeId: 'runtime-config.get'
       }
     })

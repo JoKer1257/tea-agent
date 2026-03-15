@@ -103,6 +103,80 @@ describe('http route registry', () => {
     })
   })
 
+  it('routes published source mode requests through the runtime provider', async () => {
+    const providerCalls = []
+    const registry = createHttpRouteRegistry({
+      loadPreviewRuntimeConfig: async (input) => {
+        providerCalls.push(input)
+
+        return {
+          draftVersion: input.draftVersion,
+          providerMeta: {
+            provider: 'cloudbase-adapter-skeleton',
+            sourceMode: input.sourceMode
+          },
+          runtimeConfig: {
+            brand: {
+              name: '已发布品牌',
+              slogan: '发布态配置'
+            },
+            modules: ['hero'],
+            themeVars: {
+              '--brand-accent': '#123456'
+            }
+          },
+          sourceMode: input.sourceMode,
+          templateId: 'published-template'
+        }
+      }
+    })
+
+    expect(
+      await registry['runtime-config.get']({
+        params: {
+          brandId: 'brand_001'
+        },
+        query: {
+          preview: true,
+          sourceMode: 'published',
+          version: 7
+        },
+        tokenPayload: {
+          actor_type: 'super_admin',
+          role: 'super_admin',
+          sub: 'super_001'
+        }
+      })
+    ).toEqual({
+      draftVersion: 7,
+      providerMeta: {
+        provider: 'cloudbase-adapter-skeleton',
+        sourceMode: 'published'
+      },
+      runtimeConfig: {
+        brand: {
+          name: '已发布品牌',
+          slogan: '发布态配置'
+        },
+        modules: ['hero'],
+        themeVars: {
+          '--brand-accent': '#123456'
+        }
+      },
+      sourceMode: 'published',
+      templateId: 'published-template'
+    })
+
+    expect(providerCalls).toEqual([
+      {
+        brandId: 'brand_001',
+        draftVersion: 7,
+        preview: true,
+        sourceMode: 'published'
+      }
+    ])
+  })
+
   it('rejects preview requests when the brand member belongs to another brand', async () => {
     const registry = createHttpRouteRegistry()
 
@@ -170,6 +244,7 @@ describe('http route registry', () => {
       })
     ).toEqual({
       draftVersion: 12,
+      providerMeta: undefined,
       runtimeConfig: {
         brand: {
           name: '注入式品牌',
@@ -180,6 +255,7 @@ describe('http route registry', () => {
           '--brand-accent': '#123456'
         }
       },
+      sourceMode: 'draft',
       templateId: 'provider-template'
     })
 
@@ -187,7 +263,8 @@ describe('http route registry', () => {
       {
         brandId: 'brand_009',
         draftVersion: 12,
-        preview: true
+        preview: true,
+        sourceMode: 'draft'
       }
     ])
   })

@@ -55,23 +55,36 @@ const createAuthWechatLoginHandler = () => ({
 const createRuntimeConfigHandler =
   ({ loadPreviewRuntimeConfig }) =>
   async ({ params = {}, query = {}, tokenPayload = {} }) => {
-  const brandId = params.brandId ?? 'brand_unknown'
-  const draftVersion = Number(query.version ?? 1)
+    const brandId = params.brandId ?? 'brand_unknown'
+    const draftVersion = Number(query.version ?? 1)
+    const sourceMode = query.sourceMode ?? (query.preview ? 'draft' : 'published')
 
-  if (query.preview) {
-    assertBrandPreviewAccess({
-      actorType: tokenPayload.actor_type,
-      requestedBrandId: brandId,
+    if (query.preview) {
+      assertBrandPreviewAccess({
+        actorType: tokenPayload.actor_type,
+        requestedBrandId: brandId,
       tokenBrandId: tokenPayload.brand_id
     })
-  }
+    }
 
-  return loadPreviewRuntimeConfig({
-    brandId,
-    draftVersion,
-    preview: Boolean(query.preview)
-  })
-}
+    const response = await loadPreviewRuntimeConfig({
+      brandId,
+      draftVersion,
+      preview: Boolean(query.preview),
+      sourceMode
+    })
+
+    return {
+      ...response,
+      providerMeta: response.providerMeta
+        ? {
+            ...response.providerMeta,
+            sourceMode: response.providerMeta.sourceMode ?? sourceMode
+          }
+        : undefined,
+      sourceMode: response.sourceMode ?? sourceMode
+    }
+  }
 
 export const createHttpRouteRegistry = ({
   loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider()
