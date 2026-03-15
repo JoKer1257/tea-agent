@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+
 import BrandConfigPreviewPage from './BrandConfigPreviewPage.vue'
 import { createBrandConfigPreviewPageProps } from './previewRuntimeFlow'
+import { createFixtureSelectorOptions, getPreviewBrandFixture } from './previewBrandFixtures'
 
-const { preview } = createBrandConfigPreviewPageProps({
-  brandId: 'brand_001',
-  brandName: '山雾茶社',
-  draftVersion: 7,
-  slogan: '春山新芽，慢火出香',
-  templateId: 'classic-landing'
+const fixtureOptions = createFixtureSelectorOptions()
+const selectedFixtureId = ref<'mountain-mist' | 'tidal-tea'>('mountain-mist')
+
+const preview = computed(() => {
+  const fixture = getPreviewBrandFixture(selectedFixtureId.value)
+
+  return createBrandConfigPreviewPageProps(fixture).preview
 })
 </script>
 
@@ -16,6 +20,18 @@ const { preview } = createBrandConfigPreviewPageProps({
     <header class="preview-demo-page__header">
       <p class="preview-demo-page__eyebrow">Brand Admin Demo</p>
       <h1 class="preview-demo-page__title">品牌预览 Demo</h1>
+      <label class="preview-demo-page__selector">
+        <span class="preview-demo-page__selector-label">切换示例品牌</span>
+        <select
+          v-model="selectedFixtureId"
+          data-testid="brand-preview-fixture-select"
+          class="preview-demo-page__select"
+        >
+          <option v-for="option in fixtureOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
     </header>
 
     <BrandConfigPreviewPage :preview="preview" />
@@ -50,5 +66,27 @@ const { preview } = createBrandConfigPreviewPageProps({
   margin: 0;
   color: #24392a;
   font-size: 32px;
+}
+
+.preview-demo-page__selector {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.preview-demo-page__selector-label {
+  color: #5e6f5f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preview-demo-page__select {
+  min-height: 44px;
+  border: 1px solid rgba(36, 57, 42, 0.16);
+  border-radius: 14px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #24392a;
+  font-size: 15px;
 }
 </style>

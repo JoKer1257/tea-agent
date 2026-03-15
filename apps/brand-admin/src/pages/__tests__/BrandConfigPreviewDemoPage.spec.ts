@@ -13,4 +13,15 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('3 个模块')
     expect(wrapper.text()).toContain('2 个主题变量')
   })
+
+  it('switches between brand fixtures from the demo selector', async () => {
+    const wrapper = mount(BrandConfigPreviewDemoPage)
+
+    expect(wrapper.get('.preview-page__brand').text()).toBe('山雾茶社')
+
+    await wrapper.get('[data-testid="brand-preview-fixture-select"]').setValue('tidal-tea')
+
+    expect(wrapper.get('.preview-page__brand').text()).toBe('潮汐茶铺')
+    expect(wrapper.text()).toContain('coastal-story')
+  })
 })
