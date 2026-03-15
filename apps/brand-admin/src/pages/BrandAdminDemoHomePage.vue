@@ -1,43 +1,12 @@
 <script setup lang="ts">
+import { createAdminDemoSummary, createBrandAdminDemoLinks } from './adminDemoSummary'
+
 defineOptions({
   name: 'BrandAdminDemoHomePage'
 })
 
-const demoLinks = [
-  {
-    badge: '可演示',
-    description: '查看运行时配置如何映射成品牌化预览页面。',
-    phase: 'Phase 0 当前可直接走查',
-    badgeTestId: 'brand-admin-demo-preview-badge',
-    testId: 'brand-admin-demo-preview-link',
-    href: '#/admin/brand/preview-demo',
-    title: '品牌预览 Demo'
-  },
-  {
-    badge: '占位',
-    description: '进入当前配置页占位路由，后续替换成真实配置表单。',
-    phase: 'Phase 0 预留实现位',
-    badgeTestId: 'brand-admin-demo-config-badge',
-    testId: 'brand-admin-demo-config-link',
-    href: '#/admin/brand/config',
-    title: '配置页占位'
-  },
-  {
-    badge: '占位',
-    description: '进入模板管理占位路由，后续接入授权与版本发布能力。',
-    phase: 'Phase 0 预留实现位',
-    badgeTestId: 'brand-admin-demo-templates-badge',
-    testId: 'brand-admin-demo-templates-link',
-    href: '#/admin/brand/templates',
-    title: '模板页占位'
-  }
-]
-
-const summary = {
-  demoCount: demoLinks.filter((link) => link.badge === '可演示').length,
-  placeholderCount: demoLinks.filter((link) => link.badge === '占位').length,
-  totalCount: demoLinks.length
-}
+const demoLinks = createBrandAdminDemoLinks()
+const summary = createAdminDemoSummary(demoLinks)
 </script>
 
 <template>

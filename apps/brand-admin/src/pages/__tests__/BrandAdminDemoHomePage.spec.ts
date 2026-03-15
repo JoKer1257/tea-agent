@@ -38,4 +38,12 @@ describe('brand admin demo home page', () => {
     expect(wrapper.get('[data-testid="brand-admin-summary-placeholder-count"]').text()).toBe('2')
     expect(wrapper.text()).toContain('当前共 3 个后台入口')
   })
+
+  it('renders the summary line from the shared helper output', () => {
+    const wrapper = mount(BrandAdminDemoHomePage)
+
+    expect(wrapper.text()).toContain('当前共 3 个后台入口')
+    expect(wrapper.text()).toContain('可演示')
+    expect(wrapper.text()).toContain('占位')
+  })
 })
