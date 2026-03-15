@@ -1,6 +1,6 @@
 # shared-contracts
 
-跨端共享的契约层，当前先覆盖：
+共享 DTO、Schema、鉴权与运行时配置契约的实现目录，当前先覆盖：
 
 - Auth audience 与 role
 - Tenant context
