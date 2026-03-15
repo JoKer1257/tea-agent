@@ -24,6 +24,7 @@ describe('http entry binding', () => {
         actorType: 'anonymous',
         requestIdSource: 'provided',
         telemetry: {
+          durationMs: 0,
           outcome: 'success'
         }
       },
@@ -58,6 +59,7 @@ describe('http entry binding', () => {
         actorType: 'anonymous',
         requestIdSource: 'generated',
         telemetry: {
+          durationMs: 0,
           outcome: 'success'
         }
       },
@@ -89,6 +91,7 @@ describe('http entry binding', () => {
         actorType: 'anonymous',
         requestIdSource: 'provided',
         telemetry: {
+          durationMs: 0,
           outcome: 'error'
         }
       },
@@ -133,6 +136,7 @@ describe('http entry binding', () => {
         actorType: 'consumer',
         requestIdSource: 'provided',
         telemetry: {
+          durationMs: 0,
           outcome: 'success'
         }
       },
@@ -170,6 +174,7 @@ describe('http entry binding', () => {
         actorType: 'anonymous',
         requestIdSource: 'provided',
         telemetry: {
+          durationMs: 0,
           outcome: 'error'
         }
       },
@@ -207,6 +212,7 @@ describe('http entry binding', () => {
         actorType: 'anonymous',
         requestIdSource: 'generated',
         telemetry: {
+          durationMs: 0,
           outcome: 'error'
         }
       },
@@ -251,6 +257,7 @@ describe('http entry binding', () => {
         actorType: 'brand_member',
         requestIdSource: 'provided',
         telemetry: {
+          durationMs: 0,
           outcome: 'error'
         }
       },
