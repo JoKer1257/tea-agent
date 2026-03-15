@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createPreviewRuntimeApiLoader,
   createBrandConfigPreviewPageProps,
   loadBrandConfigPreviewPageProps
 } from '../previewRuntimeFlow'
+import { createPreviewRuntimeConfigServiceResponse } from '../../../../../src/core/runtime-config/previewRuntimeConfigService.js'
 
 describe('preview runtime flow', () => {
   it('turns preview service output into page-ready preview props', () => {
@@ -78,6 +80,75 @@ describe('preview runtime flow', () => {
       code: 'preview_forbidden',
       hint: '请切换品牌身份或联系管理员开通预览权限',
       message: '当前账号没有预览该品牌配置的权限'
+    })
+  })
+
+  it('supports injecting a preview service adapter for async demo flows', async () => {
+    const adapterCalls: Array<Record<string, unknown>> = []
+    const loadFromAdapter = createPreviewRuntimeApiLoader({
+      loadPreviewRuntimeConfig: async (input) => {
+        adapterCalls.push(input)
+
+        return {
+          request: {
+            latencyMs: 26,
+            path: '/admin/preview/runtime-config',
+            query: {
+              brandId: input.brandId,
+              draftVersion: String(input.draftVersion)
+            },
+            source: 'custom-preview-adapter'
+          },
+          serviceResponse: createPreviewRuntimeConfigServiceResponse({
+            draftVersion: input.draftVersion,
+            runtimeConfig: {
+              brand: {
+                name: '可注入品牌',
+                slogan: '通过适配器返回的数据'
+              },
+              modules: ['hero', 'story-strip'],
+              themeVars: {
+                '--brand-accent': '#123456'
+              }
+            },
+            templateId: 'adapter-template'
+          })
+        }
+      }
+    })
+
+    const result = await loadFromAdapter({
+      fixtureId: 'mountain-mist'
+    })
+
+    expect(adapterCalls).toEqual([
+      {
+        brandId: 'brand_001',
+        draftVersion: 7,
+        fixtureId: 'mountain-mist',
+        responseMode: 'success'
+      }
+    ])
+
+    expect(result).toEqual({
+      preview: {
+        brandName: '可注入品牌',
+        draftVersion: 7,
+        moduleCountLabel: '2 个模块',
+        modules: ['hero', 'story-strip'],
+        slogan: '通过适配器返回的数据',
+        templateId: 'adapter-template',
+        themeTokenCount: 1
+      },
+      request: {
+        latencyMs: 26,
+        path: '/admin/preview/runtime-config',
+        query: {
+          brandId: 'brand_001',
+          draftVersion: '7'
+        },
+        source: 'custom-preview-adapter'
+      }
     })
   })
 })
