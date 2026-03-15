@@ -1,6 +1,10 @@
+import { createDefaultHttpEntry } from './httpEntry.js'
+import { createWeChatAuthRequest } from './authWechat.js'
+
 export const HTTP_ROUTE_IDS = [
   'health.check',
   'auth.token.introspect',
+  'auth.wechat.login',
   'runtime-config.get',
   'events.collect',
   'events.collect-batch'
@@ -29,3 +33,7 @@ export const createCollectBatchRequest = ({ events }) => ({
   },
   routeId: 'events.collect-batch'
 })
+
+export { createWeChatAuthRequest }
+
+export const handleHttpRequest = createDefaultHttpEntry()
