@@ -6,6 +6,7 @@ const createEnvelopeMeta = (context, requestIdSource, outcome) => ({
   actorType: context.actorType ?? 'anonymous',
   requestIdSource,
   telemetry: {
+    durationMs: context.durationMs ?? 0,
     outcome
   }
 })
@@ -49,6 +50,7 @@ export const createHttpEntry = ({ registry }) => (request) => {
   }
   const handler = registry[normalizedRequest.routeId]
   const context = createRequestContext(normalizedRequest)
+  context.durationMs = normalizedRequest.durationMs ?? 0
 
   if (!handler) {
     return createErrorEnvelope({

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   HTTP_ROUTE_IDS,
+  createRuntimeConfigRequest,
   createWeChatAuthRequest,
   handleHttpRequest
 } from '../index.js'
@@ -9,6 +10,24 @@ import {
 describe('http index entry', () => {
   it('extends the route list with auth wechat login and request builders', () => {
     expect(HTTP_ROUTE_IDS).toContain('auth.wechat.login')
+    expect(HTTP_ROUTE_IDS).toContain('runtime-config.get')
+
+    expect(
+      createRuntimeConfigRequest({
+        brandId: 'brand_001',
+        preview: true,
+        version: 7
+      })
+    ).toEqual({
+      params: {
+        brandId: 'brand_001'
+      },
+      query: {
+        preview: true,
+        version: 7
+      },
+      routeId: 'runtime-config.get'
+    })
 
     expect(
       createWeChatAuthRequest({
@@ -51,6 +70,7 @@ describe('http index entry', () => {
         actorType: 'consumer',
         requestIdSource: 'provided',
         telemetry: {
+          durationMs: 0,
           outcome: 'success'
         }
       },
@@ -61,6 +81,100 @@ describe('http index entry', () => {
         handler: 'events.collect',
         requestId: 'req_1',
         routeId: 'events.collect'
+      }
+    })
+  })
+
+  it('dispatches preview runtime-config requests through the default http entry', () => {
+    expect(
+      handleHttpRequest({
+        ...createRuntimeConfigRequest({
+          brandId: 'brand_001',
+          preview: true,
+          version: 7
+        }),
+        durationMs: 18,
+        requestId: 'req_preview_1',
+        tokenPayload: {
+          actor_type: 'brand_member',
+          brand_id: 'brand_001',
+          role: 'brand_admin',
+          sub: 'member_001'
+        }
+      })
+    ).toEqual({
+      data: {
+        draftVersion: 7,
+        runtimeConfig: {
+          brand: {
+            name: 'brand_001 示例品牌',
+            slogan: '品牌预览骨架已连接'
+          },
+          modules: ['hero', 'product-grid', 'coupon-strip'],
+          themeVars: {
+            '--brand-accent': '#2f6b3f',
+            '--brand-bg': '#f7f1e8'
+          }
+        },
+        templateId: 'preview-brand_001'
+      },
+      meta: {
+        actorType: 'brand_member',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 18,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_preview_1',
+      routeId: 'runtime-config.get',
+      success: true,
+      trace: {
+        handler: 'runtime-config.get',
+        requestId: 'req_preview_1',
+        routeId: 'runtime-config.get'
+      }
+    })
+  })
+
+  it('returns a forbidden envelope when preview access is denied', () => {
+    expect(
+      handleHttpRequest({
+        ...createRuntimeConfigRequest({
+          brandId: 'brand_002',
+          preview: true,
+          version: 7
+        }),
+        durationMs: 5,
+        requestId: 'req_preview_forbidden',
+        tokenPayload: {
+          actor_type: 'brand_member',
+          brand_id: 'brand_001',
+          role: 'brand_admin',
+          sub: 'member_001'
+        }
+      })
+    ).toEqual({
+      error: {
+        code: 'preview_forbidden',
+        message: 'Unexpected error'
+      },
+      meta: {
+        actorType: 'brand_member',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 5,
+          outcome: 'error'
+        }
+      },
+      requestId: 'req_preview_forbidden',
+      routeId: 'runtime-config.get',
+      status: 403,
+      success: false,
+      trace: {
+        handler: 'runtime-config.get',
+        requestId: 'req_preview_forbidden',
+        routeId: 'runtime-config.get'
       }
     })
   })
