@@ -25,12 +25,14 @@ describe('flow session archive helpers', () => {
         submittedAt: '2026-03-16T18:40:00Z'
       })
     ).toEqual({
+      actorType: 'consumer',
       answers: {
         q1: '清爽解腻',
         q2: '居家独处',
         q3: '清幽雅致'
       },
       brandId: 'brand_001',
+      openid: '',
       result: {
         description: '适合轻盈花香调性。',
         skus: [],

@@ -6,6 +6,7 @@ import {
     readAiSessionArchive,
     writeAiSessionArchive
 } from './flowSessionArchive'
+import { ensureConsumerAiRequestContext } from '../core/auth/consumerAiAuthSession'
 
 // Ensure axios uses the correct backend base URL (FastAPI runs on 8000 by default)
 const apiClient = axios.create({
@@ -57,11 +58,21 @@ export const useFlowStore = defineStore('flow', {
         setPhone(phone) {
             this.userInfo.phone = phone
         },
-        archiveAiSession({ brandId, storage = globalThis.localStorage, submittedAt = new Date().toISOString() }) {
+        archiveAiSession({
+            actorType = 'consumer',
+            brandId,
+            openid = '',
+            sessionId = '',
+            storage = globalThis.localStorage,
+            submittedAt = new Date().toISOString()
+        }) {
             const entry = createAiSessionArchiveEntry({
+                actorType,
                 answers: this.quizAnswers,
                 brandId,
+                openid,
                 result: this.aiResult,
+                sessionId,
                 submittedAt
             })
             const sessions = mergeAiSessionArchive({
@@ -81,11 +92,21 @@ export const useFlowStore = defineStore('flow', {
         },
         async submitQuizToAi(brandId = 1, { client = apiClient, storage = globalThis.localStorage } = {}) {
             try {
+                const authContext = ensureConsumerAiRequestContext({
+                    brandId,
+                    channel: 'quiz',
+                    storage
+                })
                 const response = await client.post('/ai/analyze-taste', {
                     brand_id: brandId,
+                    openid: authContext.openid,
                     q1: this.quizAnswers.q1,
                     q2: this.quizAnswers.q2,
-                    q3: this.quizAnswers.q3
+                    q3: this.quizAnswers.q3,
+                    session_id: authContext.sessionId,
+                    user_id: authContext.userId
+                }, {
+                    headers: authContext.headers
                 })
 
                 this.setAiResult({
@@ -93,7 +114,13 @@ export const useFlowStore = defineStore('flow', {
                     description: response.data.description,
                     skus: []
                 })
-                this.archiveAiSession({ brandId, storage })
+                this.archiveAiSession({
+                    actorType: authContext.actorType,
+                    brandId,
+                    openid: authContext.openid,
+                    sessionId: authContext.sessionId,
+                    storage
+                })
                 return true
             } catch (error) {
                 console.error("AI Request failed:", error)
@@ -103,7 +130,18 @@ export const useFlowStore = defineStore('flow', {
                     description: '茶童偶感风寒，未能即刻研判。这杯清茗，愿能为您扫落今日的纷扰。',
                     skus: []
                 })
-                this.archiveAiSession({ brandId, storage })
+                const authContext = ensureConsumerAiRequestContext({
+                    brandId,
+                    channel: 'quiz',
+                    storage
+                })
+                this.archiveAiSession({
+                    actorType: authContext.actorType,
+                    brandId,
+                    openid: authContext.openid,
+                    sessionId: authContext.sessionId,
+                    storage
+                })
                 return false
             }
         },

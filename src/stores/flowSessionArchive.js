@@ -1,24 +1,29 @@
 export const FLOW_SESSION_ARCHIVE_KEY = 'tea_agent_ai_sessions'
 
 export const createAiSessionArchiveEntry = ({
+  actorType = 'consumer',
   answers = {},
   brandId,
+  openid = '',
   result = {},
+  sessionId,
   source = 'quiz',
   submittedAt = new Date().toISOString()
 }) => ({
+  actorType,
   answers: {
     q1: answers.q1 ?? '',
     q2: answers.q2 ?? '',
     q3: answers.q3 ?? ''
   },
   brandId: String(brandId),
+  openid,
   result: {
     description: result.description ?? '',
     skus: Array.isArray(result.skus) ? result.skus : [],
     userType: result.userType ?? ''
   },
-  sessionId: `ai_session_${String(brandId)}_${submittedAt}`,
+  sessionId: sessionId ?? `ai_session_${String(brandId)}_${submittedAt}`,
   source,
   submittedAt
 })
