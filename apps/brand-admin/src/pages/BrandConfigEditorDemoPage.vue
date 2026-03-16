@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
+import { getPreviewBrandFixture } from './previewBrandFixtures'
+import { loadTemplateGrants } from './templateGrantFlow'
 import { createFixtureSelectorOptions } from './previewBrandFixtures'
 import {
   createBrandConfigDraftFromFixture,
@@ -46,10 +48,43 @@ const recentActions = ref<
     requestId: string
   }[]
 >([])
+const grants = ref<
+  {
+    status: string
+    templateId: string
+    templateName: string
+  }[]
+>([])
 
 const currentFixtureLabel = computed(
   () => fixtureOptions.find((option) => option.value === selectedFixtureId.value)?.label ?? ''
 )
+const currentBrandId = computed(() => getPreviewBrandFixture(selectedFixtureId.value).brandId)
+const currentTemplateGrant = computed(() =>
+  grants.value.find((grant) => grant.templateId === form.value.templateId)
+)
+const templateStatusTone = computed(() =>
+  currentTemplateGrant.value?.status === 'active'
+    ? 'brand-config-editor__grant-badge--active'
+    : 'brand-config-editor__grant-badge--revoked'
+)
+const templateStatusLabel = computed(() => {
+  if (!currentTemplateGrant.value) {
+    return '未授权'
+  }
+
+  return currentTemplateGrant.value.status === 'active' ? '已授权' : '已吊销'
+})
+const templateStatusDescription = computed(() => {
+  if (!currentTemplateGrant.value) {
+    return '当前模板没有授权记录，保存和发布都会被后端拒绝。'
+  }
+
+  return currentTemplateGrant.value.status === 'active'
+    ? `当前模板 ${currentTemplateGrant.value.templateName} 可用于保存和发布。`
+    : `当前模板 ${currentTemplateGrant.value.templateName} 已被吊销，发布前需要先恢复授权。`
+})
+const templateGrantBlocked = computed(() => currentTemplateGrant.value?.status !== 'active')
 
 const recordAction = ({
   detail,
@@ -72,10 +107,16 @@ const recordAction = ({
 
 const reloadVersions = async () => {
   loading.value = true
-  const versionState = await loadBrandConfigVersionState({
-    fixtureId: selectedFixtureId.value
-  })
+  const [versionState, templateGrantState] = await Promise.all([
+    loadBrandConfigVersionState({
+      fixtureId: selectedFixtureId.value
+    }),
+    loadTemplateGrants({
+      brandId: currentBrandId.value
+    })
+  ])
   versions.value = versionState.versions
+  grants.value = templateGrantState.grants
   form.value = {
     ...createBrandConfigDraftFromFixture({
       fixtureId: selectedFixtureId.value
@@ -300,6 +341,27 @@ onMounted(async () => {
       </section>
 
       <section class="brand-config-editor__panel">
+        <p class="brand-config-editor__panel-eyebrow">模板授权联动</p>
+        <div class="brand-config-editor__grant-state">
+          <div>
+            <p class="brand-config-editor__grant-title">当前模板：{{ form.templateId }}</p>
+            <p
+              data-testid="brand-config-template-status-description"
+              class="brand-config-editor__version-meta"
+            >
+              {{ templateStatusDescription }}
+            </p>
+          </div>
+          <span
+            :class="['brand-config-editor__grant-badge', templateStatusTone]"
+            data-testid="brand-config-template-status-badge"
+          >
+            {{ templateStatusLabel }}
+          </span>
+        </div>
+      </section>
+
+      <section class="brand-config-editor__panel">
         <p class="brand-config-editor__panel-eyebrow">最近操作时间线</p>
         <p class="brand-config-editor__version-meta">
           记录最近几次保存、发布、回填和回滚动作，后续这里会替换成真实审计日志。
@@ -369,7 +431,7 @@ onMounted(async () => {
             data-testid="brand-config-save-button"
             class="brand-config-editor__button"
             type="button"
-            :disabled="saving"
+            :disabled="saving || templateGrantBlocked"
             @click="handleSaveDraft"
           >
             {{ saving ? '保存中...' : '保存草稿' }}
@@ -378,7 +440,7 @@ onMounted(async () => {
             data-testid="brand-config-publish-button"
             class="brand-config-editor__button brand-config-editor__button--secondary"
             type="button"
-            :disabled="publishing || form.version <= 1"
+            :disabled="publishing || form.version <= 1 || templateGrantBlocked"
             @click="handlePublishDraft"
           >
             {{ publishing ? '发布中...' : '发布上一版草稿' }}
@@ -493,6 +555,19 @@ onMounted(async () => {
   color: #294232;
 }
 
+.brand-config-editor__grant-state {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.brand-config-editor__grant-title {
+  margin: 0 0 6px;
+  color: #24392a;
+  font-weight: 700;
+}
+
 .brand-config-editor__timeline {
   display: grid;
   gap: 12px;
@@ -534,5 +609,26 @@ onMounted(async () => {
 
 .brand-config-editor__timeline-request {
   font-size: 12px;
+}
+
+.brand-config-editor__grant-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.brand-config-editor__grant-badge--active {
+  background: #eef2ea;
+  color: #2f6b3f;
+}
+
+.brand-config-editor__grant-badge--revoked {
+  background: #fff0eb;
+  color: #a74b2a;
 }
 </style>

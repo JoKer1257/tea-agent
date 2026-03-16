@@ -93,4 +93,28 @@ describe('brand config editor demo page', () => {
     expect(secondTimelineItem).toContain('发布版本 v')
     expect(secondTimelineItem).toContain('req_version_')
   })
+
+  it('blocks save and publish when the selected template grant is revoked', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="brand-config-template-status-badge"]').text()).toContain(
+      '已授权'
+    )
+
+    await wrapper.get('[data-testid="brand-config-template-input"]').setValue('flash-sale')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="brand-config-template-status-badge"]').text()).toContain(
+      '已吊销'
+    )
+    expect(
+      wrapper.get('[data-testid="brand-config-template-status-description"]').text()
+    ).toContain('发布前需要先恢复授权')
+    expect(wrapper.get('[data-testid="brand-config-save-button"]').attributes('disabled')).toBe('')
+    expect(wrapper.get('[data-testid="brand-config-publish-button"]').attributes('disabled')).toBe(
+      ''
+    )
+  })
 })
