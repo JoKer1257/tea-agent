@@ -34,6 +34,12 @@
   - 发布前检查清单与阻塞项提示
 - 品牌后台首页已支持：
   - 通过 `admin-activity.list` contract 读取后台活动流
+  - 通过品牌看板入口进入 KPI 指标 demo
+- 埋点与分析底座已支持：
+  - `eventsRepository` 白名单、批量上限、品牌归属校验
+  - `runtime-config-gateway` 的 `collectEvents` 原始事件写入动作
+  - `analytics.brand-overview` 品牌指标查询合同
+  - 品牌看板 KPI demo 页面
 - CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
   - 集合 `brand_runtime_configs`
   - 种子文档已写入
@@ -61,7 +67,7 @@
 如果继续按当前优先级推进，下一阶段建议只做这 3 条：
 
 1. 真实配置编辑落库
-2. 品牌列表与模板授权
+2. 事件聚合任务与品牌看板图表化
 3. 消费者端 runtime-config 正式接入
 
 ## 收口口径

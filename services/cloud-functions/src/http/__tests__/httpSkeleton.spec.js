@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   HTTP_ROUTE_IDS,
+  createBrandOverviewMetricsRequest,
   createCollectBatchRequest,
   createCollectRequest,
   createRuntimeConfigPublishRequest,
@@ -17,6 +18,7 @@ describe('cloud functions http skeleton', () => {
       'health.check',
       'auth.token.introspect',
       'auth.wechat.login',
+      'analytics.brand-overview',
       'brands.list',
       'template-grants.list',
       'template-grants.update-status',
@@ -46,6 +48,11 @@ describe('cloud functions http skeleton', () => {
     expect(createRuntimeConfigVersionsRequest({ brandId: 'brand_001' })).toEqual({
       params: { brandId: 'brand_001' },
       routeId: 'runtime-config.versions'
+    })
+
+    expect(createBrandOverviewMetricsRequest({ brandId: 'brand_001' })).toEqual({
+      query: { brandId: 'brand_001' },
+      routeId: 'analytics.brand-overview'
     })
 
     expect(
