@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
+import { evaluateRuntimeConfigPreflight } from '../../../../services/cloud-functions/src/http/runtimeConfigPreflight.js'
 import { loadAdminActivityLog } from './adminActivityFlow'
 import { getPreviewBrandFixture } from './previewBrandFixtures'
 import { loadTemplateGrants } from './templateGrantFlow'
@@ -107,6 +108,26 @@ const templateRecommendation = computed(() => {
   return `可切换到 ${activeAlternativeTemplateIds.value.join(' / ')} 后再继续保存或发布。`
 })
 const recommendedTemplateId = computed(() => activeAlternativeTemplateIds.value[0] ?? '')
+const preflightState = computed(() =>
+  evaluateRuntimeConfigPreflight({
+    brandId: currentBrandId.value,
+    runtimeConfig: {
+      brand: {
+        aiName: form.value.aiName,
+        aiWelcome: form.value.aiWelcome,
+        name: form.value.brandName,
+        slogan: form.value.slogan
+      },
+      modules: ['hero', 'product-grid']
+    },
+    templateGrantRepository: {
+      listTemplateGrants: () => ({
+        grants: grants.value
+      })
+    },
+    templateId: form.value.templateId
+  })
+)
 
 const recordAction = ({
   detail,
@@ -415,6 +436,40 @@ onMounted(async () => {
       </section>
 
       <section class="brand-config-editor__panel">
+        <p class="brand-config-editor__panel-eyebrow">发布前检查清单</p>
+        <p data-testid="brand-config-preflight-status" class="brand-config-editor__version-meta">
+          {{
+            preflightState.ready
+              ? '当前配置已满足发布前检查，可继续发布。'
+              : `存在阻塞项 ${preflightState.blockingCount} 个，请先补齐后再发布。`
+          }}
+        </p>
+        <div class="brand-config-editor__preflight-list">
+          <article
+            v-for="item in preflightState.items"
+            :key="item.code"
+            :data-testid="`brand-config-preflight-item-${item.code}`"
+            class="brand-config-editor__preflight-item"
+          >
+            <span
+              :class="[
+                'brand-config-editor__preflight-badge',
+                item.passed
+                  ? 'brand-config-editor__preflight-badge--pass'
+                  : 'brand-config-editor__preflight-badge--block'
+              ]"
+            >
+              {{ item.passed ? '通过' : '待完善' }}
+            </span>
+            <div class="brand-config-editor__preflight-copy">
+              <p class="brand-config-editor__preflight-title">{{ item.label }}</p>
+              <p class="brand-config-editor__preflight-detail">{{ item.detail }}</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="brand-config-editor__panel">
         <p class="brand-config-editor__panel-eyebrow">平台最近记录</p>
         <div class="brand-config-editor__activity-list">
           <article
@@ -633,6 +688,58 @@ onMounted(async () => {
 .brand-config-editor__history-grid {
   display: grid;
   gap: 12px;
+}
+
+.brand-config-editor__preflight-list {
+  display: grid;
+  gap: 10px;
+}
+
+.brand-config-editor__preflight-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.brand-config-editor__preflight-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.brand-config-editor__preflight-badge--pass {
+  background: #eef2ea;
+  color: #2f6b3f;
+}
+
+.brand-config-editor__preflight-badge--block {
+  background: #fff0eb;
+  color: #a74b2a;
+}
+
+.brand-config-editor__preflight-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.brand-config-editor__preflight-title,
+.brand-config-editor__preflight-detail {
+  margin: 0;
+}
+
+.brand-config-editor__preflight-title {
+  color: #24392a;
+  font-weight: 700;
+}
+
+.brand-config-editor__preflight-detail {
+  color: #5e6f5f;
+  line-height: 1.5;
 }
 
 .brand-config-editor__button {

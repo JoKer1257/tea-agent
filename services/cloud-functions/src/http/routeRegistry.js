@@ -7,6 +7,10 @@ import {
   assertTemplateGrantActive,
   createDefaultTemplateGrantRepository
 } from './templateGrantRepository.js'
+import {
+  assertRuntimeConfigPublishReady,
+  evaluateRuntimeConfigPreflight
+} from './runtimeConfigPreflight.js'
 import { assertBrandPreviewAccess } from '../../../../src/core/auth/previewAccess.js'
 import { createPreviewRuntimeConfigProvider } from './runtimeConfigProvider.js'
 import { createDefaultRuntimeConfigRepository } from './runtimeConfigRepository.js'
@@ -128,6 +132,16 @@ const createRuntimeConfigVersionsHandler =
     return repository.listVersions({ brandId })
   }
 
+const createRuntimeConfigPreflightHandler =
+  ({ templateGrantRepository }) =>
+  ({ body = {} }) =>
+    evaluateRuntimeConfigPreflight({
+      brandId: body.brand_id ?? 'brand_unknown',
+      runtimeConfig: body.runtimeConfig,
+      templateGrantRepository,
+      templateId: body.templateId
+    })
+
 const createRuntimeConfigSaveDraftHandler =
   ({ repository, templateGrantRepository }) =>
   ({ body = {} }) => {
@@ -170,8 +184,24 @@ const createRuntimeConfigPublishHandler =
       version
     })
 
+    if (!draftDocument) {
+      throw {
+        code: 'runtime_config_not_found',
+        hint: '请先保存对应版本的草稿配置',
+        message: '未找到可发布的草稿配置',
+        status: 404
+      }
+    }
+
     assertTemplateGrantActive({
       brandId,
+      templateGrantRepository,
+      templateId: draftDocument?.templateId
+    })
+
+    assertRuntimeConfigPublishReady({
+      brandId,
+      runtimeConfig: draftDocument?.runtimeConfig,
       templateGrantRepository,
       templateId: draftDocument?.templateId
     })
@@ -180,15 +210,6 @@ const createRuntimeConfigPublishHandler =
       brandId,
       version
     })
-
-    if (!document) {
-      throw {
-        code: 'runtime_config_not_found',
-        hint: '请先保存对应版本的草稿配置',
-        message: '未找到可发布的草稿配置',
-        status: 404
-      }
-    }
 
     return {
       providerMeta: {
@@ -275,6 +296,9 @@ export const createHttpRouteRegistry = ({
   }),
   'runtime-config.get': createRuntimeConfigHandler({
     loadPreviewRuntimeConfig
+  }),
+  'runtime-config.preflight': createRuntimeConfigPreflightHandler({
+    templateGrantRepository
   }),
   'runtime-config.publish': createRuntimeConfigPublishHandler({
     repository,

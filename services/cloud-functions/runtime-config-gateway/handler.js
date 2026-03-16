@@ -84,6 +84,13 @@ const createSuccessResponse = ({ data }) => ({
 const createRuntimeConfigDocumentId = ({ brandId, sourceMode, version }) =>
   `${sourceMode}_${brandId}_v${version}`
 
+const createPreflightChecklistItem = ({ code, detail, label, passed }) => ({
+  code,
+  detail,
+  label,
+  passed
+})
+
 const toArray = (value) => (Array.isArray(value) ? value : value ? [value] : [])
 
 const getDocumentFromResult = (result) => result?.data?.[0] ?? result?.data ?? null
@@ -95,6 +102,66 @@ const normalizeTemplateGrantDocument = (document = {}) => ({
   templateId: document.templateId,
   templateName: document.templateName ?? TEMPLATE_NAME_MAP[document.templateId] ?? document.templateId
 })
+
+const evaluateRuntimeConfigPreflight = ({
+  brandId,
+  runtimeConfig = {},
+  templateId,
+  templateGrantDocuments
+}) => {
+  const brand = runtimeConfig.brand ?? {}
+  const modules = Array.isArray(runtimeConfig.modules) ? runtimeConfig.modules : []
+  const templateGrant = templateGrantDocuments.find((grant) => grant.templateId === templateId)
+
+  const items = [
+    createPreflightChecklistItem({
+      code: 'template-grant',
+      detail:
+        templateGrant?.status === 'active'
+          ? `模板 ${templateId} 已授权，可继续发布。`
+          : `模板 ${templateId || '未选择'} 当前未授权，发布会被拦截。`,
+      label: '模板授权',
+      passed: templateGrant?.status === 'active'
+    }),
+    createPreflightChecklistItem({
+      code: 'brand-name',
+      detail: brand.name ? `品牌名称：${brand.name}` : '请先完善品牌名称。',
+      label: '品牌名称',
+      passed: Boolean(brand.name)
+    }),
+    createPreflightChecklistItem({
+      code: 'brand-slogan',
+      detail: brand.slogan ? `品牌标语：${brand.slogan}` : '请先完善品牌标语。',
+      label: '品牌标语',
+      passed: Boolean(brand.slogan)
+    }),
+    createPreflightChecklistItem({
+      code: 'ai-name',
+      detail: brand.aiName ? `AI 名称：${brand.aiName}` : '请先完善 AI 名称。',
+      label: 'AI 名称',
+      passed: Boolean(brand.aiName)
+    }),
+    createPreflightChecklistItem({
+      code: 'ai-welcome',
+      detail: brand.aiWelcome ? '品牌欢迎语已填写。' : '请先完善 AI 欢迎语。',
+      label: 'AI 欢迎语',
+      passed: Boolean(brand.aiWelcome)
+    }),
+    createPreflightChecklistItem({
+      code: 'modules',
+      detail: modules.length > 0 ? `已配置 ${modules.length} 个 runtime 模块。` : '请先启用至少一个 runtime 模块。',
+      label: '模块配置',
+      passed: modules.length > 0
+    })
+  ]
+
+  return {
+    blockingCount: items.filter((item) => !item.passed).length,
+    brandId,
+    items,
+    ready: items.every((item) => item.passed)
+  }
+}
 
 const listTemplateGrantDocuments = async ({
   brandId,
@@ -459,6 +526,23 @@ const createGatewayActionHandler = ({
     })
   }
 
+  if (action === 'evaluatePreflight') {
+    const templateGrantDocuments = await listTemplateGrantDocuments({
+      brandId,
+      templateGrantCollection,
+      templateGrantsByBrand
+    })
+
+    return createSuccessResponse({
+      data: evaluateRuntimeConfigPreflight({
+        brandId,
+        runtimeConfig: body.runtimeConfig,
+        templateGrantDocuments,
+        templateId: body.templateId
+      })
+    })
+  }
+
   if (action === 'updateTemplateGrantStatus') {
     if (!brandId || !body.templateId || !body.status) {
       return createErrorResponse({
@@ -581,6 +665,26 @@ const createGatewayActionHandler = ({
 
     if (!isTemplateAllowed) {
       return createTemplateGrantForbiddenResponse()
+    }
+
+    const preflightResult = evaluateRuntimeConfigPreflight({
+      brandId,
+      runtimeConfig: draftDocument.runtimeConfig,
+      templateGrantDocuments: await listTemplateGrantDocuments({
+        brandId,
+        templateGrantCollection,
+        templateGrantsByBrand
+      }),
+      templateId: draftDocument.templateId
+    })
+
+    if (!preflightResult.ready) {
+      return createErrorResponse({
+        code: 'runtime_config_preflight_failed',
+        hint: '请先完成发布前检查清单中的阻塞项后再重新发布。',
+        message: '当前配置未通过发布前检查',
+        status: 422
+      })
     }
 
     const {

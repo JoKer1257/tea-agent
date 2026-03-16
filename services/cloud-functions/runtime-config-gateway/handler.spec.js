@@ -116,9 +116,12 @@ describe('runtime-config gateway handler', () => {
         brandId: 'brand_001',
         runtimeConfig: {
           brand: {
+            aiName: '山雾茶灵',
+            aiWelcome: '欢迎来到山雾茶社。',
             name: '山雾茶社',
             slogan: '新保存的一版草稿'
-          }
+          },
+          modules: ['hero']
         },
         templateId: 'classic-landing',
         version: 8
@@ -335,6 +338,35 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('evaluates runtime config preflight items through the gateway action', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () => createInMemoryDatabase()
+    })
+
+    await expect(
+      handler({
+        action: 'evaluatePreflight',
+        brandId: 'brand_001',
+        runtimeConfig: {
+          brand: {
+            aiName: '',
+            aiWelcome: '',
+            name: '山雾茶社',
+            slogan: '春山新芽，慢火出香'
+          },
+          modules: ['hero']
+        },
+        templateId: 'flash-sale'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        blockingCount: 3,
+        ready: false
+      },
+      success: true
+    })
+  })
+
   it('rejects publishing drafts when the template grant is not active', async () => {
     const handler = createGatewayActionHandler({
       getDatabase: () =>
@@ -384,9 +416,12 @@ describe('runtime-config gateway handler', () => {
                       documentId,
                       runtimeConfig: {
                         brand: {
+                          aiName: '山雾茶灵',
+                          aiWelcome: '欢迎来到山雾茶社。',
                           name: '山雾茶社',
                           slogan: '允许模板发布'
-                        }
+                        },
+                        modules: ['hero']
                       },
                       sourceMode: 'draft',
                       templateId: 'classic-landing',
@@ -442,9 +477,12 @@ describe('runtime-config gateway handler', () => {
           publishedAt: expect.any(String),
           runtimeConfig: {
             brand: {
+              aiName: '山雾茶灵',
+              aiWelcome: '欢迎来到山雾茶社。',
               name: '山雾茶社',
               slogan: '允许模板发布'
-            }
+            },
+            modules: ['hero']
           },
           sourceMode: 'published',
           templateId: 'classic-landing',

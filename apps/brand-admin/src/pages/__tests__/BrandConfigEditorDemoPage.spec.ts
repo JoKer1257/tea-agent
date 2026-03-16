@@ -172,4 +172,27 @@ describe('brand config editor demo page', () => {
       '已切换到推荐模板'
     )
   })
+
+  it('shows blocking preflight checklist items for incomplete or revoked configs', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-ai-name-input"]').setValue('')
+    await wrapper.get('[data-testid="brand-config-ai-welcome-input"]').setValue('')
+    await wrapper.get('[data-testid="brand-config-template-input"]').setValue('flash-sale')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="brand-config-preflight-status"]').text()).toContain(
+      '存在阻塞项'
+    )
+    expect(wrapper.get('[data-testid="brand-config-preflight-item-template-grant"]').text()).toContain(
+      '未授权'
+    )
+    expect(wrapper.get('[data-testid="brand-config-preflight-item-ai-name"]').text()).toContain(
+      '待完善'
+    )
+    expect(wrapper.get('[data-testid="brand-config-preflight-item-ai-welcome"]').text()).toContain(
+      '待完善'
+    )
+  })
 })

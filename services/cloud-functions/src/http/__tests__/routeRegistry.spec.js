@@ -207,6 +207,32 @@ describe('http route registry', () => {
     })
   })
 
+  it('evaluates runtime config preflight items through a dedicated route', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('runtime-config.preflight')
+    expect(
+      registry['runtime-config.preflight']({
+        body: {
+          brand_id: 'brand_001',
+          runtimeConfig: {
+            brand: {
+              aiName: '',
+              aiWelcome: '',
+              name: '山雾茶社',
+              slogan: '春山新芽，慢火出香'
+            },
+            modules: ['hero']
+          },
+          templateId: 'flash-sale'
+        }
+      })
+    ).toMatchObject({
+      blockingCount: 3,
+      ready: false
+    })
+  })
+
   it('updates template grant status through the template authorization contract', () => {
     const registry = createHttpRouteRegistry()
 
@@ -280,6 +306,8 @@ describe('http route registry', () => {
           brand_id: 'brand_003',
           runtimeConfig: {
             brand: {
+              aiName: '联调茶灵',
+              aiWelcome: '欢迎来到联调品牌后台。',
               name: '新联调品牌',
               slogan: '保存草稿用于发布'
             },
