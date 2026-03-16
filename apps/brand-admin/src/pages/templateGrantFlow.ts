@@ -17,6 +17,9 @@ export const createTemplateGrantCloudBaseEnv = (env: Record<string, string | und
         env.VITE_CLOUDBASE_RUNTIME_CONFIG_TOKEN ?? env.CLOUDBASE_RUNTIME_CONFIG_TOKEN,
       CLOUDBASE_RUNTIME_CONFIG_URL:
         env.VITE_CLOUDBASE_RUNTIME_CONFIG_URL ?? env.CLOUDBASE_RUNTIME_CONFIG_URL,
+      CLOUDBASE_TEMPLATE_GRANT_COLLECTION:
+        env.VITE_CLOUDBASE_TEMPLATE_GRANT_COLLECTION ??
+        env.CLOUDBASE_TEMPLATE_GRANT_COLLECTION,
       CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS:
         env.VITE_CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS ??
         env.CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS
@@ -53,12 +56,13 @@ export const createTemplateGrantRequestHandlers = ({
   })
 
   if (liveGatewayClient?.listTemplateGrants && liveGatewayClient?.updateTemplateGrantStatus) {
-    return {
-      requestTemplateGrants: async ({ brandId }: { brandId: string }) =>
-        liveGatewayClient.listTemplateGrants({
-          brandId,
-          envId: env.CLOUDBASE_ENV_ID
-        }),
+        return {
+          requestTemplateGrants: async ({ brandId }: { brandId: string }) =>
+            liveGatewayClient.listTemplateGrants({
+              brandId,
+              envId: env.CLOUDBASE_ENV_ID,
+              templateGrantCollection: env.CLOUDBASE_TEMPLATE_GRANT_COLLECTION
+            }),
       requestTemplateGrantStatusUpdate: async ({
         brandId,
         status,
@@ -67,11 +71,12 @@ export const createTemplateGrantRequestHandlers = ({
         brandId: string
         status: string
         templateId: string
-      }) =>
+        }) =>
         liveGatewayClient.updateTemplateGrantStatus({
           brandId,
           envId: env.CLOUDBASE_ENV_ID,
           status,
+          templateGrantCollection: env.CLOUDBASE_TEMPLATE_GRANT_COLLECTION,
           templateId
         })
     }

@@ -96,10 +96,15 @@ export const createCloudBaseRuntimeConfigGatewayClient =
 
         return payload?.document ?? payload
       },
-      listBrands: async ({ collection = 'brand_runtime_configs', envId }) =>
+      listBrands: async ({
+        brandCollection = 'brands',
+        collection = 'brand_runtime_configs',
+        envId
+      }) =>
         requestGateway({
           action: 'listBrands',
           body: {
+            brandCollection,
             collection,
             envId
           }

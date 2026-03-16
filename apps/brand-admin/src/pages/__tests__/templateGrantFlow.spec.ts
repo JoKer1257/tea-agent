@@ -12,10 +12,12 @@ describe('template grant flow', () => {
     expect(
       createTemplateGrantCloudBaseEnv({
         VITE_CLOUDBASE_ENV_ID: 'env_demo',
+        VITE_CLOUDBASE_TEMPLATE_GRANT_COLLECTION: 'brand_template_grants_live',
         VITE_CLOUDBASE_RUNTIME_CONFIG_URL: 'https://example.com/runtime-config/document'
       })
     ).toEqual({
       CLOUDBASE_ENV_ID: 'env_demo',
+      CLOUDBASE_TEMPLATE_GRANT_COLLECTION: 'brand_template_grants_live',
       CLOUDBASE_RUNTIME_CONFIG_URL: 'https://example.com/runtime-config/document'
     })
   })
