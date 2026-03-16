@@ -41,12 +41,14 @@
   - `analytics.brand-overview` 品牌指标查询合同
   - `analytics.brand-daily-rollups` 品牌日汇总合同
   - `analytics.rollup-status` 聚合任务状态与调度滞后合同
+  - `analytics.rollup-run` 手动执行日聚合合同与平台快照写入骨架
   - `analytics.brand-timeseries` 小时/天趋势查询合同
   - `analytics.platform-overview` 平台级总览合同
   - 消费者端页面级 `page_view` 埋点 helper 与品牌首页 / AI / 问卷接入
   - 品牌看板 KPI + 趋势图表 demo 页面
   - super-admin 平台汇总看板第一页
   - super-admin 品牌管理第一页
+  - super-admin 品牌纵深页，已接入品牌版本、模板授权和活动流聚合视图
 - CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
   - 集合 `brand_runtime_configs`
   - 种子文档已写入
@@ -60,6 +62,8 @@
   - 品牌首页 / AI / 问卷的页面级埋点接线
   - 问卷提交后的 AI 结果归档与结果页回看提示
   - 本地消费者身份 bridge 与 AI / chat 页共享 `session_id`
+  - `/login` 已替换为真实可演示的微信登录页
+  - 登录状态已与 `Authorization` 请求头和 AI / chat 入口打通
 
 ## 本阶段未做的内容
 
@@ -77,11 +81,11 @@
 如果继续按当前优先级推进，下一阶段建议只做这 3 条：
 
 1. 真实配置编辑落库
-2. 真实聚合任务执行与超管品牌管理纵深页
+2. 真实聚合任务调度化与云上聚合执行
 3. 消费者端微信身份与 AI 正式会话接入
 
 ## 收口口径
 
 如果只问“当前 phase 是否可以结束”，答案是：可以。
 
-原因是当前阶段的目标已经从“原型稳定化”推进到了“真实 CloudBase 读取 + 品牌后台演示链路打通”，继续留在同一阶段新增内容，收益会明显下降。更合理的做法是把当前状态视为一个阶段性基线，然后进入下一阶段的真实业务实现。
+原因是当前阶段的目标已经从“原型稳定化”推进到了“真实 CloudBase 读取 + 品牌后台演示链路 + 分析看板骨架 + 消费者登录骨架打通”，继续留在同一阶段新增内容，收益会明显下降。更合理的做法是把当前状态视为一个阶段性基线，然后进入下一阶段的真实业务实现。
