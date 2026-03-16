@@ -3,6 +3,7 @@ import { createDefaultAdminActivityRepository } from './adminActivityRepository.
 import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
 import { createDefaultEventsRepository } from './eventsRepository.js'
 import { createDefaultBrandMetricsRepository } from './brandMetricsRepository.js'
+import { createDefaultBrandMetricsTimeseriesRepository } from './brandMetricsTimeseriesRepository.js'
 import {
   assertTemplateGrantActive,
   createDefaultTemplateGrantRepository
@@ -51,6 +52,15 @@ const createBrandOverviewMetricsHandler =
   ({ query = {} }) =>
     brandMetricsRepository.getBrandOverview({
       brandId: query.brandId
+    })
+
+const createBrandTimeseriesMetricsHandler =
+  ({ brandMetricsTimeseriesRepository }) =>
+  ({ query = {} }) =>
+    brandMetricsTimeseriesRepository.getBrandTimeseries({
+      brandId: query.brandId,
+      granularity: query.granularity,
+      limit: Number(query.limit ?? 6)
     })
 
 const createAdminActivityListHandler =
@@ -275,6 +285,7 @@ export const createHttpRouteRegistry = ({
   brandCatalogRepository = createDefaultBrandCatalogRepository(),
   eventsRepository = createDefaultEventsRepository(),
   brandMetricsRepository = createDefaultBrandMetricsRepository(),
+  brandMetricsTimeseriesRepository = createDefaultBrandMetricsTimeseriesRepository(),
   repository = createDefaultRuntimeConfigRepository(),
   templateGrantRepository = createDefaultTemplateGrantRepository(),
   loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider({
@@ -288,6 +299,9 @@ export const createHttpRouteRegistry = ({
   }),
   'analytics.brand-overview': createBrandOverviewMetricsHandler({
     brandMetricsRepository
+  }),
+  'analytics.brand-timeseries': createBrandTimeseriesMetricsHandler({
+    brandMetricsTimeseriesRepository
   }),
   'brands.list': createBrandsListHandler({
     brandCatalogRepository

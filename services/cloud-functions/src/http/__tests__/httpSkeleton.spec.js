@@ -19,6 +19,7 @@ describe('cloud functions http skeleton', () => {
       'auth.token.introspect',
       'auth.wechat.login',
       'analytics.brand-overview',
+      'analytics.brand-timeseries',
       'brands.list',
       'template-grants.list',
       'template-grants.update-status',

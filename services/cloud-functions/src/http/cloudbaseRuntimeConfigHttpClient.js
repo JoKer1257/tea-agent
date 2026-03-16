@@ -152,6 +152,23 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             eventsCollection
           }
         }),
+      getBrandTimeseriesMetrics: async ({
+        brandId,
+        envId,
+        eventsCollection = 'events_raw',
+        granularity = 'hour',
+        limit = 6
+      }) =>
+        requestGateway({
+          action: 'getBrandTimeseriesMetrics',
+          body: {
+            brandId,
+            envId,
+            eventsCollection,
+            granularity,
+            limit
+          }
+        }),
       listTemplateGrants: async ({
         brandId,
         envId,

@@ -328,6 +328,54 @@ const createBrandOverviewMetrics = ({
   }
 }
 
+const createBrandTimeseriesMetrics = ({
+  brandId,
+  eventDocuments,
+  granularity = 'hour',
+  limit = 6
+}) => {
+  const scopedDocuments = eventDocuments.filter(
+    (document) => document.brand_id === brandId && typeof document.timestamp === 'string'
+  )
+  const buckets = scopedDocuments.reduce((accumulator, document) => {
+    const bucket =
+      granularity === 'day'
+        ? document.timestamp.slice(0, 10)
+        : `${document.timestamp.slice(0, 13)}:00:00Z`
+
+    const bucketDocuments = accumulator.get(bucket) ?? []
+    bucketDocuments.push(document)
+    accumulator.set(bucket, bucketDocuments)
+    return accumulator
+  }, new Map())
+
+  const series = [...buckets.entries()]
+    .sort(([leftBucket], [rightBucket]) => leftBucket.localeCompare(rightBucket))
+    .slice(-limit)
+    .map(([bucket, bucketDocuments]) => ({
+      bucket,
+      label: granularity === 'day' ? bucket : bucket.slice(11, 16),
+      metrics: {
+        aiChatCount: countByEvent(bucketDocuments, 'ai_chat'),
+        couponUseCount: countByEvent(bucketDocuments, 'coupon_use'),
+        lotteryDrawCount: countByEvent(bucketDocuments, 'lottery_draw'),
+        phoneBindCount: countByEvent(bucketDocuments, 'phone_bind'),
+        pv: countByEvent(bucketDocuments, 'page_view'),
+        quizCompleteCount: countByEvent(bucketDocuments, 'quiz_complete'),
+        scanCount: countByEvent(bucketDocuments, 'scan'),
+        uv: new Set(bucketDocuments.map((document) => document.user_id).filter(Boolean)).size
+      },
+      totalEvents: bucketDocuments.length
+    }))
+
+  return {
+    brandId,
+    granularity,
+    limit,
+    series
+  }
+}
+
 const createAdminActivityItems = ({
   brandId,
   brandDocuments,
@@ -590,6 +638,26 @@ const createGatewayActionHandler = ({
       data: createBrandOverviewMetrics({
         brandId,
         eventDocuments: toArray(result?.data)
+      })
+    })
+  }
+
+  if (action === 'getBrandTimeseriesMetrics') {
+    if (!brandId) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'brandId 为必填参数'
+      })
+    }
+
+    const result = await eventsCollection.where({ brand_id: brandId }).get()
+
+    return createSuccessResponse({
+      data: createBrandTimeseriesMetrics({
+        brandId,
+        eventDocuments: toArray(result?.data),
+        granularity: body.granularity ?? 'hour',
+        limit: Number(body.limit ?? 6)
       })
     })
   }

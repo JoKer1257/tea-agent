@@ -1,4 +1,4 @@
-const DEFAULT_RAW_EVENTS = [
+export const DEFAULT_RAW_EVENTS = [
   {
     brand_id: 'brand_001',
     event: 'page_view',

@@ -221,6 +221,42 @@ describe('http route registry', () => {
     })
   })
 
+  it('queries brand timeseries metrics through the analytics contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('analytics.brand-timeseries')
+    expect(
+      registry['analytics.brand-timeseries']({
+        query: {
+          brandId: 'brand_001',
+          granularity: 'hour',
+          limit: 6
+        }
+      })
+    ).toEqual({
+      brandId: 'brand_001',
+      granularity: 'hour',
+      limit: 6,
+      series: [
+        {
+          bucket: '2026-03-16T09:00:00Z',
+          label: '09:00',
+          metrics: {
+            aiChatCount: 1,
+            couponUseCount: 0,
+            lotteryDrawCount: 0,
+            phoneBindCount: 1,
+            pv: 2,
+            quizCompleteCount: 1,
+            scanCount: 1,
+            uv: 2
+          },
+          totalEvents: 6
+        }
+      ]
+    })
+  })
+
   it('lists template grants through the template authorization contract', () => {
     const registry = createHttpRouteRegistry()
 
