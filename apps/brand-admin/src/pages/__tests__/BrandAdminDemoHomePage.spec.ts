@@ -51,4 +51,13 @@ describe('brand admin demo home page', () => {
     expect(wrapper.text()).toContain('可演示')
     expect(wrapper.text()).not.toContain('占位 1')
   })
+
+  it('renders release readiness stats for the current demo data', () => {
+    const wrapper = mount(BrandAdminDemoHomePage)
+
+    expect(wrapper.get('[data-testid="brand-admin-release-active-brands"]').text()).toBe('2')
+    expect(wrapper.get('[data-testid="brand-admin-release-published-brands"]').text()).toBe('2')
+    expect(wrapper.get('[data-testid="brand-admin-release-rollback-ready"]').text()).toBe('2')
+    expect(wrapper.get('[data-testid="brand-admin-release-revoked-grants"]').text()).toBe('1')
+  })
 })

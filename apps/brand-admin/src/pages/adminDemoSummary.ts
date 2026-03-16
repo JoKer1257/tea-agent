@@ -1,3 +1,7 @@
+import { createDefaultBrandCatalogRepository } from '../../../../services/cloud-functions/src/http/brandCatalogRepository.js'
+import { createDefaultTemplateGrantRepository } from '../../../../services/cloud-functions/src/http/templateGrantRepository.js'
+import { createDefaultRuntimeConfigRepository } from '../../../../services/cloud-functions/src/http/runtimeConfigRepository.js'
+
 export const createBrandAdminDemoLinks = () => [
   {
     badge: '可演示',
@@ -42,3 +46,52 @@ export const createAdminDemoSummary = (demoLinks) => ({
   placeholderCount: demoLinks.filter((link) => link.badge === '占位').length,
   totalCount: demoLinks.length
 })
+
+export const createAdminReleaseSnapshot = ({
+  brands,
+  templateGrantGroups,
+  versionStates
+} = {}) => {
+  const brandCatalogRepository = createDefaultBrandCatalogRepository()
+  const templateGrantRepository = createDefaultTemplateGrantRepository()
+  const runtimeConfigRepository = createDefaultRuntimeConfigRepository()
+
+  const resolvedBrands = brands ?? brandCatalogRepository.listBrands().brands
+  const resolvedVersionStates =
+    versionStates ??
+    resolvedBrands.map((brand) => runtimeConfigRepository.listVersions({ brandId: brand.brandId }))
+  const resolvedTemplateGrantGroups =
+    templateGrantGroups ??
+    resolvedBrands.map((brand) =>
+      templateGrantRepository.listTemplateGrants({
+        brandId: brand.brandId
+      })
+    )
+
+  const activeBrandCount = resolvedBrands.filter((brand) => brand.status === 'active').length
+  const brandsWithPublishedConfig = resolvedVersionStates.filter(
+    (state) => state.latestPublishedVersion != null
+  ).length
+  const rollbackReadyCount = brandsWithPublishedConfig
+  const latestPublishedVersion = resolvedVersionStates.reduce(
+    (latest, state) =>
+      Math.max(latest, Number(state.latestPublishedVersion ?? 0)),
+    0
+  )
+  const activeTemplateGrantCount = resolvedTemplateGrantGroups.filter((group) =>
+    group.grants?.some((grant) => grant.status === 'active')
+  ).length
+  const revokedTemplateGrantCount = resolvedTemplateGrantGroups.reduce(
+    (count, group) => count + (group.grants?.filter((grant) => grant.status === 'revoked').length ?? 0),
+    0
+  )
+
+  return {
+    activeBrandCount,
+    activeTemplateGrantCount,
+    brandsWithPublishedConfig,
+    latestPublishedVersion,
+    revokedTemplateGrantCount,
+    rollbackReadyCount
+  }
+}

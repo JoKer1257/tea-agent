@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { createAdminDemoSummary, createBrandAdminDemoLinks } from './adminDemoSummary'
+import {
+  createAdminDemoSummary,
+  createAdminReleaseSnapshot,
+  createBrandAdminDemoLinks
+} from './adminDemoSummary'
 
 defineOptions({
   name: 'BrandAdminDemoHomePage'
@@ -7,6 +11,7 @@ defineOptions({
 
 const demoLinks = createBrandAdminDemoLinks()
 const summary = createAdminDemoSummary(demoLinks)
+const releaseSnapshot = createAdminReleaseSnapshot()
 </script>
 
 <template>
@@ -26,6 +31,35 @@ const summary = createAdminDemoSummary(demoLinks)
             占位
             <strong data-testid="brand-admin-summary-placeholder-count">{{
               summary.placeholderCount
+            }}</strong>
+          </span>
+        </div>
+      </section>
+      <section class="admin-demo-home__summary-bar">
+        <p class="admin-demo-home__summary-line">发布状态摘要</p>
+        <div class="admin-demo-home__summary-stats">
+          <span class="admin-demo-home__summary-pill">
+            活跃品牌
+            <strong data-testid="brand-admin-release-active-brands">{{
+              releaseSnapshot.activeBrandCount
+            }}</strong>
+          </span>
+          <span class="admin-demo-home__summary-pill">
+            已发布品牌
+            <strong data-testid="brand-admin-release-published-brands">{{
+              releaseSnapshot.brandsWithPublishedConfig
+            }}</strong>
+          </span>
+          <span class="admin-demo-home__summary-pill">
+            可回滚
+            <strong data-testid="brand-admin-release-rollback-ready">{{
+              releaseSnapshot.rollbackReadyCount
+            }}</strong>
+          </span>
+          <span class="admin-demo-home__summary-pill">
+            已吊销模板
+            <strong data-testid="brand-admin-release-revoked-grants">{{
+              releaseSnapshot.revokedTemplateGrantCount
             }}</strong>
           </span>
         </div>
