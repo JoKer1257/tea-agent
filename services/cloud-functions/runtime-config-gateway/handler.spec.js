@@ -515,6 +515,68 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('lists admin activity items from live runtime and template sources', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase({
+          brands: [
+            {
+              brandId: 'brand_001',
+              brandName: '山雾茶社',
+              status: 'active',
+              templateId: 'classic-landing'
+            }
+          ],
+          brand_runtime_configs: [
+            {
+              brandId: 'brand_001',
+              documentId: 'draft_brand_001_v14',
+              sourceMode: 'draft',
+              templateId: 'classic-landing',
+              version: 14
+            },
+            {
+              brandId: 'brand_001',
+              documentId: 'published_brand_001_v14',
+              sourceMode: 'published',
+              templateId: 'classic-landing',
+              version: 14
+            }
+          ],
+          brand_template_grants: [
+            {
+              brandId: 'brand_001',
+              status: 'revoked',
+              templateId: 'flash-sale',
+              templateName: '快闪促销模板'
+            }
+          ]
+        })
+    })
+
+    await expect(
+      handler({
+        action: 'listAdminActivities',
+        brandId: 'brand_001'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        brandId: 'brand_001',
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            brandId: 'brand_001',
+            title: '运行时配置已发布'
+          }),
+          expect.objectContaining({
+            brandId: 'brand_001',
+            title: '模板授权影响发布'
+          })
+        ])
+      },
+      success: true
+    })
+  })
+
   it('updates template grant status through the dedicated collection', async () => {
     const db = createInMemoryDatabase({
       brand_template_grants: [

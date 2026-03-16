@@ -182,6 +182,31 @@ describe('http route registry', () => {
     })
   })
 
+  it('lists admin activity items through a dedicated backend route', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('admin-activity.list')
+    expect(
+      registry['admin-activity.list']({
+        query: {
+          brandId: 'brand_001'
+        }
+      })
+    ).toEqual({
+      brandId: 'brand_001',
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          brandId: 'brand_001',
+          title: '运行时配置已发布'
+        }),
+        expect.objectContaining({
+          brandId: 'brand_001',
+          title: '模板授权影响发布'
+        })
+      ])
+    })
+  })
+
   it('updates template grant status through the template authorization contract', () => {
     const registry = createHttpRouteRegistry()
 

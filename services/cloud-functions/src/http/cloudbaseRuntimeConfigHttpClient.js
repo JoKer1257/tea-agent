@@ -109,6 +109,23 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             envId
           }
         }),
+      listAdminActivities: async ({
+        brandId,
+        envId,
+        brandCollection = 'brands',
+        collection = 'brand_runtime_configs',
+        templateGrantCollection = 'brand_template_grants'
+      }) =>
+        requestGateway({
+          action: 'listAdminActivities',
+          body: {
+            brandCollection,
+            brandId,
+            collection,
+            envId,
+            templateGrantCollection
+          }
+        }),
       listTemplateGrants: async ({
         brandId,
         envId,

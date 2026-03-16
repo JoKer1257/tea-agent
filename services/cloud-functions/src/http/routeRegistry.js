@@ -1,6 +1,7 @@
 import { createCollectResponse } from './eventsCollect.js'
 import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHandler.js'
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
+import { createDefaultAdminActivityRepository } from './adminActivityRepository.js'
 import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
 import {
   assertTemplateGrantActive,
@@ -48,6 +49,13 @@ const createBrandsListHandler =
   ({ brandCatalogRepository }) =>
   () =>
     brandCatalogRepository.listBrands()
+
+const createAdminActivityListHandler =
+  ({ adminActivityRepository }) =>
+  ({ query = {} }) =>
+    adminActivityRepository.listAdminActivities({
+      brandId: query.brandId
+    })
 
 const createTemplateGrantListHandler =
   ({ templateGrantRepository }) =>
@@ -239,6 +247,11 @@ const createRuntimeConfigRollbackHandler =
   }
 
 export const createHttpRouteRegistry = ({
+  adminActivityRepository = createDefaultAdminActivityRepository({
+    brandCatalogRepository: createDefaultBrandCatalogRepository(),
+    runtimeConfigRepository: createDefaultRuntimeConfigRepository(),
+    templateGrantRepository: createDefaultTemplateGrantRepository()
+  }),
   brandCatalogRepository = createDefaultBrandCatalogRepository(),
   repository = createDefaultRuntimeConfigRepository(),
   templateGrantRepository = createDefaultTemplateGrantRepository(),
@@ -248,6 +261,9 @@ export const createHttpRouteRegistry = ({
 } = {}) => ({
   'health.check': createHealthCheckHandler(),
   'auth.wechat.login': createAuthWechatLoginHandler(),
+  'admin-activity.list': createAdminActivityListHandler({
+    adminActivityRepository
+  }),
   'brands.list': createBrandsListHandler({
     brandCatalogRepository
   }),

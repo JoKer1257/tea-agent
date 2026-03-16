@@ -85,4 +85,36 @@ describe('admin activity flow', () => {
       ])
     )
   })
+
+  it('loads activity items from an admin activity request executor when provided', async () => {
+    const result = await loadLiveAdminActivityLog({
+      requestAdminActivityLog: async () => ({
+        brandId: 'brand_001',
+        items: [
+          {
+            badge: '已发布',
+            brandId: 'brand_001',
+            brandName: '山雾茶社',
+            detail: '当前最新发布版本 v14，可继续预览和回滚。',
+            testId: 'brand-admin-activity-published-brand_001',
+            title: '运行时配置已发布'
+          }
+        ]
+      })
+    })
+
+    expect(result).toEqual({
+      brandId: 'brand_001',
+      items: [
+        {
+          badge: '已发布',
+          brandId: 'brand_001',
+          brandName: '山雾茶社',
+          detail: '当前最新发布版本 v14，可继续预览和回滚。',
+          testId: 'brand-admin-activity-published-brand_001',
+          title: '运行时配置已发布'
+        }
+      ]
+    })
+  })
 })
