@@ -53,6 +53,7 @@
 
 已完成：
 - `runtime-config.get / versions / save-draft / publish / rollback`
+- `runtime-config.preflight`
 - 模板授权校验与发布拦截
 - 品牌预览 demo、配置编辑 demo、历史版本回填、回滚
 - `aiName / aiWelcome` 品牌人格字段已接入后台配置、消费者 store 和 AI 首屏欢迎语
@@ -75,6 +76,7 @@
 - 品牌首页、商品页、AI、抽签、问卷、茶礼等多页面的 runtime modules 守卫
 - AI 页面已开始消费品牌人格字段作为欢迎语
 - 问卷链路和部分结果页/礼品页的降级处理
+- `chat / coupons / user` 剩余入口已接入模块级守卫或菜单隐藏
 
 进行中：
 - 品牌内容渲染仍偏 demo 化
@@ -93,8 +95,10 @@
 - 模板授权列表、授权状态切换、发布影响提示
 - 配置编辑页、保存草稿、发布、回滚、历史版本加载
 - 配置编辑页已支持品牌 AI 名称和欢迎语字段
+- 配置编辑页已支持发布前检查清单
 - 预览和配置编辑之间的核心骨架闭环
 - 后台首页发布就绪摘要与最近操作活动流
+- 后台活动流已支持走独立后端 contract / gateway action
 
 进行中：
 - 最近操作目前已是 live-capable 组合流，但还不是真实审计表直读

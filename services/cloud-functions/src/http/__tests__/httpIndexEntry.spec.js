@@ -344,6 +344,8 @@ describe('http index entry', () => {
           brandId: 'brand_001',
           runtimeConfig: {
             brand: {
+              aiName: '山雾茶灵',
+              aiWelcome: '欢迎来到山雾茶社。',
               name: '山雾茶社',
               slogan: '先保存草稿再发布'
             },

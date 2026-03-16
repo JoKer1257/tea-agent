@@ -31,12 +31,19 @@
   - 保存草稿
   - 发布草稿
   - `aiName / aiWelcome` 品牌人格字段编辑与历史版本回填
+  - 发布前检查清单与阻塞项提示
+- 品牌后台首页已支持：
+  - 通过 `admin-activity.list` contract 读取后台活动流
 - CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
   - 集合 `brand_runtime_configs`
   - 种子文档已写入
   - 云函数 `runtime-config-gateway`
   - HTTP Access `/runtime-config/document`
 - 本地读取链路已支持通过环境变量直接切到 CloudBase HTTP Access
+- 消费者端剩余入口已继续接入 runtime modules：
+  - `chat`
+  - `coupons`
+  - `user` 页面菜单入口
 
 ## 本阶段未做的内容
 
