@@ -1,6 +1,6 @@
 // AI 服务 - 处理与后端 AI 接口的通信
 import { fetchWithAuth } from './api'
-import { ensureConsumerSession } from '@/core/auth/consumerSessionBridge'
+import { ensureConsumerSession } from '../core/auth/consumerSessionBridge.js'
 
 class AIService {
   constructor() {

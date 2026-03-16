@@ -40,11 +40,13 @@
   - `runtime-config-gateway` 的 `collectEvents` 原始事件写入动作
   - `analytics.brand-overview` 品牌指标查询合同
   - `analytics.brand-daily-rollups` 品牌日汇总合同
+  - `analytics.rollup-status` 聚合任务状态与调度滞后合同
   - `analytics.brand-timeseries` 小时/天趋势查询合同
   - `analytics.platform-overview` 平台级总览合同
   - 消费者端页面级 `page_view` 埋点 helper 与品牌首页 / AI / 问卷接入
   - 品牌看板 KPI + 趋势图表 demo 页面
   - super-admin 平台汇总看板第一页
+  - super-admin 品牌管理第一页
 - CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
   - 集合 `brand_runtime_configs`
   - 种子文档已写入
@@ -57,6 +59,7 @@
   - `user` 页面菜单入口
   - 品牌首页 / AI / 问卷的页面级埋点接线
   - 问卷提交后的 AI 结果归档与结果页回看提示
+  - 本地消费者身份 bridge 与 AI / chat 页共享 `session_id`
 
 ## 本阶段未做的内容
 
@@ -74,8 +77,8 @@
 如果继续按当前优先级推进，下一阶段建议只做这 3 条：
 
 1. 真实配置编辑落库
-2. 真实聚合任务与平台汇总看板扩展
-3. 消费者端身份与 AI 正式会话接入
+2. 真实聚合任务执行与超管品牌管理纵深页
+3. 消费者端微信身份与 AI 正式会话接入
 
 ## 收口口径
 

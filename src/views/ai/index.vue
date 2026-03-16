@@ -138,7 +138,7 @@ import {
   ensureConsumerSession,
   readAiConversationSession,
   writeAiConversationSession
-} from '@/core/auth/consumerSessionBridge'
+} from '@/core/auth/consumerSessionBridge.js'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
 import { createRuntimePageEventTracker } from '@/core/events/runtimeEventTracker'
 
