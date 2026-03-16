@@ -18,6 +18,7 @@ describe('cloud functions http skeleton', () => {
       'auth.wechat.login',
       'brands.list',
       'template-grants.list',
+      'template-grants.update-status',
       'runtime-config.get',
       'runtime-config.versions',
       'runtime-config.save-draft',
