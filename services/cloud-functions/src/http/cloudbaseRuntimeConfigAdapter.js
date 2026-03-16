@@ -1,3 +1,5 @@
+import { createCloudBaseRuntimeConfigHttpClientFromEnv } from './cloudbaseRuntimeConfigHttpClient.js'
+
 export const createCloudBasePreviewSeedRequest = ({
   brandId,
   draftVersion,
@@ -76,7 +78,22 @@ export const createCloudBasePreviewSeedAdapter =
   ({
     envId = 'tea-platform-preview',
     collection = 'brand_runtime_configs',
+    env,
+    fetchImpl,
     loadDocument = async (request) => {
+      const httpClient = createCloudBaseRuntimeConfigHttpClientFromEnv({
+        env,
+        fetchImpl
+      })
+
+      if (httpClient) {
+        return httpClient({
+          collection: request.collection,
+          documentId: request.documentId,
+          envId: envId
+        })
+      }
+
       if (request.documentId.includes('brand_missing')) {
         return null
       }

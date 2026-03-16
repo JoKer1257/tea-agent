@@ -149,4 +149,68 @@ describe('cloudbase runtime config adapter skeleton', () => {
       })
     )
   })
+
+  it('uses an env-configured http client when no custom loader is provided', async () => {
+    const fetchImpl = async () => ({
+      json: async () => ({
+        data: {
+          document: {
+            brandName: '云开发真实配置',
+            runtimeConfig: {
+              brand: {
+                name: '云开发真实配置',
+                slogan: '通过 HTTP client 读取'
+              },
+              modules: ['hero'],
+              themeVars: {
+                '--brand-accent': '#123456'
+              }
+            },
+            templateId: 'real-http-template'
+          }
+        }
+      }),
+      ok: true
+    })
+    const adapter = createCloudBasePreviewSeedAdapter({
+      env: {
+        CLOUDBASE_ENV_ID: 'cloud1-demo',
+        CLOUDBASE_RUNTIME_CONFIG_TOKEN: 'token_123',
+        CLOUDBASE_RUNTIME_CONFIG_URL:
+          'https://cloud1-demo.api.tcloudbasegateway.com/runtime-config/document'
+      },
+      fetchImpl
+    })
+
+    const seed = await adapter({
+      brandId: 'brand_010',
+      draftVersion: 6,
+      sourceMode: 'published'
+    })
+
+    expect(seed).toEqual({
+      brandId: 'brand_010',
+      brandName: '云开发真实配置',
+      draftVersion: 6,
+      providerMeta: {
+        collection: 'brand_runtime_configs',
+        documentId: 'published_brand_010_v6',
+        envId: 'tea-platform-preview',
+        provider: 'cloudbase-adapter-skeleton',
+        sourceMode: 'published'
+      },
+      runtimeConfig: {
+        brand: {
+          name: '云开发真实配置',
+          slogan: '通过 HTTP client 读取'
+        },
+        modules: ['hero'],
+        themeVars: {
+          '--brand-accent': '#123456'
+        }
+      },
+      slogan: '通过 HTTP client 读取',
+      templateId: 'real-http-template'
+    })
+  })
 })

@@ -188,6 +188,67 @@ describe('runtime config provider', () => {
     expect(result.templateId).toBe('cloudbase-published-template')
   })
 
+  it('uses the env-configured http client as the default published loader path', async () => {
+    const provider = createPreviewRuntimeConfigProvider({
+      env: {
+        CLOUDBASE_ENV_ID: 'cloud1-demo',
+        CLOUDBASE_RUNTIME_CONFIG_TOKEN: 'token_123',
+        CLOUDBASE_RUNTIME_CONFIG_URL:
+          'https://cloud1-demo.api.tcloudbasegateway.com/runtime-config/document'
+      },
+      fetchImpl: async () => ({
+        json: async () => ({
+          data: {
+            document: {
+              brandName: 'HTTP 已发布品牌',
+              runtimeConfig: {
+                brand: {
+                  name: 'HTTP 已发布品牌',
+                  slogan: '通过环境变量接入 HTTP client'
+                },
+                modules: ['hero', 'story-strip'],
+                themeVars: {
+                  '--brand-accent': '#456789'
+                }
+              },
+              templateId: 'http-published-template'
+            }
+          }
+        }),
+        ok: true
+      })
+    })
+
+    const result = await provider({
+      brandId: 'brand_021',
+      draftVersion: 2,
+      sourceMode: 'published'
+    })
+
+    expect(result).toEqual({
+      draftVersion: 2,
+      providerMeta: {
+        collection: 'brand_runtime_configs',
+        documentId: 'published_brand_021_v2',
+        envId: 'tea-platform-preview',
+        provider: 'cloudbase-adapter-skeleton',
+        sourceMode: 'published'
+      },
+      runtimeConfig: {
+        brand: {
+          name: 'HTTP 已发布品牌',
+          slogan: '通过环境变量接入 HTTP client'
+        },
+        modules: ['hero', 'story-strip'],
+        themeVars: {
+          '--brand-accent': '#456789'
+        }
+      },
+      sourceMode: 'published',
+      templateId: 'http-published-template'
+    })
+  })
+
   it('uses runtime config returned by the published adapter without rebuilding a mock payload', async () => {
     const provider = createPreviewRuntimeConfigProvider({
       loadPublishedSeed: async () => ({

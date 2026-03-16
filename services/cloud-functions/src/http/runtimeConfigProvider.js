@@ -24,13 +24,18 @@ export const createPreviewRuntimeConfigSeed = ({
 export const createPreviewRuntimeConfigProvider =
   ({
     loadPreviewSeed,
+    env,
+    fetchImpl,
     loadDraftSeed = async ({ brandId, draftVersion, sourceMode }) =>
       createPreviewRuntimeConfigSeed({
         brandId,
         draftVersion,
         sourceMode
       }),
-    loadPublishedSeed = createCloudBasePreviewSeedAdapter()
+    loadPublishedSeed = createCloudBasePreviewSeedAdapter({
+      env,
+      fetchImpl
+    })
   } = {}) =>
   async ({ brandId, draftVersion, sourceMode = 'draft' }) => {
     const seedLoader =
