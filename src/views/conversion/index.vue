@@ -18,10 +18,15 @@
 
     <!-- CTAs Stack -->
     <div class="w-full flex flex-col space-y-4 z-10 animate-fade-in-up">
-      <app-button type="primary" @click="goToMall">去品牌商城</app-button>
+      <app-button :type="giftModuleBlocked ? 'outline' : 'primary'" @click="goToMall">
+        {{ giftModuleBlocked ? '茶礼商城暂未开放' : '去品牌商城' }}
+      </app-button>
       <app-button type="secondary" @click="followWechat">关注公众号</app-button>
       <app-button type="outline" @click="getMemberBenefits">领取会员福利</app-button>
     </div>
+    <p v-if="giftModuleBlocked" class="mt-4 text-[13px] text-text-sub text-center z-10">
+      当前品牌还没有启用茶礼模块，商城入口会在开放后显示。
+    </p>
 
   </div>
 </template>
@@ -30,11 +35,18 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFlowStore } from '@/stores/flow'
+import { useBrandStore } from '@/stores/brand'
 import { showToast } from 'vant'
 import AppButton from '@/components/common/AppButton.vue'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const router = useRouter()
 const flowStore = useFlowStore()
+const brandStore = useBrandStore()
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+const giftModuleBlocked = computed(
+  () => brandStore.runtimeModules.length > 0 && !moduleAvailability.value.showGiftAction
+)
 
 const maskedPhone = computed(() => {
   const p = flowStore.userInfo.phone
@@ -45,6 +57,10 @@ const maskedPhone = computed(() => {
 })
 
 const goToMall = () => {
+  if (giftModuleBlocked.value) {
+    showToast('当前品牌尚未开放茶礼商城')
+    return
+  }
   showToast('正在打开品牌商城小程序...')
 }
 

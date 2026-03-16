@@ -1,5 +1,21 @@
 <template>
   <div class="coupon-page min-h-screen pb-16" :style="brandStore.themeVars">
+    <template v-if="giftModuleBlocked">
+      <div class="min-h-screen flex flex-col items-center justify-center px-8 text-center gap-4">
+        <p class="font-heading text-[18px] tracking-[0.2em] text-[var(--theme-text-main)]">茶礼券暂未开放</p>
+        <p class="font-body text-[13px] leading-7 text-[var(--theme-text-sub)]">
+          当前品牌还没有启用茶礼模块，券包与发放权益会在开放后展示。
+        </p>
+        <button
+          class="px-5 py-3 border border-[var(--theme-text-main)]/12 text-[var(--theme-text-main)] active:scale-95 transition-transform"
+          type="button"
+          @click="router.back()"
+        >
+          返回上一页
+        </button>
+      </div>
+    </template>
+    <template v-else>
 
     <!-- 顶部导航 -->
     <div class="flex items-center gap-3 px-5 pt-safe-top pt-4 pb-4 border-b border-[var(--theme-text-main)]/5">
@@ -100,22 +116,32 @@
         </div>
       </div>
     </div>
+    </template>
 
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const router = useRouter()
 const brandStore = useBrandStore()
 
 const coupons = ref([])
 const isLoading = ref(true)
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+const giftModuleBlocked = computed(
+  () => brandStore.runtimeModules.length > 0 && !moduleAvailability.value.showGiftAction
+)
 
 onMounted(async () => {
+  if (giftModuleBlocked.value) {
+    isLoading.value = false
+    return
+  }
   try {
     const res = await fetch('/api/v1/coupons')
     if (res.ok) {

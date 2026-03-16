@@ -1,5 +1,15 @@
 <template>
   <div class="min-h-screen bg-brand-bg flex flex-col items-center py-12 px-6">
+    <template v-if="giftModuleBlocked">
+      <div class="flex-1 flex flex-col items-center justify-center text-center gap-4 max-w-[320px]">
+        <h2 class="text-[24px] font-bold text-text-main">茶礼领取暂未开放</h2>
+        <p class="text-[14px] leading-7 text-text-sub">
+          当前品牌还没有启用茶礼模块，暂时无法继续填写领取信息。
+        </p>
+        <app-button type="outline" @click="router.back()">返回上一页</app-button>
+      </div>
+    </template>
+    <template v-else>
     
     <!-- Header Icon -->
     <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-md mb-6 animate-bounce">
@@ -53,6 +63,7 @@
     <div class="w-full flex justify-center mt-auto pb-8">
       <app-button @click="submitForm" :disabled="!isFormValid">立即领取</app-button>
     </div>
+    </template>
 
   </div>
 </template>
@@ -61,20 +72,28 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFlowStore } from '@/stores/flow'
+import { useBrandStore } from '@/stores/brand'
 import AppCard from '@/components/common/AppCard.vue'
 import AppButton from '@/components/common/AppButton.vue'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const router = useRouter()
 const flowStore = useFlowStore()
+const brandStore = useBrandStore()
 
 const phone = ref('')
 const code = ref('')
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+const giftModuleBlocked = computed(
+  () => brandStore.runtimeModules.length > 0 && !moduleAvailability.value.showGiftAction
+)
 
 const isFormValid = computed(() => {
   return phone.value.length === 11 && code.value.length >= 4
 })
 
 const submitForm = () => {
+  if (giftModuleBlocked.value) return
   console.log('Submitting form:', { phone: phone.value, code: code.value })
   if (!isFormValid.value) {
     console.warn('Form is invalid')
