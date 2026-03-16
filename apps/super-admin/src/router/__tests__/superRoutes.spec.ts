@@ -11,7 +11,7 @@ describe('super admin route shell', () => {
     const paths = superRoutes.map((route) => route.path)
 
     expect(paths).toEqual(
-      expect.arrayContaining(['/super', '/super/brands', '/super/brands/:brandId'])
+      expect.arrayContaining(['/super', '/super/platform', '/super/brands', '/super/brands/:brandId'])
     )
   })
 

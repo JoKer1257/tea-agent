@@ -1,7 +1,9 @@
 import SuperAdminShell from '../layouts/SuperAdminShell.vue'
+import SuperPlatformDashboardPage from '../pages/SuperPlatformDashboardPage.vue'
 
 export const superRoutes = [
-  { path: '/super', name: 'super-home', component: SuperAdminShell },
+  { path: '/super', name: 'super-home', component: SuperPlatformDashboardPage },
+  { path: '/super/platform', name: 'super-platform', component: SuperPlatformDashboardPage },
   { path: '/super/brands', name: 'super-brands', component: SuperAdminShell },
   { path: '/super/brands/:brandId', name: 'super-brand-drilldown', component: SuperAdminShell }
 ]
