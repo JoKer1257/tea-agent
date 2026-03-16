@@ -97,4 +97,40 @@ describe('brand store runtime config integration', () => {
     expect(store.skus).toHaveLength(1)
     expect(store.skus[0].name).toBe('旧接口茶品')
   })
+
+  it('exposes compatibility getters for legacy target pages', async () => {
+    const store = useBrandStore()
+
+    await store.loadBrand('brand_compat', {
+      runtimeConfigClient: async () => ({
+        brand: {
+          name: '兼容品牌',
+          slogan: '让旧页面继续可用'
+        },
+        brandId: 'brand_compat',
+        modules: ['hero', 'product-grid'],
+        sourceMode: 'published',
+        templateId: 'classic-landing',
+        theme: {
+          accentColor: '#A15C2F',
+          bgColor: '#F5F1E8',
+          primaryColor: '#20342A'
+        },
+        version: 9
+      })
+    })
+
+    expect(store.brandCode).toBe('brand_compat')
+    expect(store.config).toMatchObject({
+      name: '兼容品牌',
+      slogan: '让旧页面继续可用',
+      themeConfig: {
+        primaryColor: '#20342A',
+        accentColor: '#A15C2F',
+        bgColor: '#F5F1E8',
+        templateId: 'classic-landing'
+      }
+    })
+    expect(store.config.productImages).toEqual([])
+  })
 })

@@ -128,9 +128,10 @@
 </template>
 
 <script setup>
-import { ref, computed, h } from 'vue'
+import { ref, computed, h, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
+import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,6 +140,18 @@ const brandStore = useBrandStore()
 const brandId = computed(() => route.params.id)
 const skuId = computed(() => Number(route.params.skuId))
 const sku = computed(() => brandStore.skus.find(s => s.id === skuId.value))
+
+watch(
+  () => [route.params.id, route.params.skuId],
+  async ([nextBrandId, nextSkuId]) => {
+    await ensureBrandRouteState({
+      brandId: nextBrandId,
+      brandStore,
+      skuId: nextSkuId
+    })
+  },
+  { immediate: true }
+)
 
 const tabs = ['品鉴', '溯源', '冲泡']
 const activeTab = ref(0)

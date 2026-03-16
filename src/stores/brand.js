@@ -156,6 +156,29 @@ export const useBrandStore = defineStore('brand', {
 
   getters: {
     currentSku: (state) => state.skus.find(s => s.id === state.currentSkuId) || state.skus[0] || null,
+    brandCode: (state) => state.brand.slug || String(state.brandId || ''),
+    config: (state) => {
+      const productImages = state.skus
+        .map((sku) => sku.coverUrl)
+        .filter(Boolean)
+
+      return {
+        name: state.brand.name,
+        slogan: state.brand.slogan,
+        logoUrl: state.brand.logoUrl,
+        heroImage: state.brand.heroImage,
+        storyImages: state.brand.storyImages,
+        productImages,
+        aiName: state.brand.aiName,
+        aiWelcome: state.brand.aiWelcome,
+        themeConfig: {
+          primaryColor: state.brand.theme.primaryColor,
+          accentColor: state.brand.theme.accentColor,
+          bgColor: state.brand.theme.bgColor,
+          templateId: state.brand.theme.templateId
+        }
+      }
+    },
     themeVars: (state) =>
       createThemeVars({
         accentColor: state.brand.theme.accentColor,

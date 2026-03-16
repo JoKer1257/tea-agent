@@ -115,14 +115,26 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
+import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
 
 const route = useRoute()
 const router = useRouter()
 const brandStore = useBrandStore()
 const brandId = computed(() => route.params.id)
+
+watch(
+  () => route.params.id,
+  async (nextBrandId) => {
+    await ensureBrandRouteState({
+      brandId: nextBrandId,
+      brandStore
+    })
+  },
+  { immediate: true }
+)
 
 const messages = ref([])
 const inputText = ref('')
