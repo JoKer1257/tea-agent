@@ -1,5 +1,128 @@
 import { defineStore } from 'pinia'
-import { createThemeVars } from '../core/runtime-config/runtimeConfigLoader.js'
+import {
+  createPublishedRuntimeConfigClient,
+  createThemeVars
+} from '../core/runtime-config/runtimeConfigLoader.js'
+import {
+  createRuntimeConfigRequest as createHttpRuntimeConfigRequest,
+  createRuntimeConfigVersionsRequest,
+  handleHttpRequest
+} from '../../services/cloud-functions/src/http/index.js'
+import { createCloudBaseRuntimeConfigGatewayClientFromEnv } from '../../services/cloud-functions/src/http/cloudbaseRuntimeConfigHttpClient.js'
+
+export const createConsumerCloudBaseEnv = (env = {}) =>
+  Object.fromEntries(
+    Object.entries({
+      CLOUDBASE_API_TOKEN: env.VITE_CLOUDBASE_API_TOKEN ?? env.CLOUDBASE_API_TOKEN,
+      CLOUDBASE_ENV_ID: env.VITE_CLOUDBASE_ENV_ID ?? env.CLOUDBASE_ENV_ID,
+      CLOUDBASE_GATEWAY_BASE_URL:
+        env.VITE_CLOUDBASE_GATEWAY_BASE_URL ?? env.CLOUDBASE_GATEWAY_BASE_URL,
+      CLOUDBASE_HTTP_ACCESS_BASE_URL:
+        env.VITE_CLOUDBASE_HTTP_ACCESS_BASE_URL ?? env.CLOUDBASE_HTTP_ACCESS_BASE_URL,
+      CLOUDBASE_REGION: env.VITE_CLOUDBASE_REGION ?? env.CLOUDBASE_REGION,
+      CLOUDBASE_RUNTIME_CONFIG_ENDPOINT:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_ENDPOINT ?? env.CLOUDBASE_RUNTIME_CONFIG_ENDPOINT,
+      CLOUDBASE_RUNTIME_CONFIG_TOKEN:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_TOKEN ?? env.CLOUDBASE_RUNTIME_CONFIG_TOKEN,
+      CLOUDBASE_RUNTIME_CONFIG_URL:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_URL ?? env.CLOUDBASE_RUNTIME_CONFIG_URL,
+      CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS ??
+        env.CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS
+    }).filter(([, value]) => value !== undefined && value !== '')
+  )
+
+const createRuntimeConfigDocumentEnvelope = ({ brandId, document = {}, version }) => ({
+  data: {
+    draftVersion: version,
+    runtimeConfig:
+      document.runtimeConfig ??
+      document.runtime_config ?? {
+        brand: {
+          name: document.brandName ?? `${brandId} 品牌`,
+          slogan: document.slogan ?? '请完善品牌标语'
+        },
+        modules: ['hero', 'product-grid', 'coupon-strip'],
+        themeVars: {
+          '--brand-accent': '#CA8A04',
+          '--brand-bg': '#FAFAF9',
+          '--brand-primary': '#1C1917'
+        }
+      },
+    sourceMode: 'published',
+    templateId:
+      document.templateId ??
+      document.template_id ??
+      document.template?.id ??
+      `published-${brandId}`
+  },
+  requestId: `req_runtime_${brandId}_v${version}`,
+  routeId: 'runtime-config.get',
+  success: true
+})
+
+export const createBrandRuntimeConfigRequestHandlers = ({
+  env = createConsumerCloudBaseEnv(import.meta.env),
+  fetchImpl,
+  localHandleHttpRequest = handleHttpRequest,
+  requestRuntimeConfig,
+  requestRuntimeConfigVersions
+} = {}) => {
+  if (requestRuntimeConfig || requestRuntimeConfigVersions) {
+    return {
+      requestRuntimeConfig,
+      requestRuntimeConfigVersions
+    }
+  }
+
+  const liveGatewayClient = createCloudBaseRuntimeConfigGatewayClientFromEnv({
+    env,
+    fetchImpl
+  })
+
+  if (liveGatewayClient) {
+    return {
+      requestRuntimeConfig: async ({ params = {}, query = {} }) =>
+        createRuntimeConfigDocumentEnvelope({
+          brandId: params.brandId,
+          document: await liveGatewayClient.getDocument({
+            collection: 'brand_runtime_configs',
+            documentId: `published_${params.brandId}_v${query.version}`,
+            envId: env.CLOUDBASE_ENV_ID
+          }),
+          version: Number(query.version)
+        }),
+      requestRuntimeConfigVersions: async ({ params = {} }) => ({
+        data: await liveGatewayClient.listVersions({
+          brandId: params.brandId,
+          envId: env.CLOUDBASE_ENV_ID
+        }),
+        requestId: `req_versions_${params.brandId}`,
+        routeId: 'runtime-config.versions',
+        success: true
+      })
+    }
+  }
+
+  return {
+    requestRuntimeConfig: async ({ params = {}, query = {} }) =>
+      localHandleHttpRequest({
+        ...createHttpRuntimeConfigRequest({
+          brandId: params.brandId,
+          sourceMode: query.sourceMode ?? 'published',
+          version: query.version
+        }),
+        requestId: `req_runtime_${params.brandId}_v${query.version}`
+      }),
+    requestRuntimeConfigVersions: async ({ params = {} }) =>
+      localHandleHttpRequest({
+        ...createRuntimeConfigVersionsRequest({
+          brandId: params.brandId
+        }),
+        requestId: `req_versions_${params.brandId}`
+      })
+  }
+}
 
 export const useBrandStore = defineStore('brand', {
   state: () => ({
@@ -42,14 +165,37 @@ export const useBrandStore = defineStore('brand', {
   },
 
   actions: {
+    async _loadPublishedRuntimeConfig(brandId, options = {}) {
+      const runtimeConfigClient =
+        options.runtimeConfigClient ??
+        createPublishedRuntimeConfigClient(
+          createBrandRuntimeConfigRequestHandlers({
+            env: options.env,
+            fetchImpl: options.fetchImpl,
+            requestRuntimeConfig: options.requestRuntimeConfig,
+            requestRuntimeConfigVersions: options.requestRuntimeConfigVersions
+          })
+        )
+
+      return runtimeConfigClient({
+        brandId: String(brandId)
+      })
+    },
+
     // 扫码入口：解析 bid/sid/sn，记录扫码日志
-    async scanQrCode(bid, sid, sn) {
+    async scanQrCode(bid, sid, sn, options = {}) {
+      const fetchImpl = options.fetchImpl ?? globalThis.fetch
       try {
-        const res = await fetch(`/api/v1/scan?bid=${bid}&sid=${sid}&sn=${sn}`)
+        const res = await fetchImpl(`/api/v1/scan?bid=${bid}&sid=${sid}&sn=${sn}`)
         if (!res.ok) return false
         const data = await res.json()
 
-        this._applyBrandData(String(bid), data.brand, data.skus)
+        try {
+          const runtimeState = await this._loadPublishedRuntimeConfig(String(bid), options)
+          this._applyRuntimeConfigData(String(bid), runtimeState, data.skus)
+        } catch {
+          this._applyBrandData(String(bid), data.brand, data.skus)
+        }
         this.currentSkuId = Number(sid)
         return true
       } catch {
@@ -63,13 +209,22 @@ export const useBrandStore = defineStore('brand', {
     },
 
     // 路由守卫使用：仅加载品牌基础数据（无扫码日志）
-    async loadBrand(brandId) {
+    async loadBrand(brandId, options = {}) {
+      const fetchImpl = options.fetchImpl ?? globalThis.fetch
       try {
-        const res = await fetch(`/api/v1/brands/${brandId}`)
+        const runtimeState = await this._loadPublishedRuntimeConfig(String(brandId), options)
+        this._applyRuntimeConfigData(String(brandId), runtimeState)
+        return true
+      } catch {
+        // published runtime-config unavailable, fall through to legacy REST
+      }
+
+      try {
+        const res = await fetchImpl(`/api/v1/brands/${brandId}`)
         if (!res.ok) return false
         const data = await res.json()
 
-        const skusRes = await fetch(`/api/v1/brands/${brandId}/skus`)
+        const skusRes = await fetchImpl(`/api/v1/brands/${brandId}/skus`)
         const skusData = skusRes.ok ? await skusRes.json() : { items: [] }
 
         this._applyBrandData(String(brandId), data, skusData.items || [])
@@ -81,6 +236,39 @@ export const useBrandStore = defineStore('brand', {
         }
         return false
       }
+    },
+
+    _applyRuntimeConfigData(brandId, runtimeState, skus = []) {
+      this.brandId = brandId
+      this.isLoaded = true
+      this.brand = {
+        id: Number(brandId) || brandId,
+        name: runtimeState.brand?.name || '雅鉴',
+        slug: brandId,
+        slogan: runtimeState.brand?.slogan || '一叶知秋，雅遇茶缘',
+        logoUrl: '',
+        heroImage: '',
+        storyImages: [],
+        theme: {
+          primaryColor: runtimeState.theme?.primaryColor || '#1C1917',
+          accentColor: runtimeState.theme?.accentColor || '#CA8A04',
+          bgColor: runtimeState.theme?.bgColor || '#FAFAF9',
+          templateId: runtimeState.templateId || 1
+        },
+        aiWelcome: '你好，我是您的专属品茶顾问',
+        aiName: '茶小雅'
+      }
+      this.skus = (skus || []).map(s => ({
+        id: s.id,
+        name: s.name,
+        category: s.category,
+        coverUrl: s.cover_url || s.coverUrl || 'https://images.unsplash.com/photo-1563822249548-9a72b6353cd1?auto=format&fit=crop&q=80&w=600',
+        flavorTags: s.flavor_tags || s.flavorTags || [],
+        brewParams: s.brew_params || s.brewParams || {},
+        traceInfo: s.trace_info || s.traceInfo || {},
+        aiDescription: s.ai_description || s.aiDescription || '',
+        origin: s.origin || ''
+      }))
     },
 
     _applyBrandData(brandId, brand, skus) {
