@@ -163,4 +163,75 @@ describe('cloudbase runtime config http client', () => {
       })
     ).toBeNull()
   })
+
+  it('derives the runtime config url from env id and endpoint when no explicit url is provided', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          document: {
+            templateId: 'derived-template'
+          }
+        }
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigHttpClientFromEnv({
+      env: {
+        CLOUDBASE_ENV_ID: 'cloud1-derived',
+        CLOUDBASE_RUNTIME_CONFIG_ENDPOINT: 'preview/runtime-config',
+        CLOUDBASE_RUNTIME_CONFIG_TOKEN: 'token_789'
+      },
+      fetchImpl
+    })
+
+    expect(client).not.toBeNull()
+
+    await client({
+      collection: 'brand_runtime_configs',
+      documentId: 'published_brand_020_v1',
+      envId: 'cloud1-derived'
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://cloud1-derived.api.tcloudbasegateway.com/preview/runtime-config',
+      expect.any(Object)
+    )
+  })
+
+  it('falls back to a generic api token when no dedicated runtime token is present', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          document: {
+            templateId: 'api-token-template'
+          }
+        }
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigHttpClientFromEnv({
+      env: {
+        CLOUDBASE_ENV_ID: 'cloud1-demo',
+        CLOUDBASE_API_TOKEN: 'api_token_123'
+      },
+      fetchImpl
+    })
+
+    expect(client).not.toBeNull()
+
+    await client({
+      collection: 'brand_runtime_configs',
+      documentId: 'published_brand_030_v1',
+      envId: 'cloud1-demo'
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://cloud1-demo.api.tcloudbasegateway.com/runtime-config/document',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer api_token_123'
+        })
+      })
+    )
+  })
 })

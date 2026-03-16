@@ -1,3 +1,8 @@
+import {
+  resolveCloudBaseRuntimeConfigTokenFromEnv,
+  resolveCloudBaseRuntimeConfigUrlFromEnv
+} from './cloudbaseRuntimeConfigEnv.js'
+
 export const createCloudBaseRuntimeConfigHttpRequest = ({
   collection,
   documentId,
@@ -52,17 +57,16 @@ export const createCloudBaseRuntimeConfigHttpClientFromEnv = ({
   env = process.env,
   fetchImpl
 } = {}) => {
-  if (
-    !env.CLOUDBASE_ENV_ID ||
-    !env.CLOUDBASE_RUNTIME_CONFIG_URL ||
-    !env.CLOUDBASE_RUNTIME_CONFIG_TOKEN
-  ) {
+  const url = resolveCloudBaseRuntimeConfigUrlFromEnv({ env })
+  const token = resolveCloudBaseRuntimeConfigTokenFromEnv({ env })
+
+  if (!env.CLOUDBASE_ENV_ID || !url || !token) {
     return null
   }
 
   return createCloudBaseRuntimeConfigHttpClient({
     fetchImpl,
-    token: env.CLOUDBASE_RUNTIME_CONFIG_TOKEN,
-    url: env.CLOUDBASE_RUNTIME_CONFIG_URL
+    token,
+    url
   })
 }
