@@ -1,0 +1,63 @@
+# Phase Status
+
+## 当前结论
+
+当前仓库已经完成两层关键工作：
+
+- `Phase 0` 平台底座：完成
+- `Phase 1` 首个真实业务切片：基本完成
+
+这里的“首个真实业务切片”特指围绕 `runtime-config` 的读、版本状态、品牌后台预览演示、CloudBase 真环境读取链路，不包含真实品牌后台的完整配置管理、不包含模板授权后台、不包含消费者端正式接入。
+
+## 已完成内容
+
+### Phase 0
+
+- 当前原型路由已稳定，死链已有统一占位承接
+- `prototypeRoutes` 与 `targetRoutes` 已分离，避免原型链路与目标态链路混杂开发
+- 已建立最小测试基线与构建验证流程
+- 已搭好 `apps / services / packages` 目标骨架
+- 已补 auth、runtime-config、events、HTTP envelope、telemetry、request context 等基础 skeleton
+
+### Phase 1 当前切片
+
+- 品牌后台预览 demo 已支持：
+  - 角色切换
+  - `draft / published` 来源切换
+  - 版本切换
+  - 成功 / 失败 / forbidden / not-found 展示
+- 品牌配置编辑 demo 已支持：
+  - 版本状态读取
+  - 保存草稿
+  - 发布草稿
+- CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
+  - 集合 `brand_runtime_configs`
+  - 种子文档已写入
+  - 云函数 `runtime-config-gateway`
+  - HTTP Access `/runtime-config/document`
+- 本地读取链路已支持通过环境变量直接切到 CloudBase HTTP Access
+
+## 本阶段未做的内容
+
+这些内容不是遗漏，而是本轮有意延期：
+
+- 真实品牌配置后台完整 CRUD
+- 品牌列表管理
+- 模板授权 `template grants`
+- 超管后台真实管理界面
+- 消费者端 `uni-app x` 正式接入
+- AI 正式链路、埋点聚合、导出任务正式实现
+
+## 推荐下一阶段
+
+如果继续按当前优先级推进，下一阶段建议只做这 3 条：
+
+1. 真实配置编辑落库
+2. 品牌列表与模板授权
+3. 消费者端 runtime-config 正式接入
+
+## 收口口径
+
+如果只问“当前 phase 是否可以结束”，答案是：可以。
+
+原因是当前阶段的目标已经从“原型稳定化”推进到了“真实 CloudBase 读取 + 品牌后台演示链路打通”，继续留在同一阶段新增内容，收益会明显下降。更合理的做法是把当前状态视为一个阶段性基线，然后进入下一阶段的真实业务实现。

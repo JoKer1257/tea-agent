@@ -1,6 +1,6 @@
 # TEA-AGENT
 
-当前仓库是 TEA 平台的前端原型基线，现阶段重点是稳定现有 Vue 原型，并为后续 `uni-app x + Vue Web + CloudBase` 目标栈迁移做好边界整理。
+当前仓库是 TEA 平台的前端原型基线。当前已经完成 `Phase 0` 底座稳定和 `Phase 1` 的第一条真实业务切片：品牌配置运行时读取、版本状态、品牌后台预览与 CRUD 骨架、CloudBase 联调链路。
 
 ## 当前状态
 
@@ -8,6 +8,16 @@
 - 运行时只注册 `src/router/prototypeRoutes.js` 中的原型路由
 - `src/router/targetRoutes.js` 收口了仓库里已存在但暂未接入主入口的目标态页面
 - 已补齐当前原型中的已知死链，缺失页面统一落到占位页承接
+- `Phase 0` 已完成：
+  - 路由边界拆分
+  - 测试基线与构建清理
+  - `apps / services / packages` 目标骨架
+  - auth / runtime-config / events / HTTP envelope skeleton
+- `Phase 1` 当前已完成：
+  - `runtime-config.get` 真实 CloudBase 已发布态读取
+  - 品牌后台预览 demo 的角色、版本、来源模式切换
+  - 品牌配置 CRUD demo 骨架
+  - CloudBase `runtime-config-gateway` 真函数与 HTTP Access 联调
 
 ## 当前可运行范围
 
@@ -67,7 +77,7 @@ CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS=true
 CLOUDBASE_RUNTIME_CONFIG_URL=https://your-gateway.example.com/runtime-config/document
 ```
 
-如果没有配置这些环境变量，当前 Phase 0 演示链路会继续使用仓库内的 skeleton/mock provider，不会阻塞本地开发。
+如果没有配置这些环境变量，当前品牌后台演示链路会继续使用仓库内的 skeleton/mock provider，不会阻塞本地开发。
 
 当前已联调的 CloudBase 环境就是：
 
@@ -78,11 +88,13 @@ CLOUDBASE_RUNTIME_CONFIG_URL=https://your-gateway.example.com/runtime-config/doc
 ## 文档导航
 
 - `docs/next-steps.md`: 当前基线后的推进顺序
-- `docs/tech-stack-decision.md`: 目标技术选型定稿
-- `docs/plans/2026-03-15-platform-foundation-bootstrap.md`: Phase 0 启动计划
+- `docs/phase-status.md`: 当前 Phase 完成度与收口结论
+- `docs/detailed-design-v1.md`: 当前详细设计基线
+- `docs/technical-milestones.md`: 分阶段交付与里程碑
+- `docs/wbs-v1.md`: 任务拆解基线
 
 ## 近期优先级
 
 推荐继续沿着这条路径推进：
 
-`README/工程整理 -> 修当前路由与构建问题 -> 搭 Phase 0 骨架 -> 再进 Phase 1`
+`Phase 1 收尾 -> 真实配置编辑落库 -> 品牌列表 / 模板授权 -> 消费者端正式接入`
