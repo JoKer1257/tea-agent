@@ -29,6 +29,7 @@ describe('cloud functions http skeleton', () => {
       'analytics.brand-timeseries',
       'analytics.platform-overview',
       'brands.list',
+      'brands.update-status',
       'template-grants.list',
       'template-grants.update-status',
       'runtime-config.get',
