@@ -6,6 +6,7 @@ export const HTTP_ROUTE_IDS = [
   'auth.token.introspect',
   'auth.wechat.login',
   'brands.list',
+  'template-grants.list',
   'runtime-config.get',
   'runtime-config.versions',
   'runtime-config.save-draft',
@@ -31,6 +32,13 @@ export const createRuntimeConfigRequest = ({
 
 export const createBrandListRequest = () => ({
   routeId: 'brands.list'
+})
+
+export const createTemplateGrantsRequest = ({ brandId }) => ({
+  query: {
+    brandId
+  },
+  routeId: 'template-grants.list'
 })
 
 export const createCollectRequest = ({ brandId, event }) => ({

@@ -4,12 +4,17 @@ import BrandCatalogDemoPage from '../pages/BrandCatalogDemoPage.vue'
 import BrandConfigEditorDemoPage from '../pages/BrandConfigEditorDemoPage.vue'
 import BrandConfigPreviewPage from '../pages/BrandConfigPreviewPage.vue'
 import BrandConfigPreviewDemoPage from '../pages/BrandConfigPreviewDemoPage.vue'
+import BrandTemplateGrantsDemoPage from '../pages/BrandTemplateGrantsDemoPage.vue'
 
 export const adminRoutes = [
   { path: '/admin', name: 'admin-home', component: BrandAdminDemoHomePage },
   { path: '/admin/brands', name: 'admin-brand-catalog', component: BrandCatalogDemoPage },
   { path: '/admin/brand/config', name: 'admin-brand-config', component: BrandConfigEditorDemoPage },
-  { path: '/admin/brand/templates', name: 'admin-brand-templates', component: AdminShell },
+  {
+    path: '/admin/brand/templates',
+    name: 'admin-brand-templates',
+    component: BrandTemplateGrantsDemoPage
+  },
   { path: '/admin/brand/preview', name: 'admin-brand-preview', component: BrandConfigPreviewPage },
   {
     path: '/admin/brand/preview-demo',

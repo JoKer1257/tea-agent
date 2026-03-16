@@ -1,0 +1,43 @@
+const DEFAULT_TEMPLATE_GRANTS = {
+  brand_001: [
+    {
+      status: 'active',
+      templateId: 'classic-landing',
+      templateName: '经典品牌主页'
+    },
+    {
+      status: 'active',
+      templateId: 'mountain-story',
+      templateName: '山野故事模板'
+    },
+    {
+      status: 'revoked',
+      templateId: 'flash-sale',
+      templateName: '快闪促销模板'
+    }
+  ],
+  brand_002: [
+    {
+      status: 'active',
+      templateId: 'coastal-story',
+      templateName: '海岸叙事模板'
+    },
+    {
+      status: 'active',
+      templateId: 'tea-card-grid',
+      templateName: '茶卡片宫格模板'
+    }
+  ]
+}
+
+export const createMockTemplateGrantRepository = ({
+  templateGrants = DEFAULT_TEMPLATE_GRANTS
+} = {}) => ({
+  listTemplateGrants: ({ brandId = 'brand_001' } = {}) => ({
+    brandId,
+    grants: templateGrants[brandId] ?? [],
+    total: (templateGrants[brandId] ?? []).length
+  })
+})
+
+export const createDefaultTemplateGrantRepository = () => createMockTemplateGrantRepository()

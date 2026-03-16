@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createTemplateGrantsRequest,
   createBrandListRequest,
   HTTP_ROUTE_IDS,
   createRuntimeConfigPublishRequest,
@@ -15,6 +16,7 @@ describe('http index entry', () => {
   it('extends the route list with auth wechat login and request builders', () => {
     expect(HTTP_ROUTE_IDS).toContain('auth.wechat.login')
     expect(HTTP_ROUTE_IDS).toContain('brands.list')
+    expect(HTTP_ROUTE_IDS).toContain('template-grants.list')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.get')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.versions')
 
@@ -41,6 +43,17 @@ describe('http index entry', () => {
       createBrandListRequest()
     ).toEqual({
       routeId: 'brands.list'
+    })
+
+    expect(
+      createTemplateGrantsRequest({
+        brandId: 'brand_001'
+      })
+    ).toEqual({
+      query: {
+        brandId: 'brand_001'
+      },
+      routeId: 'template-grants.list'
     })
 
     expect(
@@ -231,6 +244,55 @@ describe('http index entry', () => {
         handler: 'brands.list',
         requestId: 'req_brand_list_1',
         routeId: 'brands.list'
+      }
+    })
+  })
+
+  it('dispatches template grant queries through the default http entry', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createTemplateGrantsRequest({
+          brandId: 'brand_001'
+        }),
+        requestId: 'req_template_grants_1'
+      })
+    ).toEqual({
+      data: {
+        brandId: 'brand_001',
+        grants: [
+          {
+            status: 'active',
+            templateId: 'classic-landing',
+            templateName: '经典品牌主页'
+          },
+          {
+            status: 'active',
+            templateId: 'mountain-story',
+            templateName: '山野故事模板'
+          },
+          {
+            status: 'revoked',
+            templateId: 'flash-sale',
+            templateName: '快闪促销模板'
+          }
+        ],
+        total: 3
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_template_grants_1',
+      routeId: 'template-grants.list',
+      success: true,
+      trace: {
+        handler: 'template-grants.list',
+        requestId: 'req_template_grants_1',
+        routeId: 'template-grants.list'
       }
     })
   })

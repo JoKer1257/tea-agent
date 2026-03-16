@@ -11,7 +11,7 @@ describe('brand admin demo home page', () => {
     expect(wrapper.text()).toContain('品牌预览 Demo')
     expect(wrapper.text()).toContain('品牌配置骨架')
     expect(wrapper.text()).toContain('品牌列表骨架')
-    expect(wrapper.text()).toContain('模板页占位')
+    expect(wrapper.text()).toContain('模板授权骨架')
     expect(wrapper.get('[data-testid="brand-admin-demo-preview-link"]').attributes('href')).toBe(
       '#/admin/brand/preview-demo'
     )
@@ -32,15 +32,15 @@ describe('brand admin demo home page', () => {
     expect(wrapper.get('[data-testid="brand-admin-demo-preview-badge"]').text()).toBe('可演示')
     expect(wrapper.get('[data-testid="brand-admin-demo-config-badge"]').text()).toBe('可演示')
     expect(wrapper.get('[data-testid="brand-admin-demo-brands-badge"]').text()).toBe('可演示')
-    expect(wrapper.get('[data-testid="brand-admin-demo-templates-badge"]').text()).toBe('占位')
-    expect(wrapper.text()).toContain('Phase 1 版本与配置骨架')
+    expect(wrapper.get('[data-testid="brand-admin-demo-templates-badge"]').text()).toBe('可演示')
+    expect(wrapper.text()).toContain('Phase 1 模板授权骨架')
   })
 
   it('summarizes route readiness counts for the demo home', () => {
     const wrapper = mount(BrandAdminDemoHomePage)
 
-    expect(wrapper.get('[data-testid="brand-admin-summary-demo-count"]').text()).toBe('3')
-    expect(wrapper.get('[data-testid="brand-admin-summary-placeholder-count"]').text()).toBe('1')
+    expect(wrapper.get('[data-testid="brand-admin-summary-demo-count"]').text()).toBe('4')
+    expect(wrapper.get('[data-testid="brand-admin-summary-placeholder-count"]').text()).toBe('0')
     expect(wrapper.text()).toContain('当前共 4 个后台入口')
   })
 
@@ -49,6 +49,6 @@ describe('brand admin demo home page', () => {
 
     expect(wrapper.text()).toContain('当前共 4 个后台入口')
     expect(wrapper.text()).toContain('可演示')
-    expect(wrapper.text()).toContain('占位')
+    expect(wrapper.text()).not.toContain('占位 1')
   })
 })

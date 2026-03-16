@@ -149,6 +149,39 @@ describe('http route registry', () => {
     })
   })
 
+  it('lists template grants through the template authorization contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('template-grants.list')
+    expect(
+      registry['template-grants.list']({
+        query: {
+          brandId: 'brand_001'
+        }
+      })
+    ).toEqual({
+      brandId: 'brand_001',
+      grants: [
+        {
+          status: 'active',
+          templateId: 'classic-landing',
+          templateName: '经典品牌主页'
+        },
+        {
+          status: 'active',
+          templateId: 'mountain-story',
+          templateName: '山野故事模板'
+        },
+        {
+          status: 'revoked',
+          templateId: 'flash-sale',
+          templateName: '快闪促销模板'
+        }
+      ],
+      total: 3
+    })
+  })
+
   it('saves and publishes draft runtime configs through repository-backed handlers', () => {
     const registry = createHttpRouteRegistry()
 

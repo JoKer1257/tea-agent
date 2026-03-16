@@ -2,6 +2,7 @@ import { createCollectResponse } from './eventsCollect.js'
 import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHandler.js'
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
 import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
+import { createDefaultTemplateGrantRepository } from './templateGrantRepository.js'
 import { assertBrandPreviewAccess } from '../../../../src/core/auth/previewAccess.js'
 import { createPreviewRuntimeConfigProvider } from './runtimeConfigProvider.js'
 import { createDefaultRuntimeConfigRepository } from './runtimeConfigRepository.js'
@@ -44,6 +45,13 @@ const createBrandsListHandler =
   ({ brandCatalogRepository }) =>
   () =>
     brandCatalogRepository.listBrands()
+
+const createTemplateGrantListHandler =
+  ({ templateGrantRepository }) =>
+  ({ query = {} }) =>
+    templateGrantRepository.listTemplateGrants({
+      brandId: query.brandId
+    })
 
 const createAuthWechatLoginHandler = () => ({
   body,
@@ -158,6 +166,7 @@ const createRuntimeConfigPublishHandler =
 export const createHttpRouteRegistry = ({
   brandCatalogRepository = createDefaultBrandCatalogRepository(),
   repository = createDefaultRuntimeConfigRepository(),
+  templateGrantRepository = createDefaultTemplateGrantRepository(),
   loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider({
     repository
   })
@@ -166,6 +175,9 @@ export const createHttpRouteRegistry = ({
   'auth.wechat.login': createAuthWechatLoginHandler(),
   'brands.list': createBrandsListHandler({
     brandCatalogRepository
+  }),
+  'template-grants.list': createTemplateGrantListHandler({
+    templateGrantRepository
   }),
   'runtime-config.get': createRuntimeConfigHandler({
     loadPreviewRuntimeConfig

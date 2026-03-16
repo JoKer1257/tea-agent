@@ -1,0 +1,18 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import BrandTemplateGrantsDemoPage from '../BrandTemplateGrantsDemoPage.vue'
+
+describe('brand template grants demo page', () => {
+  it('renders granted templates for the selected brand', async () => {
+    const wrapper = mount(BrandTemplateGrantsDemoPage)
+
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('模板授权骨架')
+    expect(wrapper.text()).toContain('经典品牌主页')
+    expect(wrapper.text()).toContain('山野故事模板')
+    expect(wrapper.text()).toContain('快闪促销模板')
+    expect(wrapper.text()).toContain('revoked')
+  })
+})

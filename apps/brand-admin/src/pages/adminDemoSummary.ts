@@ -27,13 +27,13 @@ export const createBrandAdminDemoLinks = () => [
     title: '品牌列表骨架'
   },
   {
-    badge: '占位',
+    badge: '可演示',
     badgeTestId: 'brand-admin-demo-templates-badge',
-    description: '进入模板管理占位路由，后续接入授权与版本发布能力。',
+    description: '查看品牌可用模板、已吊销模板和授权状态，为发布校验打基础。',
     href: '#/admin/brand/templates',
-    phase: 'Phase 0 预留实现位',
+    phase: 'Phase 1 模板授权骨架',
     testId: 'brand-admin-demo-templates-link',
-    title: '模板页占位'
+    title: '模板授权骨架'
   }
 ]
 
