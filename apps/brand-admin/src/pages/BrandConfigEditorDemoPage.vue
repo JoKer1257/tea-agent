@@ -97,6 +97,7 @@ const activeAlternativeTemplateIds = computed(() =>
       (grant) => grant.status === 'active' && grant.templateId !== form.value.templateId
     )
     .map((grant) => grant.templateId)
+    .sort((left, right) => left.localeCompare(right))
 )
 const templateRecommendation = computed(() => {
   if (!templateGrantBlocked.value || activeAlternativeTemplateIds.value.length === 0) {
@@ -105,6 +106,7 @@ const templateRecommendation = computed(() => {
 
   return `可切换到 ${activeAlternativeTemplateIds.value.join(' / ')} 后再继续保存或发布。`
 })
+const recommendedTemplateId = computed(() => activeAlternativeTemplateIds.value[0] ?? '')
 
 const recordAction = ({
   detail,
@@ -220,6 +222,21 @@ const handleRollbackPublished = async () => {
   })
   await reloadVersions()
   rollingBack.value = false
+}
+
+const applyTemplateRecommendation = () => {
+  if (!recommendedTemplateId.value) return
+
+  form.value = {
+    ...form.value,
+    templateId: recommendedTemplateId.value
+  }
+  message.value = `已切换到推荐模板 ${recommendedTemplateId.value}，可继续保存或发布。`
+  recordAction({
+    detail: `切换到模板 ${recommendedTemplateId.value}`,
+    label: '应用推荐模板',
+    requestId: `req_template_recommend_${currentBrandId.value}_${recommendedTemplateId.value}`
+  })
 }
 
 watch(historySourceMode, (nextSourceMode) => {
@@ -378,6 +395,15 @@ onMounted(async () => {
             >
               {{ templateRecommendation }}
             </p>
+            <button
+              v-if="recommendedTemplateId"
+              data-testid="brand-config-apply-template-recommendation"
+              class="brand-config-editor__recommendation-action"
+              type="button"
+              @click="applyTemplateRecommendation"
+            >
+              立即切换到 {{ recommendedTemplateId }}
+            </button>
           </div>
           <span
             :class="['brand-config-editor__grant-badge', templateStatusTone]"
@@ -617,6 +643,16 @@ onMounted(async () => {
   margin: 6px 0 0;
   color: #8a5a43;
   line-height: 1.5;
+}
+
+.brand-config-editor__recommendation-action {
+  margin-top: 10px;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: rgba(188, 97, 30, 0.12);
+  color: #bc611e;
+  font-weight: 600;
 }
 
 .brand-config-editor__timeline {

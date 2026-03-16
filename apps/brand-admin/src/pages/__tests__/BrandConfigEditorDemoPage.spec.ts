@@ -146,4 +146,30 @@ describe('brand config editor demo page', () => {
       'classic-landing'
     )
   })
+
+  it('applies the recommended active template and re-enables publishing actions', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-template-input"]').setValue('flash-sale')
+    await flushPromises()
+    const recommendationAction = wrapper.get(
+      '[data-testid="brand-config-apply-template-recommendation"]'
+    )
+    const recommendedTemplateId = recommendationAction.text().replace('立即切换到 ', '').trim()
+    await recommendationAction.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="brand-config-template-input"]').element.value).toBe(
+      recommendedTemplateId
+    )
+    expect(wrapper.get('[data-testid="brand-config-template-status-badge"]').text()).toContain(
+      '已授权'
+    )
+    expect(wrapper.get('[data-testid="brand-config-save-button"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-testid="brand-config-publish-button"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-testid="brand-config-result-message"]').text()).toContain(
+      '已切换到推荐模板'
+    )
+  })
 })
