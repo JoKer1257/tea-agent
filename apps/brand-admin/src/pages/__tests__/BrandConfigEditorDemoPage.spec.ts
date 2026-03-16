@@ -1,0 +1,40 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import BrandConfigEditorDemoPage from '../BrandConfigEditorDemoPage.vue'
+
+describe('brand config editor demo page', () => {
+  it('renders current version state and allows saving a new draft', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('品牌配置 CRUD 骨架')
+    expect(wrapper.text()).toContain('最新草稿：v7')
+    expect(wrapper.text()).toContain('最新发布：v5')
+
+    await wrapper.get('[data-testid="brand-config-version-input"]').setValue('8')
+    await wrapper.get('[data-testid="brand-config-save-button"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('已保存草稿 v8')
+    expect(wrapper.text()).toContain('最新草稿：v8')
+    expect(wrapper.get('[data-testid="brand-config-result-message"]').text()).toContain(
+      'requestId=req_runtime-config.save-draft_brand_001_8'
+    )
+  })
+
+  it('publishes the latest saved draft through the runtime-config contract', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-version-input"]').setValue('8')
+    await wrapper.get('[data-testid="brand-config-save-button"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-publish-button"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('已发布版本 v8')
+    expect(wrapper.text()).toContain('最新发布：v8')
+  })
+})

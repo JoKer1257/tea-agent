@@ -43,17 +43,17 @@ describe('preview runtime flow', () => {
         collection: undefined,
         documentId: undefined,
         envId: undefined,
-        provider: 'seed-factory',
+        provider: 'runtime-config.get',
         sourceLabel: '草稿预览',
         sourceMode: 'draft'
       },
       preview: {
-        brandName: 'brand_002 示例品牌',
+        brandName: '潮汐茶铺',
         draftVersion: 3,
         moduleCountLabel: '3 个模块',
         modules: ['hero', 'product-grid', 'coupon-strip'],
-        slogan: '品牌预览骨架已连接',
-        templateId: 'preview-brand_002',
+        slogan: '海风入盏，焙火回甘',
+        templateId: 'coastal-story',
         themeTokenCount: 2
       },
       request: {

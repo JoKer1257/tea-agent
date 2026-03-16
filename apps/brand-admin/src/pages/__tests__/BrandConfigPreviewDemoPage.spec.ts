@@ -12,8 +12,8 @@ describe('brand config preview demo page', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('品牌预览 Demo')
-    expect(wrapper.text()).toContain('brand_001 示例品牌')
-    expect(wrapper.text()).toContain('preview-brand_001')
+    expect(wrapper.text()).toContain('山雾茶社')
+    expect(wrapper.text()).toContain('classic-landing')
     expect(wrapper.text()).toContain('3 个模块')
     expect(wrapper.text()).toContain('2 个主题变量')
     expect(wrapper.text()).toContain('/admin/preview/runtime-config')
@@ -21,8 +21,9 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('runtime-config.get')
     expect(wrapper.text()).toContain('req_preview_brand_001')
     expect(wrapper.text()).toContain('数据提供者')
-    expect(wrapper.text()).toContain('seed-factory')
+    expect(wrapper.text()).toContain('runtime-config.get')
     expect(wrapper.text()).toContain('草稿预览')
+    expect(wrapper.get('[data-testid="brand-preview-version-select"]').element.value).toBe('7')
   })
 
   it('switches to fixture data mode and shows the seeded brand preview', async () => {
@@ -49,20 +50,22 @@ describe('brand config preview demo page', () => {
     expect(wrapper.text()).toContain('已发布配置')
     expect(wrapper.text()).toContain('published')
     expect(wrapper.text()).toContain('cloudbase-adapter-skeleton')
+    expect(wrapper.get('[data-testid="brand-preview-version-select"]').element.value).toBe('5')
   })
 
   it('switches between brand fixtures from the demo selector', async () => {
     const wrapper = mount(BrandConfigPreviewDemoPage)
 
     await flushPromises()
-    expect(wrapper.get('.preview-page__brand').text()).toBe('brand_001 示例品牌')
+    expect(wrapper.get('.preview-page__brand').text()).toBe('山雾茶社')
 
     await wrapper.get('[data-testid="brand-preview-fixture-select"]').setValue('tidal-tea')
     await flushPromises()
 
-    expect(wrapper.get('.preview-page__brand').text()).toBe('brand_002 示例品牌')
-    expect(wrapper.text()).toContain('preview-brand_002')
+    expect(wrapper.get('.preview-page__brand').text()).toBe('潮汐茶铺')
+    expect(wrapper.text()).toContain('coastal-story')
     expect(wrapper.text()).toContain('brand_002')
+    expect(wrapper.get('[data-testid="brand-preview-version-select"]').element.value).toBe('3')
   })
 
   it('renders a stable error state when mock api mode is switched to failure', async () => {

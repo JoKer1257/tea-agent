@@ -9,13 +9,13 @@ export const createBrandAdminDemoLinks = () => [
     title: '品牌预览 Demo'
   },
   {
-    badge: '占位',
+    badge: '可演示',
     badgeTestId: 'brand-admin-demo-config-badge',
-    description: '进入当前配置页占位路由，后续替换成真实配置表单。',
+    description: '进入品牌配置 CRUD 骨架，当前可演示版本读取、保存草稿和发布动作。',
     href: '#/admin/brand/config',
-    phase: 'Phase 0 预留实现位',
+    phase: 'Phase 1 版本与配置骨架',
     testId: 'brand-admin-demo-config-link',
-    title: '配置页占位'
+    title: '品牌配置骨架'
   },
   {
     badge: '占位',

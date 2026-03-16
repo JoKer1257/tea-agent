@@ -1,11 +1,12 @@
 import AdminShell from '../layouts/AdminShell.vue'
 import BrandAdminDemoHomePage from '../pages/BrandAdminDemoHomePage.vue'
+import BrandConfigEditorDemoPage from '../pages/BrandConfigEditorDemoPage.vue'
 import BrandConfigPreviewPage from '../pages/BrandConfigPreviewPage.vue'
 import BrandConfigPreviewDemoPage from '../pages/BrandConfigPreviewDemoPage.vue'
 
 export const adminRoutes = [
   { path: '/admin', name: 'admin-home', component: BrandAdminDemoHomePage },
-  { path: '/admin/brand/config', name: 'admin-brand-config', component: AdminShell },
+  { path: '/admin/brand/config', name: 'admin-brand-config', component: BrandConfigEditorDemoPage },
   { path: '/admin/brand/templates', name: 'admin-brand-templates', component: AdminShell },
   { path: '/admin/brand/preview', name: 'admin-brand-preview', component: BrandConfigPreviewPage },
   {

@@ -1,0 +1,292 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+
+import { createFixtureSelectorOptions } from './previewBrandFixtures'
+import {
+  createBrandConfigDraftFromFixture,
+  loadBrandConfigVersionState,
+  publishBrandConfigDraft,
+  saveBrandConfigDraft
+} from './brandConfigCrudFlow'
+
+defineOptions({
+  name: 'BrandConfigEditorDemoPage'
+})
+
+type FixtureId = 'mountain-mist' | 'tidal-tea'
+
+const fixtureOptions = createFixtureSelectorOptions()
+const selectedFixtureId = ref<FixtureId>('mountain-mist')
+const loading = ref(true)
+const saving = ref(false)
+const publishing = ref(false)
+const message = ref('')
+const versions = ref<{
+  draftVersions: number[]
+  latestDraftVersion: number | null
+  latestPublishedVersion: number | null
+  publishedVersions: number[]
+} | null>(null)
+const form = ref(
+  createBrandConfigDraftFromFixture({
+    fixtureId: selectedFixtureId.value
+  })
+)
+
+const currentFixtureLabel = computed(
+  () => fixtureOptions.find((option) => option.value === selectedFixtureId.value)?.label ?? ''
+)
+
+const reloadVersions = async () => {
+  loading.value = true
+  const versionState = await loadBrandConfigVersionState({
+    fixtureId: selectedFixtureId.value
+  })
+  versions.value = versionState.versions
+  form.value = {
+    ...createBrandConfigDraftFromFixture({
+      fixtureId: selectedFixtureId.value
+    }),
+    version: versionState.nextDraftVersion
+  }
+  loading.value = false
+}
+
+const handleSaveDraft = async () => {
+  saving.value = true
+  const result = await saveBrandConfigDraft({
+    fixtureId: selectedFixtureId.value,
+    form: form.value
+  })
+  message.value = `已保存草稿 v${result.result.draftVersion} · requestId=${result.requestId}`
+  await reloadVersions()
+  form.value.version = result.result.draftVersion + 1
+  saving.value = false
+}
+
+const handlePublishDraft = async () => {
+  publishing.value = true
+  const result = await publishBrandConfigDraft({
+    fixtureId: selectedFixtureId.value,
+    version: form.value.version - 1
+  })
+  message.value = `已发布版本 v${result.result.publishedVersion} · requestId=${result.requestId}`
+  await reloadVersions()
+  publishing.value = false
+}
+
+watch(selectedFixtureId, async () => {
+  message.value = ''
+  await reloadVersions()
+})
+
+onMounted(async () => {
+  await reloadVersions()
+})
+</script>
+
+<template>
+  <section class="brand-config-editor">
+    <header class="brand-config-editor__header">
+      <p class="brand-config-editor__eyebrow">Phase 1 Skeleton</p>
+      <h1 class="brand-config-editor__title">品牌配置 CRUD 骨架</h1>
+      <p class="brand-config-editor__summary">
+        先用同一套 runtime-config contract 打通版本读取、保存草稿和发布动作，后续再替换成真实 CloudBase 后台接口。
+      </p>
+      <label class="brand-config-editor__selector">
+        <span class="brand-config-editor__selector-label">选择品牌</span>
+        <select
+          v-model="selectedFixtureId"
+          data-testid="brand-config-fixture-select"
+          class="brand-config-editor__select"
+        >
+          <option v-for="option in fixtureOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
+    </header>
+
+    <section v-if="loading" class="brand-config-editor__panel">正在载入版本信息</section>
+
+    <template v-else>
+      <section class="brand-config-editor__panel">
+        <p class="brand-config-editor__panel-eyebrow">版本状态</p>
+        <p class="brand-config-editor__version-line">当前品牌：{{ currentFixtureLabel }}</p>
+        <p class="brand-config-editor__version-line">
+          最新草稿：v{{ versions?.latestDraftVersion ?? '暂无' }}
+        </p>
+        <p class="brand-config-editor__version-line">
+          最新发布：v{{ versions?.latestPublishedVersion ?? '暂无' }}
+        </p>
+        <p class="brand-config-editor__version-meta">
+          drafts={{ versions?.draftVersions.join(', ') || 'none' }} · published={{
+            versions?.publishedVersions.join(', ') || 'none'
+          }}
+        </p>
+      </section>
+
+      <section class="brand-config-editor__panel brand-config-editor__panel--form">
+        <p class="brand-config-editor__panel-eyebrow">配置表单</p>
+        <label class="brand-config-editor__field">
+          <span>品牌名称</span>
+          <input
+            v-model="form.brandName"
+            data-testid="brand-config-name-input"
+            class="brand-config-editor__input"
+            type="text"
+          />
+        </label>
+        <label class="brand-config-editor__field">
+          <span>品牌标语</span>
+          <input
+            v-model="form.slogan"
+            data-testid="brand-config-slogan-input"
+            class="brand-config-editor__input"
+            type="text"
+          />
+        </label>
+        <label class="brand-config-editor__field">
+          <span>模板 ID</span>
+          <input
+            v-model="form.templateId"
+            data-testid="brand-config-template-input"
+            class="brand-config-editor__input"
+            type="text"
+          />
+        </label>
+        <label class="brand-config-editor__field">
+          <span>草稿版本</span>
+          <input
+            v-model.number="form.version"
+            data-testid="brand-config-version-input"
+            class="brand-config-editor__input"
+            min="1"
+            type="number"
+          />
+        </label>
+
+        <div class="brand-config-editor__actions">
+          <button
+            data-testid="brand-config-save-button"
+            class="brand-config-editor__button"
+            type="button"
+            :disabled="saving"
+            @click="handleSaveDraft"
+          >
+            {{ saving ? '保存中...' : '保存草稿' }}
+          </button>
+          <button
+            data-testid="brand-config-publish-button"
+            class="brand-config-editor__button brand-config-editor__button--secondary"
+            type="button"
+            :disabled="publishing || form.version <= 1"
+            @click="handlePublishDraft"
+          >
+            {{ publishing ? '发布中...' : '发布上一版草稿' }}
+          </button>
+        </div>
+      </section>
+
+      <section v-if="message" class="brand-config-editor__panel brand-config-editor__panel--message">
+        <p class="brand-config-editor__panel-eyebrow">操作结果</p>
+        <p data-testid="brand-config-result-message" class="brand-config-editor__message">
+          {{ message }}
+        </p>
+      </section>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.brand-config-editor {
+  display: grid;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 24px;
+  background:
+    radial-gradient(circle at top right, rgba(47, 107, 63, 0.1), transparent 28%),
+    linear-gradient(180deg, #f5f1e8 0%, #fcfaf6 100%);
+}
+
+.brand-config-editor__header,
+.brand-config-editor__panel {
+  display: grid;
+  gap: 10px;
+}
+
+.brand-config-editor__panel {
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(36, 57, 42, 0.12);
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.brand-config-editor__eyebrow,
+.brand-config-editor__panel-eyebrow {
+  margin: 0;
+  color: #bc611e;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.brand-config-editor__title {
+  margin: 0;
+  color: #24392a;
+  font-size: 30px;
+}
+
+.brand-config-editor__summary,
+.brand-config-editor__version-line,
+.brand-config-editor__version-meta,
+.brand-config-editor__message {
+  margin: 0;
+  color: #546554;
+  line-height: 1.6;
+}
+
+.brand-config-editor__selector,
+.brand-config-editor__field {
+  display: grid;
+  gap: 8px;
+}
+
+.brand-config-editor__selector-label,
+.brand-config-editor__field span {
+  color: #425545;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.brand-config-editor__select,
+.brand-config-editor__input {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(36, 57, 42, 0.14);
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #24392a;
+}
+
+.brand-config-editor__actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand-config-editor__button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: #2f6b3f;
+  color: #fff;
+  font-weight: 700;
+}
+
+.brand-config-editor__button--secondary {
+  background: #d6e2d6;
+  color: #294232;
+}
+</style>

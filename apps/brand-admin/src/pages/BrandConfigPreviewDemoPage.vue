@@ -6,6 +6,7 @@ import {
   createPreviewDataSourceOptions,
   createPreviewDemoActorOptions,
   createPreviewRuntimeSourceOptions,
+  loadPreviewRuntimeVersionState,
   loadBrandConfigPreviewPageProps
 } from './previewRuntimeFlow'
 import { createFixtureSelectorOptions } from './previewBrandFixtures'
@@ -20,6 +21,8 @@ const selectedRuntimeSourceMode = ref<'draft' | 'published'>('draft')
 const selectedActorMode = ref<'brand_owner' | 'other_brand_member' | 'super_admin' | 'consumer'>(
   'brand_owner'
 )
+const availableVersions = ref<number[]>([])
+const selectedVersion = ref<number>(1)
 const responseMode = ref<'success' | 'failure' | 'forbidden' | 'missing'>('success')
 const loading = ref(true)
 const preview = ref()
@@ -61,7 +64,8 @@ const loadPreview = async () => {
       dataSourceMode: selectedDataSourceMode.value,
       fixtureId: selectedFixtureId.value,
       runtimeSourceMode: selectedRuntimeSourceMode.value,
-      responseMode: responseMode.value
+      responseMode: responseMode.value,
+      selectedVersion: selectedVersion.value
     })
 
     if (loadId !== latestLoadId) {
@@ -89,7 +93,24 @@ const loadPreview = async () => {
   loading.value = false
 }
 
+const loadVersions = async () => {
+  const versionState = await loadPreviewRuntimeVersionState({
+    fixtureId: selectedFixtureId.value
+  })
+  const nextVersions =
+    selectedRuntimeSourceMode.value === 'published'
+      ? versionState.publishedVersions
+      : versionState.draftVersions
+  availableVersions.value = nextVersions
+  selectedVersion.value =
+    nextVersions[0] ??
+    versionState.latestPublishedVersion ??
+    versionState.latestDraftVersion ??
+    1
+}
+
 watch(selectedFixtureId, async () => {
+  await loadVersions()
   await loadPreview()
 })
 
@@ -98,6 +119,11 @@ watch(selectedDataSourceMode, async () => {
 })
 
 watch(selectedRuntimeSourceMode, async () => {
+  await loadVersions()
+  await loadPreview()
+})
+
+watch(selectedVersion, async () => {
   await loadPreview()
 })
 
@@ -112,6 +138,7 @@ watch(responseMode, async (mode) => {
 })
 
 onMounted(async () => {
+  await loadVersions()
   await loadPreview()
 })
 </script>
@@ -158,6 +185,18 @@ onMounted(async () => {
             :value="option.value"
           >
             {{ option.label }}
+          </option>
+        </select>
+      </label>
+      <label class="preview-demo-page__selector">
+        <span class="preview-demo-page__selector-label">版本选择</span>
+        <select
+          v-model.number="selectedVersion"
+          data-testid="brand-preview-version-select"
+          class="preview-demo-page__select"
+        >
+          <option v-for="version in availableVersions" :key="version" :value="version">
+            v{{ version }}
           </option>
         </select>
       </label>

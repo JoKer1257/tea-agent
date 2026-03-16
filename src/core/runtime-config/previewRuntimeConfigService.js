@@ -11,6 +11,36 @@ export const createPreviewRuntimeConfigQuery = ({
   }
 })
 
+export const createRuntimeConfigVersionsQuery = ({ brandId }) => ({
+  path: '/admin/runtime-config/versions',
+  query: {
+    brandId
+  }
+})
+
+export const createRuntimeConfigSaveDraftPayload = ({
+  brandId,
+  runtimeConfig,
+  templateId,
+  version
+}) => ({
+  path: '/admin/runtime-config/draft',
+  payload: {
+    brand_id: brandId,
+    runtimeConfig,
+    templateId,
+    version
+  }
+})
+
+export const createRuntimeConfigPublishPayload = ({ brandId, version }) => ({
+  path: '/admin/runtime-config/publish',
+  payload: {
+    brand_id: brandId,
+    version
+  }
+})
+
 export const buildMockPreviewRuntimeConfig = ({
   brandName,
   slogan,
@@ -98,3 +128,79 @@ export const createPreviewRuntimeConfigClient =
       envelope
     })
   }
+
+export const normalizeRuntimeConfigVersionsEnvelope = ({ brandId, envelope = {} }) => {
+  if (!envelope.success) {
+    throw envelope.error ?? {
+      code: 'runtime_versions_fetch_failed',
+      message: '版本列表请求失败'
+    }
+  }
+
+  return {
+    brandId,
+    requestId: envelope.requestId,
+    versions: envelope.data
+  }
+}
+
+export const createRuntimeConfigVersionsClient =
+  ({ requestRuntimeConfigVersions }) =>
+  async ({ brandId }) => {
+    const envelope = await requestRuntimeConfigVersions({
+      params: {
+        brandId
+      },
+      routeId: 'runtime-config.versions'
+    })
+
+    return normalizeRuntimeConfigVersionsEnvelope({
+      brandId,
+      envelope
+    })
+  }
+
+const normalizeRuntimeConfigMutationEnvelope = ({
+  action,
+  envelope = {}
+}) => {
+  if (!envelope.success) {
+    throw envelope.error ?? {
+      code: 'runtime_config_mutation_failed',
+      message: `${action} 请求失败`
+    }
+  }
+
+  return {
+    requestId: envelope.requestId,
+    result: envelope.data
+  }
+}
+
+export const createRuntimeConfigCrudClient =
+  ({ requestRuntimeConfigMutation }) => ({
+    publish: async ({ brandId, version }) =>
+      normalizeRuntimeConfigMutationEnvelope({
+        action: 'publish',
+        envelope: await requestRuntimeConfigMutation({
+          body: {
+            brand_id: brandId,
+            version
+          },
+          routeId: 'runtime-config.publish'
+        })
+      }),
+    saveDraft: async ({ brandId, runtimeConfig, templateId, version }) =>
+      normalizeRuntimeConfigMutationEnvelope({
+        action: 'saveDraft',
+        envelope: await requestRuntimeConfigMutation({
+          body: {
+            brand_id: brandId,
+            runtimeConfig,
+            templateId,
+            version
+          },
+          routeId: 'runtime-config.save-draft'
+        })
+      })
+  })
