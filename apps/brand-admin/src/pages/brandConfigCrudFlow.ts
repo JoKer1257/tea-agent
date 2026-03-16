@@ -3,10 +3,177 @@ import {
   createRuntimeConfigCrudClient,
   createRuntimeConfigVersionsClient
 } from '../../../../src/core/runtime-config/previewRuntimeConfigService.js'
+import { createCloudBaseRuntimeConfigGatewayClientFromEnv } from '../../../../services/cloud-functions/src/http/cloudbaseRuntimeConfigHttpClient.js'
 import { handleHttpRequest } from '../../../../services/cloud-functions/src/http/index.js'
 import { getPreviewBrandFixture } from './previewBrandFixtures'
 
 type FixtureId = 'mountain-mist' | 'tidal-tea'
+
+export const createBrandAdminCloudBaseEnv = (env: Record<string, string | undefined> = {}) =>
+  Object.fromEntries(
+    Object.entries({
+      CLOUDBASE_API_TOKEN: env.VITE_CLOUDBASE_API_TOKEN ?? env.CLOUDBASE_API_TOKEN,
+      CLOUDBASE_ENV_ID: env.VITE_CLOUDBASE_ENV_ID ?? env.CLOUDBASE_ENV_ID,
+      CLOUDBASE_GATEWAY_BASE_URL:
+        env.VITE_CLOUDBASE_GATEWAY_BASE_URL ?? env.CLOUDBASE_GATEWAY_BASE_URL,
+      CLOUDBASE_HTTP_ACCESS_BASE_URL:
+        env.VITE_CLOUDBASE_HTTP_ACCESS_BASE_URL ?? env.CLOUDBASE_HTTP_ACCESS_BASE_URL,
+      CLOUDBASE_REGION: env.VITE_CLOUDBASE_REGION ?? env.CLOUDBASE_REGION,
+      CLOUDBASE_RUNTIME_CONFIG_ENDPOINT:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_ENDPOINT ?? env.CLOUDBASE_RUNTIME_CONFIG_ENDPOINT,
+      CLOUDBASE_RUNTIME_CONFIG_TOKEN:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_TOKEN ?? env.CLOUDBASE_RUNTIME_CONFIG_TOKEN,
+      CLOUDBASE_RUNTIME_CONFIG_URL:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_URL ?? env.CLOUDBASE_RUNTIME_CONFIG_URL,
+      CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS:
+        env.VITE_CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS ??
+        env.CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS
+    }).filter(([, value]) => value !== undefined && value !== '')
+  ) as Record<string, string>
+
+const createMutationRequestId = ({
+  brandId,
+  routeId,
+  version
+}: {
+  brandId: string
+  routeId: string
+  version: number
+}) => `req_${routeId}_${brandId}_${version}`
+
+const createVersionsRequestId = ({ brandId }: { brandId: string }) => `req_versions_${brandId}`
+
+export const createRuntimeConfigCrudRequestHandlers = ({
+  env = createBrandAdminCloudBaseEnv(import.meta.env),
+  fetchImpl,
+  localHandleHttpRequest = handleHttpRequest,
+  requestRuntimeConfigMutation,
+  requestRuntimeConfigVersions
+}: {
+  env?: Record<string, string>
+  fetchImpl?: typeof fetch
+  localHandleHttpRequest?: typeof handleHttpRequest
+  requestRuntimeConfigMutation?: (request: {
+    body: {
+      brand_id: string
+      runtimeConfig?: Record<string, unknown>
+      templateId?: string
+      version: number
+    }
+    routeId: string
+  }) => Promise<Record<string, unknown>>
+  requestRuntimeConfigVersions?: (request: { brandId: string }) => Promise<Record<string, unknown>>
+} = {}) => {
+  const liveGatewayClient =
+    requestRuntimeConfigMutation || requestRuntimeConfigVersions
+      ? {
+          listVersions: requestRuntimeConfigVersions,
+          publishDraft: ({ brandId, version }: { brandId: string; version: number }) =>
+            requestRuntimeConfigMutation?.({
+              body: {
+                brand_id: brandId,
+                version
+              },
+              routeId: 'runtime-config.publish'
+            }),
+          saveDraft: ({
+            brandId,
+            runtimeConfig,
+            templateId,
+            version
+          }: {
+            brandId: string
+            runtimeConfig: Record<string, unknown>
+            templateId: string
+            version: number
+          }) =>
+            requestRuntimeConfigMutation?.({
+              body: {
+                brand_id: brandId,
+                runtimeConfig,
+                templateId,
+                version
+              },
+              routeId: 'runtime-config.save-draft'
+            })
+        }
+      : createCloudBaseRuntimeConfigGatewayClientFromEnv({
+          env,
+          fetchImpl
+        })
+
+  if (liveGatewayClient) {
+    return {
+      requestMutation: async ({
+        body,
+        routeId
+      }: {
+        body: {
+          brand_id: string
+          runtimeConfig?: Record<string, unknown>
+          templateId?: string
+          version: number
+        }
+        routeId: string
+      }) =>
+        routeId === 'runtime-config.save-draft'
+          ? liveGatewayClient.saveDraft?.({
+              brandId: body.brand_id,
+              runtimeConfig: body.runtimeConfig ?? {},
+              templateId: body.templateId ?? '',
+              version: body.version
+            })
+          : liveGatewayClient.publishDraft?.({
+              brandId: body.brand_id,
+              version: body.version
+            }),
+      requestVersions: async ({ brandId }: { brandId: string }) =>
+        liveGatewayClient.listVersions?.({
+          brandId
+        })
+    }
+  }
+
+  return {
+    requestMutation: async ({
+      body,
+      routeId
+    }: {
+      body: {
+        brand_id: string
+        runtimeConfig?: Record<string, unknown>
+        templateId?: string
+        version: number
+      }
+      routeId: string
+    }) => {
+      const envelope = await localHandleHttpRequest({
+        body,
+        requestId: createMutationRequestId({
+          brandId: body.brand_id,
+          routeId,
+          version: body.version
+        }),
+        routeId
+      })
+
+      return envelope.data
+    },
+    requestVersions: async ({ brandId }: { brandId: string }) => {
+      const envelope = await localHandleHttpRequest({
+        params: {
+          brandId
+        },
+        requestId: createVersionsRequestId({
+          brandId
+        }),
+        routeId: 'runtime-config.versions'
+      })
+
+      return envelope.data
+    }
+  }
+}
 
 export const createBrandConfigDraftForm = ({
   brandName,
@@ -25,20 +192,33 @@ export const createBrandConfigDraftForm = ({
   version
 })
 
+const requestHandlers = createRuntimeConfigCrudRequestHandlers()
+
 const runtimeConfigVersionsClient = createRuntimeConfigVersionsClient({
-  requestRuntimeConfigVersions: async (request) =>
-    handleHttpRequest({
-      ...request,
-      requestId: `req_versions_${request.params.brandId}`
-    })
+  requestRuntimeConfigVersions: async (request) => ({
+    data: await requestHandlers.requestVersions({
+      brandId: request.params.brandId
+    }),
+    requestId: createVersionsRequestId({
+      brandId: request.params.brandId
+    }),
+    success: true
+  })
 })
 
 const runtimeConfigCrudClient = createRuntimeConfigCrudClient({
-  requestRuntimeConfigMutation: async (request) =>
-    handleHttpRequest({
-      ...request,
-      requestId: `req_${request.routeId}_${request.body.brand_id}_${request.body.version}`
-    })
+  requestRuntimeConfigMutation: async (request) => ({
+    data: await requestHandlers.requestMutation({
+      body: request.body,
+      routeId: request.routeId
+    }),
+    requestId: createMutationRequestId({
+      brandId: request.body.brand_id,
+      routeId: request.routeId,
+      version: request.body.version
+    }),
+    success: true
+  })
 })
 
 export const loadBrandConfigVersionState = async ({ fixtureId }: { fixtureId: FixtureId }) => {

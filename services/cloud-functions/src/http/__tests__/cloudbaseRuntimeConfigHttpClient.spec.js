@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  createCloudBaseRuntimeConfigGatewayClient,
+  createCloudBaseRuntimeConfigGatewayRequest,
+  createCloudBaseRuntimeConfigGatewayClientFromEnv,
   createCloudBaseRuntimeConfigHttpClient,
   createCloudBaseRuntimeConfigHttpClientFromEnv,
   createCloudBaseRuntimeConfigHttpRequest,
@@ -20,6 +23,7 @@ describe('cloudbase runtime config http client', () => {
     ).toEqual({
       init: {
         body: JSON.stringify({
+          action: 'getDocument',
           collection: 'brand_runtime_configs',
           documentId: 'published_brand_001_v7',
           envId: 'cloud1-demo'
@@ -101,6 +105,7 @@ describe('cloudbase runtime config http client', () => {
       'https://cloud1-demo.api.tcloudbasegateway.com/runtime-config/document',
       {
         body: JSON.stringify({
+          action: 'getDocument',
           collection: 'brand_runtime_configs',
           documentId: 'published_brand_001_v7',
           envId: 'cloud1-demo'
@@ -267,9 +272,203 @@ describe('cloudbase runtime config http client', () => {
       'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
       {
         body: JSON.stringify({
+          action: 'getDocument',
           collection: 'brand_runtime_configs',
           documentId: 'published_brand_001_v5',
           envId: 'prod-2gijgxup3e1a84b0'
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
+
+  it('builds stable gateway requests for list versions and save draft actions', () => {
+    expect(
+      createCloudBaseRuntimeConfigGatewayRequest({
+        action: 'listVersions',
+        body: {
+          brandId: 'brand_001',
+          collection: 'brand_runtime_configs'
+        },
+        token: 'token_123',
+        url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+      })
+    ).toEqual({
+      init: {
+        body: JSON.stringify({
+          action: 'listVersions',
+          brandId: 'brand_001',
+          collection: 'brand_runtime_configs'
+        }),
+        headers: {
+          Authorization: 'Bearer token_123',
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      },
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    expect(
+      createCloudBaseRuntimeConfigGatewayRequest({
+        action: 'saveDraft',
+        body: {
+          brandId: 'brand_001',
+          runtimeConfig: {
+            brand: {
+              name: '山雾茶社'
+            }
+          },
+          templateId: 'classic-landing',
+          version: 8
+        },
+        token: null,
+        url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+      })
+    ).toEqual({
+      init: {
+        body: JSON.stringify({
+          action: 'saveDraft',
+          brandId: 'brand_001',
+          runtimeConfig: {
+            brand: {
+              name: '山雾茶社'
+            }
+          },
+          templateId: 'classic-landing',
+          version: 8
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      },
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+  })
+
+  it('builds a gateway client from env and normalizes list/save/publish responses', async () => {
+    const fetchImpl = vi
+      .fn(async (_url, request) => ({
+        json: async () => {
+          const body = JSON.parse(request.body)
+
+          if (body.action === 'listVersions') {
+            return {
+              data: {
+                brandId: 'brand_001',
+                draftVersions: [8, 7],
+                latestDraftVersion: 8,
+                latestPublishedVersion: 5,
+                publishedVersions: [5]
+              },
+              success: true
+            }
+          }
+
+          if (body.action === 'saveDraft') {
+            return {
+              data: {
+                draftVersion: 8,
+                saved: true,
+                templateId: 'classic-landing'
+              },
+              requestId: 'req_live_save',
+              success: true
+            }
+          }
+
+          return {
+            data: {
+              published: true,
+              publishedVersion: 8,
+              templateId: 'classic-landing'
+            },
+            requestId: 'req_live_publish',
+            success: true
+          }
+        },
+        ok: true
+      }))
+
+    const client = createCloudBaseRuntimeConfigGatewayClientFromEnv({
+      env: {
+        CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
+        CLOUDBASE_REGION: 'ap-shanghai',
+        CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
+      },
+      fetchImpl
+    })
+
+    expect(client).not.toBeNull()
+    await expect(client.listVersions({ brandId: 'brand_001' })).resolves.toEqual({
+      brandId: 'brand_001',
+      draftVersions: [8, 7],
+      latestDraftVersion: 8,
+      latestPublishedVersion: 5,
+      publishedVersions: [5]
+    })
+    await expect(
+      client.saveDraft({
+        brandId: 'brand_001',
+        runtimeConfig: {
+          brand: {
+            name: '山雾茶社'
+          }
+        },
+        templateId: 'classic-landing',
+        version: 8
+      })
+    ).resolves.toEqual({
+      draftVersion: 8,
+      saved: true,
+      templateId: 'classic-landing'
+    })
+    await expect(
+      client.publishDraft({
+        brandId: 'brand_001',
+        version: 8
+      })
+    ).resolves.toEqual({
+      published: true,
+      publishedVersion: 8,
+      templateId: 'classic-landing'
+    })
+  })
+
+  it('dispatches gateway actions through fetch with the action-specific payload', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          published: true,
+          publishedVersion: 8
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await client.publishDraft({
+      brandId: 'brand_001',
+      version: 8
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'publishDraft',
+          brandId: 'brand_001',
+          collection: 'brand_runtime_configs',
+          version: 8
         }),
         headers: {
           'Content-Type': 'application/json'

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
+  createBrandAdminCloudBaseEnv,
+  createRuntimeConfigCrudRequestHandlers,
   createBrandConfigDraftFromFixture,
   loadBrandConfigVersionState,
   publishBrandConfigDraft,
@@ -61,5 +63,78 @@ describe('brand config crud flow', () => {
         publishedVersion: 8
       }
     })
+  })
+
+  it('normalizes Vite-style env vars for live CloudBase CRUD access', () => {
+    expect(
+      createBrandAdminCloudBaseEnv({
+        VITE_CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
+        VITE_CLOUDBASE_REGION: 'ap-shanghai',
+        VITE_CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
+      })
+    ).toEqual({
+      CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
+      CLOUDBASE_REGION: 'ap-shanghai',
+      CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
+    })
+  })
+
+  it('prefers the live CloudBase gateway handlers when a live env is configured', async () => {
+    const requestRuntimeConfigVersions = vi.fn(async () => ({
+      brandId: 'brand_001',
+      draftVersions: [9, 8],
+      latestDraftVersion: 9,
+      latestPublishedVersion: 8,
+      publishedVersions: [8]
+    }))
+    const requestRuntimeConfigMutation = vi.fn(async ({ routeId }) =>
+      routeId === 'runtime-config.save-draft'
+        ? {
+            draftVersion: 9,
+            saved: true,
+            templateId: 'classic-landing'
+          }
+        : {
+            published: true,
+            publishedVersion: 9,
+            templateId: 'classic-landing'
+          }
+    )
+    const localHandleHttpRequest = vi.fn()
+
+    const handlers = createRuntimeConfigCrudRequestHandlers({
+      env: {
+        CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
+        CLOUDBASE_REGION: 'ap-shanghai',
+        CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
+      },
+      localHandleHttpRequest,
+      requestRuntimeConfigMutation,
+      requestRuntimeConfigVersions
+    })
+
+    await expect(handlers.requestVersions({ brandId: 'brand_001' })).resolves.toEqual({
+      brandId: 'brand_001',
+      draftVersions: [9, 8],
+      latestDraftVersion: 9,
+      latestPublishedVersion: 8,
+      publishedVersions: [8]
+    })
+    await expect(
+      handlers.requestMutation({
+        body: {
+          brand_id: 'brand_001',
+          templateId: 'classic-landing',
+          version: 9
+        },
+        routeId: 'runtime-config.save-draft'
+      })
+    ).resolves.toEqual({
+      draftVersion: 9,
+      saved: true,
+      templateId: 'classic-landing'
+    })
+
+    expect(localHandleHttpRequest).not.toHaveBeenCalled()
   })
 })

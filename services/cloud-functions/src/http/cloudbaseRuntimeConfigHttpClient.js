@@ -3,18 +3,16 @@ import {
   resolveCloudBaseRuntimeConfigUrlFromEnv
 } from './cloudbaseRuntimeConfigEnv.js'
 
-export const createCloudBaseRuntimeConfigHttpRequest = ({
-  collection,
-  documentId,
-  envId,
+export const createCloudBaseRuntimeConfigGatewayRequest = ({
+  action,
+  body = {},
   token,
   url
 }) => ({
   init: {
     body: JSON.stringify({
-      collection,
-      documentId,
-      envId
+      action,
+      ...body
     }),
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -25,6 +23,24 @@ export const createCloudBaseRuntimeConfigHttpRequest = ({
   url
 })
 
+export const createCloudBaseRuntimeConfigHttpRequest = ({
+  collection,
+  documentId,
+  envId,
+  token,
+  url
+}) =>
+  createCloudBaseRuntimeConfigGatewayRequest({
+    action: 'getDocument',
+    body: {
+      collection,
+      documentId,
+      envId
+    },
+    token,
+    url
+  })
+
 export const normalizeCloudBaseRuntimeConfigHttpResponse = (payload = {}) => {
   if (payload.success === false && payload.error?.code === 'runtime_config_not_found') {
     return null
@@ -33,27 +49,107 @@ export const normalizeCloudBaseRuntimeConfigHttpResponse = (payload = {}) => {
   return payload.data?.document ?? payload.document ?? payload.data ?? payload
 }
 
+export const normalizeCloudBaseRuntimeConfigGatewayResponse = (payload = {}) => {
+  if (payload.success === false) {
+    if (payload.error?.code === 'runtime_config_not_found') {
+      return null
+    }
+
+    throw payload.error ?? {
+      code: 'cloudbase_gateway_request_failed',
+      message: 'CloudBase gateway request failed'
+    }
+  }
+
+  return payload.data ?? payload
+}
+
+export const createCloudBaseRuntimeConfigGatewayClient =
+  ({
+    fetchImpl = globalThis.fetch,
+    token,
+    url
+  }) => {
+    const requestGateway = async ({ action, body = {} }) => {
+      const request = createCloudBaseRuntimeConfigGatewayRequest({
+        action,
+        body,
+        token,
+        url
+      })
+      const response = await fetchImpl(request.url, request.init)
+      const payload = await response.json()
+
+      return normalizeCloudBaseRuntimeConfigGatewayResponse(payload)
+    }
+
+    return {
+      getDocument: async ({ collection, documentId, envId }) => {
+        const payload = await requestGateway({
+          action: 'getDocument',
+          body: {
+            collection,
+            documentId,
+            envId
+          }
+        })
+
+        return payload?.document ?? payload
+      },
+      listVersions: async ({ brandId, collection = 'brand_runtime_configs', envId }) =>
+        requestGateway({
+          action: 'listVersions',
+          body: {
+            brandId,
+            collection,
+            envId
+          }
+        }),
+      publishDraft: async ({ brandId, collection = 'brand_runtime_configs', envId, version }) =>
+        requestGateway({
+          action: 'publishDraft',
+          body: {
+            brandId,
+            collection,
+            envId,
+            version
+          }
+        }),
+      saveDraft: async ({
+        brandId,
+        collection = 'brand_runtime_configs',
+        envId,
+        runtimeConfig,
+        templateId,
+        version
+      }) =>
+        requestGateway({
+          action: 'saveDraft',
+          body: {
+            brandId,
+            collection,
+            envId,
+            runtimeConfig,
+            templateId,
+            version
+          }
+        })
+    }
+  }
+
 export const createCloudBaseRuntimeConfigHttpClient =
   ({
     fetchImpl = globalThis.fetch,
     token,
     url
   }) =>
-  async ({ collection, documentId, envId }) => {
-    const request = createCloudBaseRuntimeConfigHttpRequest({
-      collection,
-      documentId,
-      envId,
-      token,
-      url
-    })
-    const response = await fetchImpl(request.url, request.init)
-    const payload = await response.json()
+  createCloudBaseRuntimeConfigGatewayClient({
+    fetchImpl,
+    token,
+    url
+  }).getDocument
 
-    return normalizeCloudBaseRuntimeConfigHttpResponse(payload)
-  }
-
-export const createCloudBaseRuntimeConfigHttpClientFromEnv = ({
+export const createCloudBaseRuntimeConfigGatewayClientFromEnv = ({
   env = process.env,
   fetchImpl
 } = {}) => {
@@ -64,9 +160,18 @@ export const createCloudBaseRuntimeConfigHttpClientFromEnv = ({
     return null
   }
 
-  return createCloudBaseRuntimeConfigHttpClient({
+  return createCloudBaseRuntimeConfigGatewayClient({
     fetchImpl,
     token,
     url
   })
 }
+
+export const createCloudBaseRuntimeConfigHttpClientFromEnv = ({
+  env = process.env,
+  fetchImpl
+} = {}) =>
+  createCloudBaseRuntimeConfigGatewayClientFromEnv({
+    env,
+    fetchImpl
+  })?.getDocument ?? null
