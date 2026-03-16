@@ -60,7 +60,7 @@ export const createCloudBaseRuntimeConfigHttpClientFromEnv = ({
   const url = resolveCloudBaseRuntimeConfigUrlFromEnv({ env })
   const token = resolveCloudBaseRuntimeConfigTokenFromEnv({ env })
 
-  if (!env.CLOUDBASE_ENV_ID || !url || !token) {
+  if (!env.CLOUDBASE_ENV_ID || !url) {
     return null
   }
 

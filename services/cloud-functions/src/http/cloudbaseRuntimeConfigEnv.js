@@ -1,4 +1,5 @@
 export const DEFAULT_CLOUDBASE_GATEWAY_BASE_URL_SUFFIX = '.api.tcloudbasegateway.com'
+export const DEFAULT_CLOUDBASE_HTTP_ACCESS_BASE_URL_SUFFIX = '.app.tcloudbase.com'
 export const DEFAULT_CLOUDBASE_RUNTIME_CONFIG_ENDPOINT = '/runtime-config/document'
 
 export const normalizeCloudBaseEndpoint = (
@@ -26,6 +27,22 @@ export const createCloudBaseGatewayBaseUrl = ({
   return `https://${envId}${DEFAULT_CLOUDBASE_GATEWAY_BASE_URL_SUFFIX}`
 }
 
+export const createCloudBaseHttpAccessBaseUrl = ({
+  envId,
+  httpAccessBaseUrl,
+  region = 'ap-shanghai'
+} = {}) => {
+  if (httpAccessBaseUrl) {
+    return httpAccessBaseUrl.replace(/\/+$/, '')
+  }
+
+  if (!envId) {
+    return null
+  }
+
+  return `https://${envId}.${region}${DEFAULT_CLOUDBASE_HTTP_ACCESS_BASE_URL_SUFFIX}`
+}
+
 export const resolveCloudBaseRuntimeConfigUrlFromEnv = ({
   env = process.env
 } = {}) => {
@@ -33,10 +50,17 @@ export const resolveCloudBaseRuntimeConfigUrlFromEnv = ({
     return env.CLOUDBASE_RUNTIME_CONFIG_URL
   }
 
-  const baseUrl = createCloudBaseGatewayBaseUrl({
-    envId: env.CLOUDBASE_ENV_ID,
-    gatewayBaseUrl: env.CLOUDBASE_GATEWAY_BASE_URL
-  })
+  const baseUrl =
+    env.CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS === 'true'
+      ? createCloudBaseHttpAccessBaseUrl({
+          envId: env.CLOUDBASE_ENV_ID,
+          httpAccessBaseUrl: env.CLOUDBASE_HTTP_ACCESS_BASE_URL,
+          region: env.CLOUDBASE_REGION
+        })
+      : createCloudBaseGatewayBaseUrl({
+          envId: env.CLOUDBASE_ENV_ID,
+          gatewayBaseUrl: env.CLOUDBASE_GATEWAY_BASE_URL
+        })
 
   if (!baseUrl) {
     return null
@@ -49,4 +73,7 @@ export const resolveCloudBaseRuntimeConfigUrlFromEnv = ({
 
 export const resolveCloudBaseRuntimeConfigTokenFromEnv = ({
   env = process.env
-} = {}) => env.CLOUDBASE_RUNTIME_CONFIG_TOKEN ?? env.CLOUDBASE_API_TOKEN ?? null
+} = {}) =>
+  env.CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS === 'true'
+    ? null
+    : env.CLOUDBASE_RUNTIME_CONFIG_TOKEN ?? env.CLOUDBASE_API_TOKEN ?? null

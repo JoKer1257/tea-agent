@@ -161,7 +161,7 @@ describe('cloudbase runtime config http client', () => {
         },
         fetchImpl
       })
-    ).toBeNull()
+    ).not.toBeNull()
   })
 
   it('derives the runtime config url from env id and endpoint when no explicit url is provided', async () => {
@@ -232,6 +232,50 @@ describe('cloudbase runtime config http client', () => {
           Authorization: 'Bearer api_token_123'
         })
       })
+    )
+  })
+
+  it('builds a public http-access client without requiring a token', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          document: {
+            templateId: 'public-template'
+          }
+        }
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigHttpClientFromEnv({
+      env: {
+        CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
+        CLOUDBASE_REGION: 'ap-shanghai',
+        CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
+      },
+      fetchImpl
+    })
+
+    expect(client).not.toBeNull()
+
+    await client({
+      collection: 'brand_runtime_configs',
+      documentId: 'published_brand_001_v5',
+      envId: 'prod-2gijgxup3e1a84b0'
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          collection: 'brand_runtime_configs',
+          documentId: 'published_brand_001_v5',
+          envId: 'prod-2gijgxup3e1a84b0'
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
     )
   })
 })

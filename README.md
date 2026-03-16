@@ -51,13 +51,14 @@ npm run test:run
 最小配置：
 
 ```bash
-CLOUDBASE_ENV_ID=cloud1-demo
-CLOUDBASE_RUNTIME_CONFIG_TOKEN=your_runtime_token
+CLOUDBASE_ENV_ID=prod-2gijgxup3e1a84b0
+CLOUDBASE_REGION=ap-shanghai
+CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS=true
 ```
 
 默认情况下，服务端会自动把它解析为：
 
-- gateway: `https://<envId>.api.tcloudbasegateway.com`
+- HTTP Access: `https://<envId>.<region>.app.tcloudbase.com`
 - endpoint: `/runtime-config/document`
 
 如果你的运行时配置读取入口已经固定，也可以直接提供：
@@ -67,6 +68,12 @@ CLOUDBASE_RUNTIME_CONFIG_URL=https://your-gateway.example.com/runtime-config/doc
 ```
 
 如果没有配置这些环境变量，当前 Phase 0 演示链路会继续使用仓库内的 skeleton/mock provider，不会阻塞本地开发。
+
+当前已联调的 CloudBase 环境就是：
+
+- `envId`: `prod-2gijgxup3e1a84b0`
+- `region`: `ap-shanghai`
+- `runtime-config-gateway`: `/runtime-config/document`
 
 ## 文档导航
 

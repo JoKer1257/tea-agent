@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createCloudBaseHttpAccessBaseUrl,
   createCloudBaseGatewayBaseUrl,
   DEFAULT_CLOUDBASE_RUNTIME_CONFIG_ENDPOINT,
   normalizeCloudBaseEndpoint,
@@ -31,6 +32,13 @@ describe('cloudbase runtime config env helpers', () => {
         gatewayBaseUrl: 'https://gateway.example.com/'
       })
     ).toBe('https://gateway.example.com')
+
+    expect(
+      createCloudBaseHttpAccessBaseUrl({
+        envId: 'prod-2gijgxup3e1a84b0',
+        region: 'ap-shanghai'
+      })
+    ).toBe('https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com')
   })
 
   it('prefers explicit runtime config urls and otherwise derives them from env', () => {
@@ -63,6 +71,16 @@ describe('cloudbase runtime config env helpers', () => {
 
     expect(
       resolveCloudBaseRuntimeConfigUrlFromEnv({
+        env: {
+          CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
+          CLOUDBASE_REGION: 'ap-shanghai',
+          CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
+        }
+      })
+    ).toBe('https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document')
+
+    expect(
+      resolveCloudBaseRuntimeConfigUrlFromEnv({
         env: {}
       })
     ).toBeNull()
@@ -84,6 +102,14 @@ describe('cloudbase runtime config env helpers', () => {
         }
       })
     ).toBe('api_token')
+
+    expect(
+      resolveCloudBaseRuntimeConfigTokenFromEnv({
+        env: {
+          CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
+        }
+      })
+    ).toBeNull()
 
     expect(resolveCloudBaseRuntimeConfigTokenFromEnv({ env: {} })).toBeNull()
   })
