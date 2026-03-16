@@ -44,6 +44,30 @@ npm run build
 npm run test:run
 ```
 
+## CloudBase 联调配置
+
+仓库根目录提供了 `.env.example`，用于启用 `runtime-config.get` 的已发布态真实读取链路。
+
+最小配置：
+
+```bash
+CLOUDBASE_ENV_ID=cloud1-demo
+CLOUDBASE_RUNTIME_CONFIG_TOKEN=your_runtime_token
+```
+
+默认情况下，服务端会自动把它解析为：
+
+- gateway: `https://<envId>.api.tcloudbasegateway.com`
+- endpoint: `/runtime-config/document`
+
+如果你的运行时配置读取入口已经固定，也可以直接提供：
+
+```bash
+CLOUDBASE_RUNTIME_CONFIG_URL=https://your-gateway.example.com/runtime-config/document
+```
+
+如果没有配置这些环境变量，当前 Phase 0 演示链路会继续使用仓库内的 skeleton/mock provider，不会阻塞本地开发。
+
 ## 文档导航
 
 - `docs/next-steps.md`: 当前基线后的推进顺序
