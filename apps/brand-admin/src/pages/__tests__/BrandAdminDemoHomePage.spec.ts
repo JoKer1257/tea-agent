@@ -60,4 +60,16 @@ describe('brand admin demo home page', () => {
     expect(wrapper.get('[data-testid="brand-admin-release-rollback-ready"]').text()).toBe('2')
     expect(wrapper.get('[data-testid="brand-admin-release-revoked-grants"]').text()).toBe('1')
   })
+
+  it('renders recent admin release activity cards', () => {
+    const wrapper = mount(BrandAdminDemoHomePage)
+
+    expect(wrapper.text()).toContain('最近操作')
+    expect(wrapper.text()).toContain('运行时配置已发布')
+    expect(wrapper.text()).toContain('有草稿待发布')
+    expect(wrapper.text()).toContain('模板授权影响发布')
+    expect(wrapper.get('[data-testid="brand-admin-activity-published-brand_001"]').text()).toContain(
+      '山雾茶社'
+    )
+  })
 })

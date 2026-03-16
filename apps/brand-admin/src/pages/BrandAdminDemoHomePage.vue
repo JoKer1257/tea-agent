@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  createAdminActivityLog,
   createAdminDemoSummary,
   createAdminReleaseSnapshot,
   createBrandAdminDemoLinks
@@ -12,6 +13,7 @@ defineOptions({
 const demoLinks = createBrandAdminDemoLinks()
 const summary = createAdminDemoSummary(demoLinks)
 const releaseSnapshot = createAdminReleaseSnapshot()
+const activityLog = createAdminActivityLog()
 </script>
 
 <template>
@@ -62,6 +64,25 @@ const releaseSnapshot = createAdminReleaseSnapshot()
               releaseSnapshot.revokedTemplateGrantCount
             }}</strong>
           </span>
+        </div>
+      </section>
+      <section class="admin-demo-home__summary-bar">
+        <p class="admin-demo-home__summary-line">最近操作</p>
+        <div class="admin-demo-home__activity-list">
+          <article
+            v-for="item in activityLog"
+            :key="item.testId"
+            :data-testid="item.testId"
+            class="admin-demo-home__activity-item"
+          >
+            <span class="admin-demo-home__activity-badge">{{ item.badge }}</span>
+            <div class="admin-demo-home__activity-copy">
+              <strong class="admin-demo-home__activity-title">{{ item.title }}</strong>
+              <p class="admin-demo-home__activity-detail">
+                {{ item.brandName }} · {{ item.detail }}
+              </p>
+            </div>
+          </article>
         </div>
       </section>
     </header>
@@ -138,6 +159,45 @@ const releaseSnapshot = createAdminReleaseSnapshot()
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.admin-demo-home__activity-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-demo-home__activity-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.admin-demo-home__activity-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #fff2e7;
+  color: #bc611e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-demo-home__activity-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-demo-home__activity-title {
+  color: #24392a;
+}
+
+.admin-demo-home__activity-detail {
+  margin: 0;
+  color: #5e6f5f;
+  line-height: 1.5;
 }
 
 .admin-demo-home__summary-pill {
