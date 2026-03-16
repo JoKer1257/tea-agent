@@ -16,6 +16,8 @@ describe('cloud functions http skeleton', () => {
       'health.check',
       'auth.token.introspect',
       'auth.wechat.login',
+      'brands.list',
+      'template-grants.list',
       'runtime-config.get',
       'runtime-config.versions',
       'runtime-config.save-draft',
