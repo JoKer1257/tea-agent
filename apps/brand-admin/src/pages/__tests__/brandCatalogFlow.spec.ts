@@ -10,11 +10,13 @@ describe('brand catalog flow', () => {
   it('normalizes Vite-style env vars for live brand catalog access', () => {
     expect(
       createBrandCatalogCloudBaseEnv({
+        VITE_CLOUDBASE_BRAND_COLLECTION: 'brands_live',
         VITE_CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
         VITE_CLOUDBASE_REGION: 'ap-shanghai',
         VITE_CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'
       })
     ).toEqual({
+      CLOUDBASE_BRAND_COLLECTION: 'brands_live',
       CLOUDBASE_ENV_ID: 'prod-2gijgxup3e1a84b0',
       CLOUDBASE_REGION: 'ap-shanghai',
       CLOUDBASE_RUNTIME_CONFIG_USE_HTTP_ACCESS: 'true'

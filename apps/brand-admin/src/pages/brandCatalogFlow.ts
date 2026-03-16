@@ -4,6 +4,8 @@ import { handleHttpRequest } from '../../../../services/cloud-functions/src/http
 export const createBrandCatalogCloudBaseEnv = (env: Record<string, string | undefined> = {}) =>
   Object.fromEntries(
     Object.entries({
+      CLOUDBASE_BRAND_COLLECTION:
+        env.VITE_CLOUDBASE_BRAND_COLLECTION ?? env.CLOUDBASE_BRAND_COLLECTION,
       CLOUDBASE_API_TOKEN: env.VITE_CLOUDBASE_API_TOKEN ?? env.CLOUDBASE_API_TOKEN,
       CLOUDBASE_ENV_ID: env.VITE_CLOUDBASE_ENV_ID ?? env.CLOUDBASE_ENV_ID,
       CLOUDBASE_GATEWAY_BASE_URL:
@@ -49,6 +51,7 @@ export const createBrandCatalogRequestHandlers = ({
     return {
       requestBrandCatalog: async () =>
         liveGatewayClient.listBrands({
+          brandCollection: env.CLOUDBASE_BRAND_COLLECTION,
           envId: env.CLOUDBASE_ENV_ID
         })
     }
