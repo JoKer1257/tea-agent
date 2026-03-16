@@ -9,8 +9,26 @@ defineOptions({
 
 const brands = ref<Array<{ brandId: string; brandName: string }>>([])
 const cards = ref<Array<{ label: string; testId: string; value: number }>>([])
+const errorMessage = ref('')
 const highlights = ref<Array<{ label: string; detail: string }>>([])
+const hasData = ref(false)
+const loading = ref(false)
+const periodOptions = ref<Array<{ key: string; label: string }>>([])
+const rollupStatus = ref<{
+  hasRollup: boolean
+  lastRunAt: string
+  lastRunStatus: string
+  latestRollupDate: string
+  latestRollupEvents: number
+}>({
+  hasRollup: false,
+  lastRunAt: '--',
+  lastRunStatus: 'unknown',
+  latestRollupDate: '--',
+  latestRollupEvents: 0
+})
 const selectedBrandId = ref('brand_001')
+const selectedPeriod = ref<'day' | '7d' | '30d'>('day')
 const totalEvents = ref(0)
 const trendSections = ref<
   Array<{
@@ -22,17 +40,38 @@ const trendSections = ref<
   }>
 >([])
 
-const loadDashboard = async (brandId?: string) => {
-  const result = await loadBrandDashboard({
-    brandId
-  })
+const loadDashboard = async ({
+  brandId,
+  period
+}: {
+  brandId?: string
+  period?: 'day' | '7d' | '30d'
+} = {}) => {
+  loading.value = true
+  errorMessage.value = ''
 
-  brands.value = result.brands
-  cards.value = result.cards
-  highlights.value = result.highlights
-  selectedBrandId.value = result.selectedBrandId
-  totalEvents.value = result.totalEvents
-  trendSections.value = result.trendSections
+  try {
+    const result = await loadBrandDashboard({
+      brandId,
+      period
+    })
+
+    brands.value = result.brands
+    cards.value = result.cards
+    hasData.value = result.hasData
+    highlights.value = result.highlights
+    periodOptions.value = result.periodOptions
+    rollupStatus.value = result.rollupStatus
+    selectedBrandId.value = result.selectedBrandId
+    selectedPeriod.value = result.selectedPeriod
+    totalEvents.value = result.totalEvents
+    trendSections.value = result.trendSections
+  } catch {
+    hasData.value = false
+    errorMessage.value = '看板数据拉取失败，请稍后重试。'
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(async () => {
@@ -61,9 +100,25 @@ onMounted(async () => {
             { 'brand-dashboard-demo__brand-chip--active': brand.brandId === selectedBrandId }
           ]"
           type="button"
-          @click="loadDashboard(brand.brandId)"
+          @click="loadDashboard({ brandId: brand.brandId, period: selectedPeriod })"
         >
           {{ brand.brandName }}
+        </button>
+      </div>
+
+      <div class="brand-dashboard-demo__period-switch">
+        <button
+          v-for="option in periodOptions"
+          :key="option.key"
+          :data-testid="`brand-dashboard-period-${option.key}`"
+          :class="[
+            'brand-dashboard-demo__period-chip',
+            { 'brand-dashboard-demo__period-chip--active': option.key === selectedPeriod }
+          ]"
+          type="button"
+          @click="loadDashboard({ brandId: selectedBrandId, period: option.key })"
+        >
+          {{ option.label }}
         </button>
       </div>
 
@@ -71,7 +126,20 @@ onMounted(async () => {
         当前累计原始事件 {{ totalEvents }} 条
       </p>
 
-      <div class="brand-dashboard-demo__grid">
+      <section v-if="loading" class="brand-dashboard-demo__state">
+        <p>看板指标加载中…</p>
+      </section>
+
+      <section v-else-if="errorMessage" class="brand-dashboard-demo__state brand-dashboard-demo__state--error">
+        <p data-testid="brand-dashboard-error">{{ errorMessage }}</p>
+      </section>
+
+      <section v-else-if="!hasData" class="brand-dashboard-demo__state">
+        <p data-testid="brand-dashboard-empty">当前维度暂无可展示事件，请先完成业务链路埋点。</p>
+      </section>
+
+      <template v-else>
+        <div class="brand-dashboard-demo__grid">
         <article
           v-for="card in cards"
           :key="card.testId"
@@ -82,9 +150,20 @@ onMounted(async () => {
             {{ card.value }}
           </strong>
         </article>
-      </div>
+        </div>
 
-      <div class="brand-dashboard-demo__trend-grid">
+        <article class="brand-dashboard-demo__status-card">
+          <p class="brand-dashboard-demo__status-title">聚合执行状态</p>
+          <p class="brand-dashboard-demo__status-item">
+            最近聚合日期：{{ rollupStatus.latestRollupDate }}
+            （{{ rollupStatus.latestRollupEvents }} 条）
+          </p>
+          <p class="brand-dashboard-demo__status-item">
+            最近任务状态：{{ rollupStatus.lastRunStatus }} / {{ rollupStatus.lastRunAt }}
+          </p>
+        </article>
+
+        <div class="brand-dashboard-demo__trend-grid">
         <article
           v-for="section in trendSections"
           :key="section.field"
@@ -117,9 +196,9 @@ onMounted(async () => {
             </div>
           </div>
         </article>
-      </div>
+        </div>
 
-      <div class="brand-dashboard-demo__highlight-grid">
+        <div class="brand-dashboard-demo__highlight-grid">
         <article
           v-for="highlight in highlights"
           :key="highlight.label"
@@ -128,7 +207,8 @@ onMounted(async () => {
           <p class="brand-dashboard-demo__highlight-label">{{ highlight.label }}</p>
           <p class="brand-dashboard-demo__highlight-detail">{{ highlight.detail }}</p>
         </article>
-      </div>
+        </div>
+      </template>
     </section>
   </section>
 </template>
@@ -184,6 +264,12 @@ onMounted(async () => {
   flex-wrap: wrap;
 }
 
+.brand-dashboard-demo__period-switch {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .brand-dashboard-demo__brand-chip {
   padding: 8px 14px;
   border-radius: 999px;
@@ -195,6 +281,19 @@ onMounted(async () => {
 .brand-dashboard-demo__brand-chip--active {
   background: #24392a;
   color: #fff8ee;
+}
+
+.brand-dashboard-demo__period-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(36, 57, 42, 0.12);
+  background: #ffffff;
+  color: #4d614f;
+}
+
+.brand-dashboard-demo__period-chip--active {
+  background: #2f6b3f;
+  color: #fffdf8;
 }
 
 .brand-dashboard-demo__total-events {
@@ -214,6 +313,8 @@ onMounted(async () => {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
+.brand-dashboard-demo__state,
+.brand-dashboard-demo__status-card,
 .brand-dashboard-demo__card {
   display: grid;
   gap: 8px;
@@ -221,6 +322,20 @@ onMounted(async () => {
   border-radius: 18px;
   background: #fffdf8;
   border: 1px solid rgba(36, 57, 42, 0.08);
+}
+
+.brand-dashboard-demo__state p {
+  margin: 0;
+  color: #516253;
+}
+
+.brand-dashboard-demo__state--error {
+  border-color: rgba(142, 45, 45, 0.2);
+  background: rgba(255, 241, 241, 0.9);
+}
+
+.brand-dashboard-demo__state--error p {
+  color: #8e2d2d;
 }
 
 .brand-dashboard-demo__card-label {
@@ -231,6 +346,18 @@ onMounted(async () => {
 .brand-dashboard-demo__card-value {
   color: #24392a;
   font-size: 28px;
+}
+
+.brand-dashboard-demo__status-title {
+  margin: 0;
+  color: #24392a;
+  font-size: 15px;
+}
+
+.brand-dashboard-demo__status-item {
+  margin: 0;
+  color: #4f6252;
+  line-height: 1.6;
 }
 
 .brand-dashboard-demo__trend-card,

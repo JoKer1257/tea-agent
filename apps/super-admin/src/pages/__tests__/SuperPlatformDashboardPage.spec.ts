@@ -14,5 +14,7 @@ describe('super platform dashboard page', () => {
     expect(wrapper.get('[data-testid="super-platform-card-events"]').text()).toBe('7')
     expect(wrapper.text()).toContain('brand_001')
     expect(wrapper.text()).toContain('头部品牌活跃度')
+    expect(wrapper.text()).toContain('聚合调度状态')
+    expect(wrapper.get('[data-testid="super-platform-brands-link"]').attributes('href')).toBe('/super/platform/brands')
   })
 })

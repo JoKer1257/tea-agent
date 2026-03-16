@@ -1,10 +1,12 @@
 import SuperBrandCatalogPage from '../pages/SuperBrandCatalogPage.vue'
 import SuperBrandDrilldownPage from '../pages/SuperBrandDrilldownPage.vue'
+import SuperPlatformBrandsComparisonPage from '../pages/SuperPlatformBrandsComparisonPage.vue'
 import SuperPlatformDashboardPage from '../pages/SuperPlatformDashboardPage.vue'
 
 export const superRoutes = [
   { path: '/super', name: 'super-home', component: SuperPlatformDashboardPage },
   { path: '/super/platform', name: 'super-platform', component: SuperPlatformDashboardPage },
+  { path: '/super/platform/brands', name: 'super-platform-brands', component: SuperPlatformBrandsComparisonPage },
   { path: '/super/brands', name: 'super-brands', component: SuperBrandCatalogPage },
   { path: '/super/brands/:brandId', name: 'super-brand-drilldown', component: SuperBrandDrilldownPage }
 ]

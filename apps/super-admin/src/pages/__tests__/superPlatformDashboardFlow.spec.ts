@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createPlatformAlerts,
+  createPlatformBrandComparisonRows,
   createPlatformCards,
+  createPlatformSchedulerSummary,
+  loadSuperPlatformBrandComparison,
   loadSuperPlatformDashboard
 } from '../superPlatformDashboardFlow'
 
@@ -34,6 +37,9 @@ describe('super platform dashboard flow', () => {
   it('loads the platform dashboard using an injected request handler', async () => {
     await expect(
       loadSuperPlatformDashboard({
+        requestBrandRollups: async () => ({
+          rollups: []
+        }),
         requestPlatformOverview: async () => ({
           activeBrands: 2,
           metrics: {
@@ -49,6 +55,14 @@ describe('super platform dashboard flow', () => {
             }
           ],
           totalEvents: 9
+        }),
+        requestRollupHistory: async () => ({
+          history: []
+        }),
+        requestRollupStatus: async () => ({
+          lagDays: 0,
+          pendingDates: [],
+          schedulerEnabled: true
         })
       })
     ).resolves.toEqual({
@@ -78,6 +92,14 @@ describe('super platform dashboard flow', () => {
         ],
         totalEvents: 9
       },
+      schedulerSummary: {
+        lagDays: 0,
+        lastRunAt: '--',
+        lastRunStatus: 'unknown',
+        pendingDates: [],
+        pendingDatesCount: 0,
+        schedulerEnabled: true
+      },
       topBrands: [
         {
           brandId: 'brand_001',
@@ -85,6 +107,139 @@ describe('super platform dashboard flow', () => {
           totalEvents: 6
         }
       ]
+    })
+  })
+
+  it('builds comparison rows and scheduler summary for platform brands', async () => {
+    await expect(
+      loadSuperPlatformBrandComparison({
+        requestBrandRollups: async ({ brandId }) => ({
+          brandId,
+          rollups: [
+            {
+              date: '2026-03-15',
+              metrics: { aiChatCount: 1, pv: 4, uv: 2 },
+              totalEvents: 5
+            },
+            {
+              date: '2026-03-16',
+              metrics: { aiChatCount: 2, pv: 6, uv: 3 },
+              totalEvents: 8
+            }
+          ]
+        }),
+        requestPlatformOverview: async () => ({
+          activeBrands: 1,
+          metrics: { aiChatCount: 3, pv: 10, uv: 5 },
+          topBrands: [
+            {
+              brandId: 'brand_001',
+              latestDate: '2026-03-16',
+              totalEvents: 20
+            }
+          ],
+          totalEvents: 20
+        }),
+        requestRollupHistory: async () => ({
+          history: [
+            {
+              startedAt: '2026-03-16T12:00:00.000Z',
+              status: 'success'
+            }
+          ]
+        }),
+        requestRollupStatus: async () => ({
+          lagDays: 1,
+          pendingDates: ['2026-03-16'],
+          schedulerEnabled: true
+        })
+      })
+    ).resolves.toEqual({
+      overview: {
+        activeBrands: 1,
+        metrics: { aiChatCount: 3, pv: 10, uv: 5 },
+        topBrands: [
+          {
+            brandId: 'brand_001',
+            latestDate: '2026-03-16',
+            totalEvents: 20
+          }
+        ],
+        totalEvents: 20
+      },
+      rows: [
+        {
+          aiChatCount7d: 3,
+          brandId: 'brand_001',
+          latestDate: '2026-03-16',
+          pv7d: 10,
+          totalEvents: 20,
+          totalEvents7d: 13,
+          uv7d: 5
+        }
+      ],
+      schedulerSummary: {
+        lagDays: 1,
+        lastRunAt: '2026-03-16T12:00:00.000Z',
+        lastRunStatus: 'success',
+        pendingDates: ['2026-03-16'],
+        pendingDatesCount: 1,
+        schedulerEnabled: true
+      }
+    })
+
+    expect(
+      createPlatformBrandComparisonRows({
+        overview: {
+          topBrands: [
+            {
+              brandId: 'brand_001',
+              latestDate: '2026-03-16',
+              totalEvents: 10
+            }
+          ]
+        },
+        rollupsByBrand: {
+          brand_001: [
+            {
+              metrics: {
+                aiChatCount: 1,
+                pv: 2,
+                uv: 3
+              },
+              totalEvents: 5
+            }
+          ]
+        }
+      })
+    ).toEqual([
+      {
+        aiChatCount7d: 1,
+        brandId: 'brand_001',
+        latestDate: '2026-03-16',
+        pv7d: 2,
+        totalEvents: 10,
+        totalEvents7d: 5,
+        uv7d: 3
+      }
+    ])
+
+    expect(
+      createPlatformSchedulerSummary({
+        history: [],
+        status: {
+          lagDays: 2,
+          pendingDates: ['2026-03-16', '2026-03-17'],
+          schedulerEnabled: false
+        }
+      })
+    ).toEqual({
+      lagDays: 2,
+      lastRunAt: '--',
+      lastRunStatus: 'unknown',
+      pendingDates: ['2026-03-16', '2026-03-17'],
+      pendingDatesCount: 2,
+      schedulerEnabled: false
     })
   })
 })
