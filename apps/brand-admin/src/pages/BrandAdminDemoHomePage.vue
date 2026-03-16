@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
+
 import {
   createAdminActivityLog,
   createAdminDemoSummary,
   createAdminReleaseSnapshot,
   createBrandAdminDemoLinks
 } from './adminDemoSummary'
+import { loadLiveAdminActivityLog } from './adminActivityFlow'
 
 defineOptions({
   name: 'BrandAdminDemoHomePage'
@@ -13,7 +16,12 @@ defineOptions({
 const demoLinks = createBrandAdminDemoLinks()
 const summary = createAdminDemoSummary(demoLinks)
 const releaseSnapshot = createAdminReleaseSnapshot()
-const activityLog = createAdminActivityLog()
+const activityLog = ref(createAdminActivityLog())
+
+onMounted(async () => {
+  const result = await loadLiveAdminActivityLog()
+  activityLog.value = result.items
+})
 </script>
 
 <template>

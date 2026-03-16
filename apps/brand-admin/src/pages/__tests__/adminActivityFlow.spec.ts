@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { loadAdminActivityLog } from '../adminActivityFlow'
+import { loadAdminActivityLog, loadLiveAdminActivityLog } from '../adminActivityFlow'
 
 describe('admin activity flow', () => {
   it('returns all activity items when no brand is specified', () => {
@@ -37,5 +37,52 @@ describe('admin activity flow', () => {
         { brandId: 'brand_001', title: '模板授权影响发布' }
       ]
     })
+  })
+
+  it('builds activity items from live-capable brand and template grant sources', async () => {
+    const result = await loadLiveAdminActivityLog({
+      loadBrandCatalogFn: async () => ({
+        brands: [
+          {
+            brandId: 'brand_001',
+            brandName: '山雾茶社',
+            latestDraftVersion: 14,
+            latestPublishedVersion: 14
+          },
+          {
+            brandId: 'brand_002',
+            brandName: '潮汐茶铺',
+            latestDraftVersion: 4,
+            latestPublishedVersion: 2
+          }
+        ]
+      }),
+      loadTemplateGrantsFn: async ({ brandId } = {}) => ({
+        grants:
+          brandId === 'brand_001'
+            ? [
+                { status: 'active', templateId: 'classic-landing', templateName: '经典品牌主页' },
+                { status: 'revoked', templateId: 'flash-sale', templateName: '快闪促销模板' }
+              ]
+            : [{ status: 'active', templateId: 'coastal-story', templateName: '海岸叙事模板' }]
+      })
+    })
+
+    expect(result.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          brandId: 'brand_001',
+          title: '运行时配置已发布'
+        }),
+        expect.objectContaining({
+          brandId: 'brand_002',
+          title: '有草稿待发布'
+        }),
+        expect.objectContaining({
+          brandId: 'brand_001',
+          title: '模板授权影响发布'
+        })
+      ])
+    )
   })
 })
