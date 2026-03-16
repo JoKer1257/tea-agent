@@ -171,6 +171,56 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('persists raw event records into the events collection through collectEvents', async () => {
+    const db = createInMemoryDatabase()
+    const handler = createGatewayActionHandler({
+      getDatabase: () => db
+    })
+
+    await expect(
+      handler({
+        action: 'collectEvents',
+        eventsCollection: 'events_raw',
+        records: [
+          {
+            brand_id: 'brand_001',
+            event: 'page_view',
+            request_id: 'req_collect_1',
+            timestamp: '2026-03-16T09:00:00Z',
+            user_id: 'usr_1'
+          },
+          {
+            brand_id: 'brand_001',
+            event: 'quiz_complete',
+            request_id: 'req_collect_1',
+            timestamp: '2026-03-16T09:05:00Z',
+            user_id: 'usr_1'
+          }
+        ]
+      })
+    ).resolves.toMatchObject({
+      data: {
+        accepted: 2,
+        collection: 'events_raw',
+        records: [
+          expect.objectContaining({
+            brand_id: 'brand_001',
+            date: '2026-03-16',
+            event: 'page_view',
+            hour: 9
+          }),
+          expect.objectContaining({
+            brand_id: 'brand_001',
+            date: '2026-03-16',
+            event: 'quiz_complete',
+            hour: 9
+          })
+        ]
+      },
+      success: true
+    })
+  })
+
   it('rolls back a published version into the next published namespace', async () => {
     const handler = createGatewayActionHandler({
       getDatabase: () =>

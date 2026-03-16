@@ -1,8 +1,7 @@
-import { createCollectResponse } from './eventsCollect.js'
-import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHandler.js'
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
 import { createDefaultAdminActivityRepository } from './adminActivityRepository.js'
 import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
+import { createDefaultEventsRepository } from './eventsRepository.js'
 import {
   assertTemplateGrantActive,
   createDefaultTemplateGrantRepository
@@ -21,33 +20,25 @@ const createHealthCheckHandler = () => ({ requestId }) => ({
   status: 'ok'
 })
 
-const createCollectEndpoint = () => ({ body, now, requestId, tokenPayload }) => {
-  buildCollectRecord({
-    body,
-    now,
-    requestId,
-    tokenPayload
-  })
+const createCollectEndpoint =
+  ({ eventsRepository }) =>
+  ({ body, now, requestId, tokenPayload }) =>
+    eventsRepository.collectEvent({
+      body,
+      now,
+      requestId,
+      tokenPayload
+    })
 
-  return createCollectResponse({
-    accepted: 1,
-    requestId
-  })
-}
-
-const createCollectBatchEndpoint = () => ({ body, now, requestId, tokenPayload }) => {
-  const records = buildCollectBatchRecords({
-    body,
-    now,
-    requestId,
-    tokenPayload
-  })
-
-  return createCollectResponse({
-    accepted: records.length,
-    requestId
-  })
-}
+const createCollectBatchEndpoint =
+  ({ eventsRepository }) =>
+  ({ body, now, requestId, tokenPayload }) =>
+    eventsRepository.collectBatch({
+      body,
+      now,
+      requestId,
+      tokenPayload
+    })
 
 const createBrandsListHandler =
   ({ brandCatalogRepository }) =>
@@ -274,6 +265,7 @@ export const createHttpRouteRegistry = ({
     templateGrantRepository: createDefaultTemplateGrantRepository()
   }),
   brandCatalogRepository = createDefaultBrandCatalogRepository(),
+  eventsRepository = createDefaultEventsRepository(),
   repository = createDefaultRuntimeConfigRepository(),
   templateGrantRepository = createDefaultTemplateGrantRepository(),
   loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider({
@@ -315,6 +307,10 @@ export const createHttpRouteRegistry = ({
   'runtime-config.versions': createRuntimeConfigVersionsHandler({
     repository
   }),
-  'events.collect': createCollectEndpoint(),
-  'events.collect-batch': createCollectBatchEndpoint()
+  'events.collect': createCollectEndpoint({
+    eventsRepository
+  }),
+  'events.collect-batch': createCollectBatchEndpoint({
+    eventsRepository
+  })
 })

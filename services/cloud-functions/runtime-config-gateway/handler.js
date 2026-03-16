@@ -1,6 +1,7 @@
 const DEFAULT_COLLECTION = 'brand_runtime_configs'
 const DEFAULT_TEMPLATE_GRANT_COLLECTION = 'brand_template_grants'
 const DEFAULT_BRAND_COLLECTION = 'brands'
+const DEFAULT_EVENTS_COLLECTION = 'events_raw'
 const DEFAULT_TEMPLATE_GRANTS = {
   brand_001: [
     {
@@ -101,6 +102,27 @@ const normalizeTemplateGrantDocument = (document = {}) => ({
   status: document.status ?? 'revoked',
   templateId: document.templateId,
   templateName: document.templateName ?? TEMPLATE_NAME_MAP[document.templateId] ?? document.templateId
+})
+
+const toIsoDate = (timestamp) => timestamp.slice(0, 10)
+
+const toHour = (timestamp) => new Date(timestamp).getUTCHours()
+
+const createEventDocumentId = ({ record = {}, index = 0 }) =>
+  record.documentId ?? `${record.request_id ?? 'req_unknown'}_${index}`
+
+const normalizeRawEventRecord = ({ now, record = {} }) => ({
+  brand_id: record.brand_id,
+  client_id: record.client_id,
+  date: record.date ?? (record.timestamp ? toIsoDate(record.timestamp) : now.slice(0, 10)),
+  documentId: record.documentId,
+  event: record.event,
+  hour: record.hour ?? (record.timestamp ? toHour(record.timestamp) : new Date(now).getUTCHours()),
+  properties: record.properties ?? {},
+  request_id: record.request_id,
+  server_timestamp: record.server_timestamp ?? now,
+  timestamp: record.timestamp,
+  user_id: record.user_id
 })
 
 const evaluateRuntimeConfigPreflight = ({
@@ -401,6 +423,7 @@ const createGatewayActionHandler = ({
   const templateGrantCollectionName =
     body.templateGrantCollection ?? DEFAULT_TEMPLATE_GRANT_COLLECTION
   const brandCollectionName = body.brandCollection ?? DEFAULT_BRAND_COLLECTION
+  const eventsCollectionName = body.eventsCollection ?? DEFAULT_EVENTS_COLLECTION
   const brandId = body.brandId ?? body.brand_id
   const documentId =
     body.documentId ??
@@ -415,6 +438,7 @@ const createGatewayActionHandler = ({
   const runtimeCollection = db.collection(collection)
   const templateGrantCollection = db.collection(templateGrantCollectionName)
   const brandCollection = db.collection(brandCollectionName)
+  const eventsCollection = db.collection(eventsCollectionName)
   const now = new Date().toISOString()
 
   if (action === 'getDocument') {
@@ -540,6 +564,46 @@ const createGatewayActionHandler = ({
         templateGrantDocuments,
         templateId: body.templateId
       })
+    })
+  }
+
+  if (action === 'collectEvents') {
+    const inputRecords = Array.isArray(body.records) ? body.records : []
+
+    if (inputRecords.length === 0) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'records 为必填参数，且至少需要一条事件'
+      })
+    }
+
+    const normalizedRecords = inputRecords.map((record, index) => {
+      const normalized = normalizeRawEventRecord({
+        now,
+        record
+      })
+
+      return {
+        ...normalized,
+        documentId: createEventDocumentId({
+          record: normalized,
+          index
+        })
+      }
+    })
+
+    await Promise.all(
+      normalizedRecords.map((record) =>
+        eventsCollection.doc(record.documentId).set(record)
+      )
+    )
+
+    return createSuccessResponse({
+      data: {
+        accepted: normalizedRecords.length,
+        collection: eventsCollectionName,
+        records: normalizedRecords
+      }
     })
   }
 

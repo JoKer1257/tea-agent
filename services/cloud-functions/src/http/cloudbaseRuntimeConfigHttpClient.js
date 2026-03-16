@@ -126,6 +126,19 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             templateGrantCollection
           }
         }),
+      collectEvents: async ({
+        envId,
+        eventsCollection = 'events_raw',
+        records = []
+      }) =>
+        requestGateway({
+          action: 'collectEvents',
+          body: {
+            envId,
+            eventsCollection,
+            records
+          }
+        }),
       listTemplateGrants: async ({
         brandId,
         envId,

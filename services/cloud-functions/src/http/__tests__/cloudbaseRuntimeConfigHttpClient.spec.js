@@ -554,4 +554,80 @@ describe('cloudbase runtime config http client', () => {
       }
     )
   })
+
+  it('posts normalized raw event records through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          accepted: 2,
+          collection: 'events_raw'
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: 'token_123',
+      url: 'https://cloud1-demo.api.tcloudbasegateway.com/runtime-config/document'
+    })
+
+    await expect(
+      client.collectEvents({
+        envId: 'cloud1-demo',
+        eventsCollection: 'events_raw',
+        records: [
+          {
+            brand_id: 'brand_001',
+            event: 'page_view',
+            request_id: 'req_collect_1',
+            timestamp: '2026-03-16T09:00:00Z',
+            user_id: 'usr_1'
+          },
+          {
+            brand_id: 'brand_001',
+            event: 'quiz_start',
+            request_id: 'req_collect_1',
+            timestamp: '2026-03-16T09:00:05Z',
+            user_id: 'usr_1'
+          }
+        ]
+      })
+    ).resolves.toEqual({
+      accepted: 2,
+      collection: 'events_raw'
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://cloud1-demo.api.tcloudbasegateway.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'collectEvents',
+          envId: 'cloud1-demo',
+          eventsCollection: 'events_raw',
+          records: [
+            {
+              brand_id: 'brand_001',
+              event: 'page_view',
+              request_id: 'req_collect_1',
+              timestamp: '2026-03-16T09:00:00Z',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'quiz_start',
+              request_id: 'req_collect_1',
+              timestamp: '2026-03-16T09:00:05Z',
+              user_id: 'usr_1'
+            }
+          ]
+        }),
+        headers: {
+          Authorization: 'Bearer token_123',
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
 })
