@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
+import { loadAdminActivityLog } from './adminActivityFlow'
 import { getPreviewBrandFixture } from './previewBrandFixtures'
 import { loadTemplateGrants } from './templateGrantFlow'
 import { createFixtureSelectorOptions } from './previewBrandFixtures'
@@ -85,6 +86,11 @@ const templateStatusDescription = computed(() => {
     : `当前模板 ${currentTemplateGrant.value.templateName} 已被吊销，发布前需要先恢复授权。`
 })
 const templateGrantBlocked = computed(() => currentTemplateGrant.value?.status !== 'active')
+const activityFeed = computed(() =>
+  loadAdminActivityLog({
+    brandId: currentBrandId.value
+  }).items.slice(0, 2)
+)
 
 const recordAction = ({
   detail,
@@ -362,6 +368,24 @@ onMounted(async () => {
       </section>
 
       <section class="brand-config-editor__panel">
+        <p class="brand-config-editor__panel-eyebrow">平台最近记录</p>
+        <div class="brand-config-editor__activity-list">
+          <article
+            v-for="item in activityFeed"
+            :key="item.testId"
+            :data-testid="item.testId"
+            class="brand-config-editor__activity-item"
+          >
+            <span class="brand-config-editor__activity-badge">{{ item.badge }}</span>
+            <div class="brand-config-editor__activity-copy">
+              <p class="brand-config-editor__activity-title">{{ item.title }}</p>
+              <p class="brand-config-editor__activity-detail">{{ item.detail }}</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="brand-config-editor__panel">
         <p class="brand-config-editor__panel-eyebrow">最近操作时间线</p>
         <p class="brand-config-editor__version-meta">
           记录最近几次保存、发布、回填和回滚动作，后续这里会替换成真实审计日志。
@@ -630,5 +654,49 @@ onMounted(async () => {
 .brand-config-editor__grant-badge--revoked {
   background: #fff0eb;
   color: #a74b2a;
+}
+
+.brand-config-editor__activity-list {
+  display: grid;
+  gap: 10px;
+}
+
+.brand-config-editor__activity-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.brand-config-editor__activity-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #fff2e7;
+  color: #bc611e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.brand-config-editor__activity-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.brand-config-editor__activity-title,
+.brand-config-editor__activity-detail {
+  margin: 0;
+}
+
+.brand-config-editor__activity-title {
+  color: #24392a;
+  font-weight: 700;
+}
+
+.brand-config-editor__activity-detail {
+  color: #5d6d5e;
+  line-height: 1.5;
 }
 </style>

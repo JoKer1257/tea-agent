@@ -117,4 +117,18 @@ describe('brand config editor demo page', () => {
       ''
     )
   })
+
+  it('shows platform activity items for the current brand', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('平台最近记录')
+    expect(wrapper.get('[data-testid="brand-admin-activity-published-brand_001"]').text()).toContain(
+      '运行时配置已发布'
+    )
+    expect(wrapper.get('[data-testid="brand-admin-activity-draft-brand_001"]').text()).toContain(
+      '有草稿待发布'
+    )
+  })
 })
