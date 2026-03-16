@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createTemplateGrantsRequest,
+  createUpdateTemplateGrantRequest,
   createBrandListRequest,
   HTTP_ROUTE_IDS,
   createRuntimeConfigPublishRequest,
@@ -297,6 +298,45 @@ describe('http index entry', () => {
     })
   })
 
+  it('dispatches template grant status updates through the default http entry', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createUpdateTemplateGrantRequest({
+          brandId: 'brand_001',
+          status: 'active',
+          templateId: 'flash-sale'
+        }),
+        requestId: 'req_template_grants_update_1'
+      })
+    ).toEqual({
+      data: {
+        brandId: 'brand_001',
+        grant: {
+          status: 'active',
+          templateId: 'flash-sale',
+          templateName: '快闪促销模板'
+        },
+        updated: true
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_template_grants_update_1',
+      routeId: 'template-grants.update-status',
+      success: true,
+      trace: {
+        handler: 'template-grants.update-status',
+        requestId: 'req_template_grants_update_1',
+        routeId: 'template-grants.update-status'
+      }
+    })
+  })
+
   it('dispatches save and publish runtime-config mutations through the default http entry', async () => {
     expect(
       await handleHttpRequest({
@@ -543,7 +583,7 @@ describe('http index entry', () => {
               slogan: '未授权模板保存'
             }
           },
-          templateId: 'flash-sale',
+          templateId: 'blocked-template',
           version: 9
         }),
         requestId: 'req_runtime_guard_1'

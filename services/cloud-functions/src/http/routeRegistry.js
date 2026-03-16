@@ -56,6 +56,15 @@ const createTemplateGrantListHandler =
       brandId: query.brandId
     })
 
+const createTemplateGrantUpdateStatusHandler =
+  ({ templateGrantRepository }) =>
+  ({ body = {} }) =>
+    templateGrantRepository.updateTemplateGrantStatus({
+      brandId: body.brand_id,
+      status: body.status,
+      templateId: body.templateId
+    })
+
 const createAuthWechatLoginHandler = () => ({
   body,
   exchangedIdentity,
@@ -199,6 +208,9 @@ export const createHttpRouteRegistry = ({
     brandCatalogRepository
   }),
   'template-grants.list': createTemplateGrantListHandler({
+    templateGrantRepository
+  }),
+  'template-grants.update-status': createTemplateGrantUpdateStatusHandler({
     templateGrantRepository
   }),
   'runtime-config.get': createRuntimeConfigHandler({

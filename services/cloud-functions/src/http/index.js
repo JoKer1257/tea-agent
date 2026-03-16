@@ -7,6 +7,7 @@ export const HTTP_ROUTE_IDS = [
   'auth.wechat.login',
   'brands.list',
   'template-grants.list',
+  'template-grants.update-status',
   'runtime-config.get',
   'runtime-config.versions',
   'runtime-config.save-draft',
@@ -39,6 +40,19 @@ export const createTemplateGrantsRequest = ({ brandId }) => ({
     brandId
   },
   routeId: 'template-grants.list'
+})
+
+export const createUpdateTemplateGrantRequest = ({
+  brandId,
+  status,
+  templateId
+}) => ({
+  body: {
+    brand_id: brandId,
+    status,
+    templateId
+  },
+  routeId: 'template-grants.update-status'
 })
 
 export const createCollectRequest = ({ brandId, event }) => ({

@@ -15,4 +15,16 @@ describe('brand template grants demo page', () => {
     expect(wrapper.text()).toContain('快闪促销模板')
     expect(wrapper.text()).toContain('revoked')
   })
+
+  it('updates a revoked template to active from the page actions', async () => {
+    const wrapper = mount(BrandTemplateGrantsDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="template-grant-toggle-flash-sale"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('模板授权已更新')
+    expect(wrapper.text()).toContain('flash-sale')
+    expect(wrapper.text()).toContain('active')
+  })
 })

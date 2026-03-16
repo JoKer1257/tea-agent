@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
-import { loadTemplateGrants } from './templateGrantFlow'
+import { loadTemplateGrants, updateTemplateGrantStatus } from './templateGrantFlow'
 
 defineOptions({
   name: 'BrandTemplateGrantsDemoPage'
@@ -27,6 +27,7 @@ const grants = ref<
   }[]
 >([])
 const loading = ref(true)
+const message = ref('')
 
 const selectedBrandLabel = computed(
   () => brandOptions.find((option) => option.value === selectedBrandId.value)?.label ?? ''
@@ -39,6 +40,18 @@ const reload = async () => {
   })
   grants.value = result.grants
   loading.value = false
+}
+
+const handleToggle = async (grant: { status: string; templateId: string }) => {
+  const nextStatus = grant.status === 'active' ? 'revoked' : 'active'
+  const result = await updateTemplateGrantStatus({
+    brandId: selectedBrandId.value,
+    status: nextStatus,
+    templateId: grant.templateId
+  })
+
+  message.value = `模板授权已更新 · ${result.grant.templateId} -> ${result.grant.status}`
+  await reload()
 }
 
 watch(selectedBrandId, async () => {
@@ -71,6 +84,9 @@ onMounted(async () => {
     <section v-if="loading" class="template-grants-page__panel">正在加载模板授权</section>
 
     <section v-else class="template-grants-page__grid">
+      <section v-if="message" class="template-grants-page__panel template-grants-page__panel--message">
+        <p data-testid="template-grant-result-message" class="template-grants-page__meta">{{ message }}</p>
+      </section>
       <article
         v-for="grant in grants"
         :key="grant.templateId"
@@ -80,6 +96,14 @@ onMounted(async () => {
         <h2 class="template-grants-page__name">{{ grant.templateName }}</h2>
         <p class="template-grants-page__meta">品牌：{{ selectedBrandLabel }}</p>
         <p class="template-grants-page__meta">模板 ID：{{ grant.templateId }}</p>
+        <button
+          :data-testid="`template-grant-toggle-${grant.templateId}`"
+          class="template-grants-page__action"
+          type="button"
+          @click="handleToggle(grant)"
+        >
+          {{ grant.status === 'active' ? '吊销授权' : '恢复授权' }}
+        </button>
       </article>
     </section>
   </section>
@@ -142,6 +166,10 @@ onMounted(async () => {
   background: rgba(255, 255, 255, 0.88);
 }
 
+.template-grants-page__panel--message {
+  margin-bottom: 16px;
+}
+
 .template-grants-page__grid {
   display: grid;
   gap: 16px;
@@ -170,5 +198,17 @@ onMounted(async () => {
   margin: 0;
   color: #5c6d5e;
   line-height: 1.6;
+}
+
+.template-grants-page__action {
+  margin-top: 14px;
+  justify-self: start;
+  padding: 10px 14px;
+  border: 1px solid rgba(36, 57, 42, 0.14);
+  border-radius: 999px;
+  background: #fff;
+  color: #24392a;
+  font-size: 12px;
+  font-weight: 700;
 }
 </style>

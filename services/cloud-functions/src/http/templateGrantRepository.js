@@ -32,13 +32,41 @@ const DEFAULT_TEMPLATE_GRANTS = {
 
 export const createMockTemplateGrantRepository = ({
   templateGrants = DEFAULT_TEMPLATE_GRANTS
-} = {}) => ({
-  listTemplateGrants: ({ brandId = 'brand_001' } = {}) => ({
-    brandId,
-    grants: templateGrants[brandId] ?? [],
-    total: (templateGrants[brandId] ?? []).length
-  })
-})
+} = {}) => {
+  const grantsByBrand = Object.fromEntries(
+    Object.entries(templateGrants).map(([brandId, grants]) => [brandId, grants.map((grant) => ({ ...grant }))])
+  )
+
+  return {
+    listTemplateGrants: ({ brandId = 'brand_001' } = {}) => ({
+      brandId,
+      grants: grantsByBrand[brandId] ?? [],
+      total: (grantsByBrand[brandId] ?? []).length
+    }),
+    updateTemplateGrantStatus: ({ brandId = 'brand_001', status, templateId } = {}) => {
+      const grants = grantsByBrand[brandId] ?? []
+      const grant = grants.find((item) => item.templateId === templateId)
+
+      if (!grant) {
+        throw {
+          code: 'template_grant_not_found',
+          message: '未找到对应模板授权记录',
+          status: 404
+        }
+      }
+
+      grant.status = status
+
+      return {
+        brandId,
+        grant: {
+          ...grant
+        },
+        updated: true
+      }
+    }
+  }
+}
 
 export const findTemplateGrant = ({
   brandId,

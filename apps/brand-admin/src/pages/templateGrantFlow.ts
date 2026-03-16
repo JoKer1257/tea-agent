@@ -11,3 +11,21 @@ export const loadTemplateGrants = async ({ brandId = 'brand_001' } = {}) => {
 
   return envelope.data
 }
+
+export const updateTemplateGrantStatus = async ({
+  brandId = 'brand_001',
+  status,
+  templateId
+} = {}) => {
+  const envelope = await handleHttpRequest({
+    body: {
+      brand_id: brandId,
+      status,
+      templateId
+    },
+    requestId: `req_template_grants_update_${brandId}_${templateId}`,
+    routeId: 'template-grants.update-status'
+  })
+
+  return envelope.data
+}
