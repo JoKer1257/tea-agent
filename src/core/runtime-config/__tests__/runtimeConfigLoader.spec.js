@@ -110,6 +110,8 @@ describe('runtime config loader', () => {
       })
     ).resolves.toEqual({
       brand: {
+        aiName: '茶小雅',
+        aiWelcome: '你好，我是您的专属品茶顾问',
         name: '山雾茶社',
         slogan: '松风入盏，茶气入山'
       },

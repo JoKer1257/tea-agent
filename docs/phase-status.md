@@ -30,6 +30,7 @@
   - 版本状态读取
   - 保存草稿
   - 发布草稿
+  - `aiName / aiWelcome` 品牌人格字段编辑与历史版本回填
 - CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
   - 集合 `brand_runtime_configs`
   - 种子文档已写入

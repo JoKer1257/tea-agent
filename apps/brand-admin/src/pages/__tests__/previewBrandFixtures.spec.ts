@@ -8,6 +8,8 @@ import {
 describe('preview brand fixtures', () => {
   it('returns named brand fixtures and selector options', () => {
     expect(getPreviewBrandFixture('mountain-mist')).toEqual({
+      aiName: '山雾茶灵',
+      aiWelcome: '欢迎来到山雾茶社，先告诉我你今天想喝得清一点还是醇一点。',
       brandId: 'brand_001',
       brandName: '山雾茶社',
       draftVersion: 7,
