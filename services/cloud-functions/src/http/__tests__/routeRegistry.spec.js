@@ -255,6 +255,22 @@ describe('http route registry', () => {
     })
   })
 
+  it('queries the rollup scheduler status through the analytics contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('analytics.rollup-status')
+    expect(registry['analytics.rollup-status']()).toEqual({
+      collection: 'events_raw',
+      lagDays: 0,
+      lastEventDate: '2026-03-16',
+      nextRunAt: '2026-03-17T02:00:00.000Z',
+      pendingDates: [],
+      recommendedAction: 'idle',
+      schedulerEnabled: true,
+      totalRawEvents: 7
+    })
+  })
+
   it('queries brand timeseries metrics through the analytics contract', () => {
     const registry = createHttpRouteRegistry()
 

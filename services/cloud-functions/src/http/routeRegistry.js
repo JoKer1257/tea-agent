@@ -77,6 +77,15 @@ const createPlatformOverviewHandler =
   () =>
     brandMetricsRollupRepository.getPlatformOverview()
 
+const createRollupSchedulerStatusHandler =
+  ({ brandMetricsRollupRepository }) =>
+  ({ query = {} } = {}) =>
+    brandMetricsRollupRepository.getRollupSchedulerStatus({
+      collection: query.eventsCollection ?? 'events_raw',
+      now: query.now,
+      scheduledHour: Number(query.scheduledHour ?? 2)
+    })
+
 const createAdminActivityListHandler =
   ({ adminActivityRepository }) =>
   ({ query = {} }) =>
@@ -319,6 +328,9 @@ export const createHttpRouteRegistry = ({
     brandMetricsRollupRepository
   }),
   'analytics.platform-overview': createPlatformOverviewHandler({
+    brandMetricsRollupRepository
+  }),
+  'analytics.rollup-status': createRollupSchedulerStatusHandler({
     brandMetricsRollupRepository
   }),
   'analytics.brand-timeseries': createBrandTimeseriesMetricsHandler({

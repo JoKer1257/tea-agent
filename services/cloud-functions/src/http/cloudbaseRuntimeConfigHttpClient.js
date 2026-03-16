@@ -167,6 +167,17 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             limit
           }
         }),
+      getRollupSchedulerStatus: async ({
+        envId,
+        eventsCollection = 'events_raw'
+      }) =>
+        requestGateway({
+          action: 'getRollupSchedulerStatus',
+          body: {
+            envId,
+            eventsCollection
+          }
+        }),
       getBrandTimeseriesMetrics: async ({
         brandId,
         envId,

@@ -464,6 +464,56 @@ const createPlatformOverviewMetrics = ({
   }
 }
 
+const createNextRollupRunAt = ({ now, scheduledHour = 2 }) => {
+  const nextRun = new Date(now)
+  nextRun.setUTCHours(scheduledHour, 0, 0, 0)
+
+  if (nextRun.getTime() <= now.getTime()) {
+    nextRun.setUTCDate(nextRun.getUTCDate() + 1)
+  }
+
+  return nextRun.toISOString()
+}
+
+const createRollupSchedulerStatus = ({
+  collection = DEFAULT_EVENTS_COLLECTION,
+  eventDocuments = [],
+  now,
+  scheduledHour = 2
+}) => {
+  const lastEventDate =
+    [...eventDocuments]
+      .map((document) => document.timestamp?.slice(0, 10))
+      .filter(Boolean)
+      .sort()
+      .at(-1) ?? null
+  const todayDate = now.slice(0, 10)
+  const lagDays = lastEventDate
+    ? Math.max(
+        0,
+        Math.round(
+          (new Date(`${todayDate}T00:00:00.000Z`).getTime() -
+            new Date(`${lastEventDate}T00:00:00.000Z`).getTime()) /
+            86400000
+        )
+      )
+    : 0
+
+  return {
+    collection,
+    lagDays,
+    lastEventDate,
+    nextRunAt: createNextRollupRunAt({
+      now: new Date(now),
+      scheduledHour
+    }),
+    pendingDates: lagDays > 0 ? [todayDate] : [],
+    recommendedAction: lagDays > 0 ? 'run_daily_rollup' : 'idle',
+    schedulerEnabled: true,
+    totalRawEvents: eventDocuments.length
+  }
+}
+
 const createAdminActivityItems = ({
   brandId,
   brandDocuments,
@@ -601,7 +651,7 @@ const createGatewayActionHandler = ({
   const templateGrantCollection = db.collection(templateGrantCollectionName)
   const brandCollection = db.collection(brandCollectionName)
   const eventsCollection = db.collection(eventsCollectionName)
-  const now = new Date().toISOString()
+  const now = body.now ?? new Date().toISOString()
 
   if (action === 'getDocument') {
     if (!documentId) {
@@ -775,6 +825,19 @@ const createGatewayActionHandler = ({
     return createSuccessResponse({
       data: createPlatformOverviewMetrics({
         eventDocuments: toArray(result?.data)
+      })
+    })
+  }
+
+  if (action === 'getRollupSchedulerStatus') {
+    const result = await eventsCollection.where({}).get()
+
+    return createSuccessResponse({
+      data: createRollupSchedulerStatus({
+        collection: eventsCollectionName,
+        eventDocuments: toArray(result?.data),
+        now,
+        scheduledHour: Number(body.scheduledHour ?? 2)
       })
     })
   }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createBrandDailyRollups,
   createDefaultBrandMetricsRollupRepository,
+  createRollupSchedulerStatus,
   createPlatformOverviewMetrics
 } from '../brandMetricsRollupRepository.js'
 
@@ -129,6 +130,28 @@ describe('brand metrics rollup repository', () => {
         { brandId: 'brand_002', latestDate: '2026-03-16', totalEvents: 1 }
       ],
       totalEvents: 7
+    })
+  })
+
+  it('summarizes rollup scheduling status from raw events', () => {
+    expect(
+      createRollupSchedulerStatus({
+        now: '2026-03-18T00:30:00.000Z',
+        records: [
+          { brand_id: 'brand_001', timestamp: '2026-03-15T09:00:00Z' },
+          { brand_id: 'brand_001', timestamp: '2026-03-17T09:00:00Z' },
+          { brand_id: 'brand_002', timestamp: '2026-03-16T11:00:00Z' }
+        ]
+      })
+    ).toEqual({
+      collection: 'events_raw',
+      lagDays: 1,
+      lastEventDate: '2026-03-17',
+      nextRunAt: '2026-03-18T02:00:00.000Z',
+      pendingDates: ['2026-03-18'],
+      recommendedAction: 'run_daily_rollup',
+      schedulerEnabled: true,
+      totalRawEvents: 3
     })
   })
 })

@@ -883,4 +883,46 @@ describe('runtime-config gateway handler', () => {
       success: true
     })
   })
+
+  it('queries rollup scheduler status from the raw events collection', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase({
+          events_raw: [
+            {
+              brand_id: 'brand_001',
+              event: 'page_view',
+              timestamp: '2026-03-15T09:00:00Z',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'scan',
+              timestamp: '2026-03-17T09:30:00Z',
+              user_id: 'usr_1'
+            }
+          ]
+        })
+    })
+
+    await expect(
+      handler({
+        action: 'getRollupSchedulerStatus',
+        eventsCollection: 'events_raw',
+        now: '2026-03-18T00:30:00.000Z'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        collection: 'events_raw',
+        lagDays: 1,
+        lastEventDate: '2026-03-17',
+        nextRunAt: '2026-03-18T02:00:00.000Z',
+        pendingDates: ['2026-03-18'],
+        recommendedAction: 'run_daily_rollup',
+        schedulerEnabled: true,
+        totalRawEvents: 2
+      },
+      success: true
+    })
+  })
 })

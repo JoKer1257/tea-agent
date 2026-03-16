@@ -900,4 +900,54 @@ describe('cloudbase runtime config http client', () => {
       }
     )
   })
+
+  it('queries rollup scheduler status through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          collection: 'events_raw',
+          lagDays: 1,
+          lastEventDate: '2026-03-17',
+          nextRunAt: '2026-03-18T02:00:00.000Z',
+          pendingDates: ['2026-03-18'],
+          recommendedAction: 'run_daily_rollup',
+          schedulerEnabled: true,
+          totalRawEvents: 4
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await expect(client.getRollupSchedulerStatus({ eventsCollection: 'events_raw' })).resolves.toEqual({
+      collection: 'events_raw',
+      lagDays: 1,
+      lastEventDate: '2026-03-17',
+      nextRunAt: '2026-03-18T02:00:00.000Z',
+      pendingDates: ['2026-03-18'],
+      recommendedAction: 'run_daily_rollup',
+      schedulerEnabled: true,
+      totalRawEvents: 4
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'getRollupSchedulerStatus',
+          envId: undefined,
+          eventsCollection: 'events_raw'
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
 })

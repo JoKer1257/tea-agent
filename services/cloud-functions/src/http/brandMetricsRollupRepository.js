@@ -30,6 +30,23 @@ const createDateBucket = (timestamp = '') => {
   return timestamp.slice(0, 10)
 }
 
+const createNextRunAt = ({ now = new Date(), scheduledHour = 2 }) => {
+  const nextRun = new Date(now)
+  nextRun.setUTCHours(scheduledHour, 0, 0, 0)
+
+  if (nextRun.getTime() <= now.getTime()) {
+    nextRun.setUTCDate(nextRun.getUTCDate() + 1)
+  }
+
+  return nextRun.toISOString()
+}
+
+const createDaysBetween = ({ fromDate, toDate }) => {
+  const from = new Date(`${fromDate}T00:00:00.000Z`)
+  const to = new Date(`${toDate}T00:00:00.000Z`)
+  return Math.max(0, Math.round((to.getTime() - from.getTime()) / 86400000))
+}
+
 const appendEventToMetrics = ({ metrics, record }) => {
   const fieldName = EVENT_FIELD_MAP[record.event]
   if (fieldName) {
@@ -134,6 +151,39 @@ export const createPlatformOverviewMetrics = ({
   }
 }
 
+export const createRollupSchedulerStatus = ({
+  collection = 'events_raw',
+  now = '2026-03-16T12:00:00.000Z',
+  records = [],
+  scheduledHour = 2,
+  schedulerEnabled = true
+}) => {
+  const nowDate = new Date(now)
+  const lastEventDate =
+    [...records]
+      .map((record) => createDateBucket(record.timestamp))
+      .filter(Boolean)
+      .sort()
+      .at(-1) ?? null
+  const todayDate = nowDate.toISOString().slice(0, 10)
+  const lagDays = lastEventDate ? createDaysBetween({ fromDate: lastEventDate, toDate: todayDate }) : 0
+  const pendingDates = lagDays > 0 ? [todayDate] : []
+
+  return {
+    collection,
+    lagDays,
+    lastEventDate,
+    nextRunAt: createNextRunAt({
+      now: nowDate,
+      scheduledHour
+    }),
+    pendingDates,
+    recommendedAction: pendingDates.length > 0 ? 'run_daily_rollup' : 'idle',
+    schedulerEnabled,
+    totalRawEvents: records.length
+  }
+}
+
 export const createDefaultBrandMetricsRollupRepository = ({
   eventDocuments = DEFAULT_RAW_EVENTS
 } = {}) => ({
@@ -145,6 +195,10 @@ export const createDefaultBrandMetricsRollupRepository = ({
     }),
   getPlatformOverview: () =>
     createPlatformOverviewMetrics({
+      records: eventDocuments
+    }),
+  getRollupSchedulerStatus: () =>
+    createRollupSchedulerStatus({
       records: eventDocuments
     })
 })

@@ -4,6 +4,7 @@ import {
   HTTP_ROUTE_IDS,
   createBrandDailyRollupsRequest,
   createBrandOverviewMetricsRequest,
+  createBrandRollupStatusRequest,
   createCollectBatchRequest,
   createCollectRequest,
   createPlatformOverviewRequest,
@@ -22,6 +23,7 @@ describe('cloud functions http skeleton', () => {
       'auth.wechat.login',
       'analytics.brand-daily-rollups',
       'analytics.brand-overview',
+      'analytics.rollup-status',
       'analytics.brand-timeseries',
       'analytics.platform-overview',
       'brands.list',
@@ -63,6 +65,10 @@ describe('cloud functions http skeleton', () => {
     expect(createBrandDailyRollupsRequest({ brandId: 'brand_001', limit: 7 })).toEqual({
       query: { brandId: 'brand_001', limit: 7 },
       routeId: 'analytics.brand-daily-rollups'
+    })
+
+    expect(createBrandRollupStatusRequest()).toEqual({
+      routeId: 'analytics.rollup-status'
     })
 
     expect(createPlatformOverviewRequest()).toEqual({
