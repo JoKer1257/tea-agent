@@ -11,6 +11,12 @@ const createInMemoryDatabase = (seedCollections = {}) => {
   const createDocumentStorageKey = (document = {}) =>
     document.documentId ??
     document._id ??
+    (document.request_id && document.event
+      ? `${document.request_id}_${document.event}_${document.user_id ?? 'anonymous'}`
+      : undefined) ??
+    (document.brand_id && document.event
+      ? `${document.brand_id}_${document.event}_${document.user_id ?? 'anonymous'}_${document.timestamp ?? 'no_ts'}`
+      : undefined) ??
     (document.brandId && document.templateId
       ? `${document.brandId}_${document.templateId}`
       : document.brandId)
@@ -53,10 +59,14 @@ const createInMemoryDatabase = (seedCollections = {}) => {
           }
         }
       }),
-      where: ({ brandId, templateId } = {}) => ({
+      where: ({ brandId, brand_id, templateId } = {}) => ({
         get: async () => ({
           data: [...getCollection(collectionName).values()].filter((document) => {
             if (brandId != null && document.brandId !== brandId) {
+              return false
+            }
+
+            if (brand_id != null && document.brand_id !== brand_id) {
               return false
             }
 
@@ -216,6 +226,61 @@ describe('runtime-config gateway handler', () => {
             hour: 9
           })
         ]
+      },
+      success: true
+    })
+  })
+
+  it('queries brand overview metrics from the raw events collection', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase({
+          events_raw: [
+            {
+              brand_id: 'brand_001',
+              event: 'page_view',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'page_view',
+              user_id: 'usr_2'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'scan',
+              user_id: 'usr_2'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'phone_bind',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_002',
+              event: 'page_view',
+              user_id: 'usr_9'
+            }
+          ]
+        })
+    })
+
+    await expect(
+      handler({
+        action: 'getBrandOverviewMetrics',
+        brandId: 'brand_001',
+        eventsCollection: 'events_raw'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        brandId: 'brand_001',
+        metrics: {
+          phoneBindCount: 1,
+          pv: 2,
+          scanCount: 1,
+          uv: 2
+        },
+        totalEvents: 4
       },
       success: true
     })

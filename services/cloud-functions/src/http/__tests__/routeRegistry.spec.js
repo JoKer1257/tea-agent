@@ -195,6 +195,32 @@ describe('http route registry', () => {
     })
   })
 
+  it('queries brand overview metrics through the analytics contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('analytics.brand-overview')
+    expect(
+      registry['analytics.brand-overview']({
+        query: {
+          brandId: 'brand_001'
+        }
+      })
+    ).toEqual({
+      brandId: 'brand_001',
+      metrics: {
+        aiChatCount: 1,
+        couponUseCount: 0,
+        lotteryDrawCount: 0,
+        phoneBindCount: 1,
+        pv: 2,
+        quizCompleteCount: 1,
+        scanCount: 1,
+        uv: 2
+      },
+      totalEvents: 6
+    })
+  })
+
   it('lists template grants through the template authorization contract', () => {
     const registry = createHttpRouteRegistry()
 

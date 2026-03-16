@@ -139,6 +139,19 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             records
           }
         }),
+      getBrandOverviewMetrics: async ({
+        brandId,
+        envId,
+        eventsCollection = 'events_raw'
+      }) =>
+        requestGateway({
+          action: 'getBrandOverviewMetrics',
+          body: {
+            brandId,
+            envId,
+            eventsCollection
+          }
+        }),
       listTemplateGrants: async ({
         brandId,
         envId,

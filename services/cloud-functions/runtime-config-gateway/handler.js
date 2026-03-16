@@ -302,6 +302,32 @@ const createBrandCatalogSummaryFromCollections = ({
   }
 }
 
+const countByEvent = (documents, eventName) =>
+  documents.filter((document) => document.event === eventName).length
+
+const createBrandOverviewMetrics = ({
+  brandId,
+  eventDocuments
+}) => {
+  const scopedDocuments = eventDocuments.filter((document) => document.brand_id === brandId)
+  const userIds = new Set(scopedDocuments.map((document) => document.user_id).filter(Boolean))
+
+  return {
+    brandId,
+    metrics: {
+      aiChatCount: countByEvent(scopedDocuments, 'ai_chat'),
+      couponUseCount: countByEvent(scopedDocuments, 'coupon_use'),
+      lotteryDrawCount: countByEvent(scopedDocuments, 'lottery_draw'),
+      phoneBindCount: countByEvent(scopedDocuments, 'phone_bind'),
+      pv: countByEvent(scopedDocuments, 'page_view'),
+      quizCompleteCount: countByEvent(scopedDocuments, 'quiz_complete'),
+      scanCount: countByEvent(scopedDocuments, 'scan'),
+      uv: userIds.size
+    },
+    totalEvents: scopedDocuments.length
+  }
+}
+
 const createAdminActivityItems = ({
   brandId,
   brandDocuments,
@@ -546,6 +572,24 @@ const createGatewayActionHandler = ({
         templateGrantDocuments: toArray(templateGrantResult?.data).map((document) =>
           normalizeTemplateGrantDocument(document)
         )
+      })
+    })
+  }
+
+  if (action === 'getBrandOverviewMetrics') {
+    if (!brandId) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'brandId 为必填参数'
+      })
+    }
+
+    const result = await eventsCollection.where({ brand_id: brandId }).get()
+
+    return createSuccessResponse({
+      data: createBrandOverviewMetrics({
+        brandId,
+        eventDocuments: toArray(result?.data)
       })
     })
   }

@@ -2,6 +2,7 @@ import { createWeChatAuthFlowResult } from './authWechatFlow.js'
 import { createDefaultAdminActivityRepository } from './adminActivityRepository.js'
 import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
 import { createDefaultEventsRepository } from './eventsRepository.js'
+import { createDefaultBrandMetricsRepository } from './brandMetricsRepository.js'
 import {
   assertTemplateGrantActive,
   createDefaultTemplateGrantRepository
@@ -44,6 +45,13 @@ const createBrandsListHandler =
   ({ brandCatalogRepository }) =>
   () =>
     brandCatalogRepository.listBrands()
+
+const createBrandOverviewMetricsHandler =
+  ({ brandMetricsRepository }) =>
+  ({ query = {} }) =>
+    brandMetricsRepository.getBrandOverview({
+      brandId: query.brandId
+    })
 
 const createAdminActivityListHandler =
   ({ adminActivityRepository }) =>
@@ -266,6 +274,7 @@ export const createHttpRouteRegistry = ({
   }),
   brandCatalogRepository = createDefaultBrandCatalogRepository(),
   eventsRepository = createDefaultEventsRepository(),
+  brandMetricsRepository = createDefaultBrandMetricsRepository(),
   repository = createDefaultRuntimeConfigRepository(),
   templateGrantRepository = createDefaultTemplateGrantRepository(),
   loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider({
@@ -276,6 +285,9 @@ export const createHttpRouteRegistry = ({
   'auth.wechat.login': createAuthWechatLoginHandler(),
   'admin-activity.list': createAdminActivityListHandler({
     adminActivityRepository
+  }),
+  'analytics.brand-overview': createBrandOverviewMetricsHandler({
+    brandMetricsRepository
   }),
   'brands.list': createBrandsListHandler({
     brandCatalogRepository

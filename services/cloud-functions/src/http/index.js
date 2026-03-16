@@ -5,6 +5,7 @@ export const HTTP_ROUTE_IDS = [
   'health.check',
   'auth.token.introspect',
   'auth.wechat.login',
+  'analytics.brand-overview',
   'brands.list',
   'template-grants.list',
   'template-grants.update-status',
@@ -34,6 +35,13 @@ export const createRuntimeConfigRequest = ({
 
 export const createBrandListRequest = () => ({
   routeId: 'brands.list'
+})
+
+export const createBrandOverviewMetricsRequest = ({ brandId }) => ({
+  query: {
+    brandId
+  },
+  routeId: 'analytics.brand-overview'
 })
 
 export const createTemplateGrantsRequest = ({ brandId }) => ({

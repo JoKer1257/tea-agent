@@ -630,4 +630,60 @@ describe('cloudbase runtime config http client', () => {
       }
     )
   })
+
+  it('queries brand overview metrics through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          brandId: 'brand_001',
+          metrics: {
+            aiChatCount: 1,
+            pv: 2,
+            scanCount: 1,
+            uv: 2
+          },
+          totalEvents: 4
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await expect(
+      client.getBrandOverviewMetrics({
+        brandId: 'brand_001',
+        eventsCollection: 'events_raw'
+      })
+    ).resolves.toEqual({
+      brandId: 'brand_001',
+      metrics: {
+        aiChatCount: 1,
+        pv: 2,
+        scanCount: 1,
+        uv: 2
+      },
+      totalEvents: 4
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'getBrandOverviewMetrics',
+          brandId: 'brand_001',
+          envId: undefined,
+          eventsCollection: 'events_raw'
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
 })
