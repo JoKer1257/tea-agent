@@ -2,6 +2,8 @@ const DEFAULT_COLLECTION = 'brand_runtime_configs'
 const DEFAULT_TEMPLATE_GRANT_COLLECTION = 'brand_template_grants'
 const DEFAULT_BRAND_COLLECTION = 'brands'
 const DEFAULT_EVENTS_COLLECTION = 'events_raw'
+const DEFAULT_ROLLUP_COLLECTION = 'events_daily_rollups'
+const DEFAULT_PLATFORM_SNAPSHOT_COLLECTION = 'analytics_platform_snapshots'
 const DEFAULT_TEMPLATE_GRANTS = {
   brand_001: [
     {
@@ -514,6 +516,32 @@ const createRollupSchedulerStatus = ({
   }
 }
 
+const createDailyRollupExecutionResult = ({
+  eventDocuments = [],
+  now
+}) => {
+  const brandIds = [...new Set(eventDocuments.map((document) => document.brand_id).filter(Boolean))].sort()
+  const snapshots = brandIds.flatMap((brandId) =>
+    createBrandDailyRollups({
+      brandId,
+      eventDocuments,
+      limit: 365
+    }).rollups
+  )
+
+  return {
+    generatedAt: now,
+    platformSnapshot: {
+      ...createPlatformOverviewMetrics({
+        eventDocuments
+      }),
+      date: now.slice(0, 10)
+    },
+    rollupCount: snapshots.length,
+    snapshots
+  }
+}
+
 const createAdminActivityItems = ({
   brandId,
   brandDocuments,
@@ -636,6 +664,9 @@ const createGatewayActionHandler = ({
     body.templateGrantCollection ?? DEFAULT_TEMPLATE_GRANT_COLLECTION
   const brandCollectionName = body.brandCollection ?? DEFAULT_BRAND_COLLECTION
   const eventsCollectionName = body.eventsCollection ?? DEFAULT_EVENTS_COLLECTION
+  const rollupCollectionName = body.rollupCollection ?? DEFAULT_ROLLUP_COLLECTION
+  const platformSnapshotCollectionName =
+    body.platformSnapshotCollection ?? DEFAULT_PLATFORM_SNAPSHOT_COLLECTION
   const brandId = body.brandId ?? body.brand_id
   const documentId =
     body.documentId ??
@@ -651,6 +682,8 @@ const createGatewayActionHandler = ({
   const templateGrantCollection = db.collection(templateGrantCollectionName)
   const brandCollection = db.collection(brandCollectionName)
   const eventsCollection = db.collection(eventsCollectionName)
+  const rollupCollection = db.collection(rollupCollectionName)
+  const platformSnapshotCollection = db.collection(platformSnapshotCollectionName)
   const now = body.now ?? new Date().toISOString()
 
   if (action === 'getDocument') {
@@ -839,6 +872,36 @@ const createGatewayActionHandler = ({
         now,
         scheduledHour: Number(body.scheduledHour ?? 2)
       })
+    })
+  }
+
+  if (action === 'runDailyRollups') {
+    const result = await eventsCollection.where({}).get()
+    const execution = createDailyRollupExecutionResult({
+      eventDocuments: toArray(result?.data),
+      now
+    })
+
+    await Promise.all(
+      execution.snapshots.map((snapshot) =>
+        rollupCollection.doc(`${snapshot.brandId}_${snapshot.date}`).set({
+          ...snapshot,
+          collection: rollupCollectionName,
+          documentId: `${snapshot.brandId}_${snapshot.date}`,
+          generatedAt: execution.generatedAt
+        })
+      )
+    )
+
+    await platformSnapshotCollection.doc(execution.platformSnapshot.date).set({
+      ...execution.platformSnapshot,
+      collection: platformSnapshotCollectionName,
+      documentId: execution.platformSnapshot.date,
+      generatedAt: execution.generatedAt
+    })
+
+    return createSuccessResponse({
+      data: execution
     })
   }
 

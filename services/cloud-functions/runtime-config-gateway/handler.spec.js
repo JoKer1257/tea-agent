@@ -925,4 +925,65 @@ describe('runtime-config gateway handler', () => {
       success: true
     })
   })
+
+  it('runs daily rollups and persists snapshots into dedicated collections', async () => {
+    const db = createInMemoryDatabase({
+      events_raw: [
+        {
+          brand_id: 'brand_001',
+          event: 'page_view',
+          timestamp: '2026-03-17T09:00:00Z',
+          user_id: 'usr_1'
+        },
+        {
+          brand_id: 'brand_001',
+          event: 'scan',
+          timestamp: '2026-03-17T09:30:00Z',
+          user_id: 'usr_1'
+        },
+        {
+          brand_id: 'brand_002',
+          event: 'page_view',
+          timestamp: '2026-03-17T10:00:00Z',
+          user_id: 'usr_9'
+        }
+      ]
+    })
+    const handler = createGatewayActionHandler({
+      getDatabase: () => db
+    })
+
+    await expect(
+      handler({
+        action: 'runDailyRollups',
+        eventsCollection: 'events_raw',
+        now: '2026-03-18T00:30:00.000Z',
+        platformSnapshotCollection: 'analytics_platform_snapshots',
+        rollupCollection: 'events_daily_rollups'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        generatedAt: '2026-03-18T00:30:00.000Z',
+        platformSnapshot: {
+          activeBrands: 2,
+          date: '2026-03-18',
+          totalEvents: 3
+        },
+        rollupCount: 2,
+        snapshots: [
+          expect.objectContaining({
+            brandId: 'brand_001',
+            date: '2026-03-17',
+            totalEvents: 2
+          }),
+          expect.objectContaining({
+            brandId: 'brand_002',
+            date: '2026-03-17',
+            totalEvents: 1
+          })
+        ]
+      },
+      success: true
+    })
+  })
 })

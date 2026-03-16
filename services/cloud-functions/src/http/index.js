@@ -7,6 +7,7 @@ export const HTTP_ROUTE_IDS = [
   'auth.wechat.login',
   'analytics.brand-daily-rollups',
   'analytics.brand-overview',
+  'analytics.rollup-run',
   'analytics.rollup-status',
   'analytics.brand-timeseries',
   'analytics.platform-overview',
@@ -58,6 +59,10 @@ export const createBrandDailyRollupsRequest = ({ brandId, limit = 7 }) => ({
 
 export const createBrandRollupStatusRequest = () => ({
   routeId: 'analytics.rollup-status'
+})
+
+export const createBrandRollupRunRequest = () => ({
+  routeId: 'analytics.rollup-run'
 })
 
 export const createBrandTimeseriesMetricsRequest = ({

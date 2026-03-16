@@ -178,6 +178,21 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             eventsCollection
           }
         }),
+      runDailyRollups: async ({
+        envId,
+        eventsCollection = 'events_raw',
+        platformSnapshotCollection = 'analytics_platform_snapshots',
+        rollupCollection = 'events_daily_rollups'
+      }) =>
+        requestGateway({
+          action: 'runDailyRollups',
+          body: {
+            envId,
+            eventsCollection,
+            platformSnapshotCollection,
+            rollupCollection
+          }
+        }),
       getBrandTimeseriesMetrics: async ({
         brandId,
         envId,

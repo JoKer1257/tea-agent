@@ -950,4 +950,68 @@ describe('cloudbase runtime config http client', () => {
       }
     )
   })
+
+  it('runs daily rollup execution through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          generatedAt: '2026-03-18T00:30:00.000Z',
+          platformSnapshot: {
+            activeBrands: 2,
+            date: '2026-03-18',
+            totalEvents: 7
+          },
+          rollupCount: 2,
+          snapshots: [
+            { brandId: 'brand_001', date: '2026-03-16', totalEvents: 6 },
+            { brandId: 'brand_002', date: '2026-03-16', totalEvents: 1 }
+          ]
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await expect(
+      client.runDailyRollups({
+        eventsCollection: 'events_raw',
+        platformSnapshotCollection: 'analytics_platform_snapshots',
+        rollupCollection: 'events_daily_rollups'
+      })
+    ).resolves.toEqual({
+      generatedAt: '2026-03-18T00:30:00.000Z',
+      platformSnapshot: {
+        activeBrands: 2,
+        date: '2026-03-18',
+        totalEvents: 7
+      },
+      rollupCount: 2,
+      snapshots: [
+        { brandId: 'brand_001', date: '2026-03-16', totalEvents: 6 },
+        { brandId: 'brand_002', date: '2026-03-16', totalEvents: 1 }
+      ]
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'runDailyRollups',
+          envId: undefined,
+          eventsCollection: 'events_raw',
+          platformSnapshotCollection: 'analytics_platform_snapshots',
+          rollupCollection: 'events_daily_rollups'
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
 })

@@ -184,6 +184,32 @@ export const createRollupSchedulerStatus = ({
   }
 }
 
+export const createRollupExecutionResult = ({
+  now = '2026-03-16T12:00:00.000Z',
+  records = []
+}) => {
+  const brandIds = [...new Set(records.map((record) => record.brand_id).filter(Boolean))].sort()
+  const snapshots = brandIds.flatMap((brandId) =>
+    createBrandDailyRollups({
+      brandId,
+      limit: 365,
+      records
+    }).rollups
+  )
+
+  return {
+    generatedAt: now,
+    platformSnapshot: {
+      ...createPlatformOverviewMetrics({
+        records
+      }),
+      date: now.slice(0, 10)
+    },
+    rollupCount: snapshots.length,
+    snapshots
+  }
+}
+
 export const createDefaultBrandMetricsRollupRepository = ({
   eventDocuments = DEFAULT_RAW_EVENTS
 } = {}) => ({
@@ -199,6 +225,11 @@ export const createDefaultBrandMetricsRollupRepository = ({
     }),
   getRollupSchedulerStatus: () =>
     createRollupSchedulerStatus({
+      records: eventDocuments
+    }),
+  runDailyRollups: ({ now }) =>
+    createRollupExecutionResult({
+      now,
       records: eventDocuments
     })
 })

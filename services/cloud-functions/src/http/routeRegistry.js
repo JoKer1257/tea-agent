@@ -86,6 +86,13 @@ const createRollupSchedulerStatusHandler =
       scheduledHour: Number(query.scheduledHour ?? 2)
     })
 
+const createRollupRunHandler =
+  ({ brandMetricsRollupRepository }) =>
+  ({ query = {} } = {}) =>
+    brandMetricsRollupRepository.runDailyRollups({
+      now: query.now
+    })
+
 const createAdminActivityListHandler =
   ({ adminActivityRepository }) =>
   ({ query = {} }) =>
@@ -323,6 +330,9 @@ export const createHttpRouteRegistry = ({
   }),
   'analytics.brand-overview': createBrandOverviewMetricsHandler({
     brandMetricsRepository
+  }),
+  'analytics.rollup-run': createRollupRunHandler({
+    brandMetricsRollupRepository
   }),
   'analytics.brand-daily-rollups': createBrandDailyRollupsHandler({
     brandMetricsRollupRepository

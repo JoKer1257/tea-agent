@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createBrandDailyRollups,
   createDefaultBrandMetricsRollupRepository,
+  createRollupExecutionResult,
   createRollupSchedulerStatus,
   createPlatformOverviewMetrics
 } from '../brandMetricsRollupRepository.js'
@@ -152,6 +153,53 @@ describe('brand metrics rollup repository', () => {
       recommendedAction: 'run_daily_rollup',
       schedulerEnabled: true,
       totalRawEvents: 3
+    })
+  })
+
+  it('builds daily rollup execution snapshots from raw events', () => {
+    expect(
+      createRollupExecutionResult({
+        now: '2026-03-18T00:30:00.000Z',
+        records: [
+          { brand_id: 'brand_001', event: 'page_view', timestamp: '2026-03-17T09:00:00Z', user_id: 'usr_1' },
+          { brand_id: 'brand_001', event: 'scan', timestamp: '2026-03-17T09:30:00Z', user_id: 'usr_1' },
+          { brand_id: 'brand_002', event: 'page_view', timestamp: '2026-03-17T10:00:00Z', user_id: 'usr_9' }
+        ]
+      })
+    ).toEqual({
+      generatedAt: '2026-03-18T00:30:00.000Z',
+      platformSnapshot: {
+        activeBrands: 2,
+        date: '2026-03-18',
+        metrics: {
+          aiChatCount: 0,
+          couponUseCount: 0,
+          lotteryDrawCount: 0,
+          phoneBindCount: 0,
+          pv: 2,
+          quizCompleteCount: 0,
+          scanCount: 1,
+          uv: 2
+        },
+        topBrands: [
+          { brandId: 'brand_001', latestDate: '2026-03-17', totalEvents: 2 },
+          { brandId: 'brand_002', latestDate: '2026-03-17', totalEvents: 1 }
+        ],
+        totalEvents: 3
+      },
+      rollupCount: 2,
+      snapshots: [
+        expect.objectContaining({
+          brandId: 'brand_001',
+          date: '2026-03-17',
+          totalEvents: 2
+        }),
+        expect.objectContaining({
+          brandId: 'brand_002',
+          date: '2026-03-17',
+          totalEvents: 1
+        })
+      ]
     })
   })
 })
