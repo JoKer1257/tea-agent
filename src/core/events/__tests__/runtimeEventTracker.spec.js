@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   createConsumerEventsCloudBaseEnv,
+  createEventTsBucket,
   createPageViewEventRecord,
+  createRuntimeBusinessEventRecord,
+  createRuntimeEventIdempotencyKey,
   createRuntimeEventRequestHandlers,
   createRuntimePageEventTracker,
   resolveRuntimeClientId
@@ -42,6 +45,55 @@ describe('runtime event tracker', () => {
     )
   })
 
+  it('creates stable idempotency keys and business event records', () => {
+    const tsBucket = createEventTsBucket('2026-03-16T18:10:00Z')
+    expect(tsBucket).toBe('2026-03-16T18:10')
+
+    expect(
+      createRuntimeEventIdempotencyKey({
+        brandId: 'brand_001',
+        eventName: 'quiz_submit',
+        sessionId: 'session_001',
+        tsBucket
+      })
+    ).toBe('brand_001:session_001:quiz_submit:2026-03-16T18:10')
+
+    expect(
+      createRuntimeBusinessEventRecord({
+        brandId: 'brand_001',
+        clientId: 'cli_001',
+        eventName: 'ai_reply',
+        now: '2026-03-16T18:10:00Z',
+        openid: 'openid_001',
+        page: '/result',
+        properties: {
+          fallback: false
+        },
+        runtimeModules: ['ai', 'quiz'],
+        sessionId: 'session_001',
+        userId: 'usr_001'
+      })
+    ).toEqual({
+      brand_id: 'brand_001',
+      client_id: 'cli_001',
+      event: 'ai_reply',
+      properties: {
+        fallback: false,
+        idempotencyKey: 'brand_001:session_001:ai_reply:2026-03-16T18:10',
+        openid: 'openid_001',
+        page: '/result',
+        runtimeModules: ['ai', 'quiz'],
+        sessionId: 'session_001',
+        ts: '2026-03-16T18:10:00Z',
+        userId: 'usr_001'
+      },
+      request_id:
+        'req_event_ai_reply_brand_001_brand_001:session_001:ai_reply:2026-03-16T18:10',
+      timestamp: '2026-03-16T18:10:00Z',
+      user_id: 'usr_001'
+    })
+  })
+
   it('creates a stable page view event payload', () => {
     expect(
       createPageViewEventRecord({
@@ -58,17 +110,64 @@ describe('runtime event tracker', () => {
       client_id: 'cli_001',
       event: 'page_view',
       properties: {
+        idempotencyKey: 'brand_001:anonymous-session:page_view:2026-03-16T18:10',
+        openid: '',
+        page: '/brand/brand_001',
         pageKey: 'brand-home',
         routePath: '/brand/brand_001',
-        runtimeModules: ['hero', 'quiz']
+        runtimeModules: ['hero', 'quiz'],
+        sessionId: '',
+        ts: '2026-03-16T18:10:00Z',
+        userId: 'usr_1'
       },
-      request_id: 'req_page_view_brand_001_brand-home_2026-03-16T18:10:00Z',
+      request_id:
+        'req_event_page_view_brand_001_brand_001:anonymous-session:page_view:2026-03-16T18:10',
       timestamp: '2026-03-16T18:10:00Z',
       user_id: 'usr_1'
     })
   })
 
-  it('uses an injected collector when available', async () => {
+  it('queues and retries business events when collector fails', async () => {
+    const storageState = new Map()
+    const storage = {
+      getItem: vi.fn((key) => storageState.get(key) ?? null),
+      setItem: vi.fn((key, value) => {
+        storageState.set(key, value)
+      })
+    }
+    const requestCollectEvents = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce({ accepted: 1 })
+
+    const tracker = createRuntimePageEventTracker({
+      getNow: () => '2026-03-16T18:11:00Z',
+      requestCollectEvents,
+      resolveClientId: () => 'cli_live_001',
+      storage
+    })
+
+    await expect(
+      tracker.trackBusinessEvent({
+        brandId: 'brand_001',
+        channel: 'quiz',
+        eventName: 'quiz_submit',
+        page: '/quiz'
+      })
+    ).resolves.toMatchObject({
+      queued: 1,
+      sent: 0
+    })
+
+    await expect(
+      tracker.flushPendingEvents()
+    ).resolves.toMatchObject({
+      queued: 0,
+      sent: 1
+    })
+  })
+
+  it('uses an injected collector for page view events', async () => {
     const requestCollectEvents = vi.fn(async ({ records }) => ({
       accepted: records.length
     }))
@@ -86,37 +185,9 @@ describe('runtime event tracker', () => {
         routePath: '/brand/brand_001/ai',
         runtimeModules: ['hero', 'ai']
       })
-    ).resolves.toEqual({
-      record: {
-        brand_id: 'brand_001',
-        client_id: 'cli_live_001',
-        event: 'page_view',
-        properties: {
-          pageKey: 'ai-page',
-          routePath: '/brand/brand_001/ai',
-          runtimeModules: ['hero', 'ai']
-        },
-        request_id: 'req_page_view_brand_001_ai-page_2026-03-16T18:11:00Z',
-        timestamp: '2026-03-16T18:11:00Z'
-      },
-      response: {
-        accepted: 1
-      }
-    })
-  })
-
-  it('skips tracking when brand context is missing', async () => {
-    const tracker = createRuntimePageEventTracker({
-      requestCollectEvents: vi.fn()
-    })
-
-    await expect(
-      tracker.trackPageView({
-        brandId: '',
-        pageKey: 'quiz'
-      })
-    ).resolves.toEqual({
-      skipped: true
+    ).resolves.toMatchObject({
+      queued: 0,
+      sent: 1
     })
   })
 

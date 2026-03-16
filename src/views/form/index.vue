@@ -76,10 +76,12 @@ import { useBrandStore } from '@/stores/brand'
 import AppCard from '@/components/common/AppCard.vue'
 import AppButton from '@/components/common/AppButton.vue'
 import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
+import { createRuntimePageEventTracker } from '@/core/events/runtimeEventTracker'
 
 const router = useRouter()
 const flowStore = useFlowStore()
 const brandStore = useBrandStore()
+const runtimeEventTracker = createRuntimePageEventTracker()
 
 const phone = ref('')
 const code = ref('')
@@ -102,6 +104,19 @@ const submitForm = () => {
   
   // Save phone
   flowStore.setPhone(phone.value)
+  runtimeEventTracker.trackBusinessEvent({
+    brandId: String(brandStore.brandId ?? ''),
+    channel: 'gift',
+    eventName: 'coupon_claim',
+    page: '/form',
+    properties: {
+      codeLength: code.value.length,
+      phoneTail: phone.value.slice(-4)
+    },
+    runtimeModules: brandStore.runtimeModules
+  }).catch(() => {
+    // Keep claim flow available even when telemetry upload fails.
+  })
   console.log('Navigating to /conversion')
   
   // In real life, submit to backend POST /api/v1/users/bind

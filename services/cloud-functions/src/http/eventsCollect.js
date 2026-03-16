@@ -2,11 +2,14 @@ const SUPPORTED_EVENT_NAMES = [
   'scan',
   'page_view',
   'quiz_start',
+  'quiz_submit',
   'quiz_complete',
   'ai_chat',
+  'ai_reply',
   'lottery_draw',
   'phone_bind',
-  'coupon_use'
+  'coupon_use',
+  'coupon_claim'
 ]
 
 const EVENT_BATCH_LIMIT = 20

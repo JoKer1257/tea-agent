@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
+vi.mock('../../core/events/runtimeEventTracker', () => ({
+  createRuntimePageEventTracker: () => ({
+    trackBusinessEvent: vi.fn(async () => ({
+      sent: 1
+    }))
+  })
+}))
+
 import { useFlowStore } from '../flow'
 import * as consumerAiAuthSession from '../../core/auth/consumerAiAuthSession'
 

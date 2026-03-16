@@ -139,10 +139,12 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
+import { createRuntimePageEventTracker } from '@/core/events/runtimeEventTracker'
 
 const route = useRoute()
 const router = useRouter()
 const brandStore = useBrandStore()
+const runtimeEventTracker = createRuntimePageEventTracker()
 const brandId = computed(() => route.params.id)
 const moduleUnavailable = ref(false)
 
@@ -250,6 +252,21 @@ const drawFortune = async (index) => {
     isDrawing.value = false
     hasDrawn.value = true
     if (chancesLeft.value !== null) chancesLeft.value = Math.max(0, chancesLeft.value - 1)
+    try {
+      await runtimeEventTracker.trackBusinessEvent({
+        brandId: String(brandId.value ?? ''),
+        channel: 'lottery',
+        eventName: 'lottery_draw',
+        page: '/lottery',
+        properties: {
+          isWin: drawResult.value.isWin,
+          prizeName: drawResult.value.prizeName || ''
+        },
+        runtimeModules: brandStore.runtimeModules
+      })
+    } catch {
+      // Keep the draw flow resilient when analytics is unavailable.
+    }
 
     // 延迟揭示其他格
     setTimeout(() => { revealAll.value = true }, 400)

@@ -178,7 +178,7 @@ const submitToAi = async (finalOption) => {
   })
   
   // Call the real backend FastAPI endpoint
-  await flowStore.submitQuizToAi(1) // Assuming brand_id 1
+  await flowStore.submitQuizToAi(Number(brandStore.brandId ?? 1))
   
   router.push('/result')
 }

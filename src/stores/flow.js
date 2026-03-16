@@ -7,12 +7,22 @@ import {
     writeAiSessionArchive
 } from './flowSessionArchive'
 import { ensureConsumerAiRequestContext } from '../core/auth/consumerAiAuthSession'
+import { createRuntimePageEventTracker } from '../core/events/runtimeEventTracker'
 
 // Ensure axios uses the correct backend base URL (FastAPI runs on 8000 by default)
 const apiClient = axios.create({
     baseURL: 'http://localhost:8000',
     timeout: 10000
 })
+
+const runtimeEventTracker = createRuntimePageEventTracker()
+const trackConsumerEventSafely = async (payload) => {
+    try {
+        await runtimeEventTracker.trackBusinessEvent(payload)
+    } catch {
+        // Ignore telemetry failures so core flow stays available.
+    }
+}
 
 export const useFlowStore = defineStore('flow', {
     state: () => ({
@@ -97,6 +107,16 @@ export const useFlowStore = defineStore('flow', {
                     channel: 'quiz',
                     storage
                 })
+                await trackConsumerEventSafely({
+                    brandId,
+                    channel: 'quiz',
+                    eventName: 'quiz_submit',
+                    page: '/quiz',
+                    properties: {
+                        answers: this.quizAnswers
+                    },
+                    runtimeModules: []
+                })
                 const response = await client.post('/ai/analyze-taste', {
                     brand_id: brandId,
                     openid: authContext.openid,
@@ -121,6 +141,17 @@ export const useFlowStore = defineStore('flow', {
                     sessionId: authContext.sessionId,
                     storage
                 })
+                await trackConsumerEventSafely({
+                    brandId,
+                    channel: 'quiz',
+                    eventName: 'ai_reply',
+                    page: '/result',
+                    properties: {
+                        fallback: false,
+                        userType: response.data.userType ?? ''
+                    },
+                    runtimeModules: []
+                })
                 return true
             } catch (error) {
                 console.error("AI Request failed:", error)
@@ -141,6 +172,16 @@ export const useFlowStore = defineStore('flow', {
                     openid: authContext.openid,
                     sessionId: authContext.sessionId,
                     storage
+                })
+                await trackConsumerEventSafely({
+                    brandId,
+                    channel: 'quiz',
+                    eventName: 'ai_reply',
+                    page: '/result',
+                    properties: {
+                        fallback: true
+                    },
+                    runtimeModules: []
                 })
                 return false
             }
