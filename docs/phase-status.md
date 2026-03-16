@@ -39,7 +39,9 @@
   - `eventsRepository` 白名单、批量上限、品牌归属校验
   - `runtime-config-gateway` 的 `collectEvents` 原始事件写入动作
   - `analytics.brand-overview` 品牌指标查询合同
-  - 品牌看板 KPI demo 页面
+  - `analytics.brand-timeseries` 小时/天趋势查询合同
+  - 消费者端页面级 `page_view` 埋点 helper 与品牌首页 / AI / 问卷接入
+  - 品牌看板 KPI + 趋势图表 demo 页面
 - CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
   - 集合 `brand_runtime_configs`
   - 种子文档已写入
@@ -50,6 +52,7 @@
   - `chat`
   - `coupons`
   - `user` 页面菜单入口
+  - 品牌首页 / AI / 问卷的页面级埋点接线
 
 ## 本阶段未做的内容
 

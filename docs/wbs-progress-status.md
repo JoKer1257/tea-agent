@@ -6,7 +6,7 @@
 
 ## 1. 总体结论
 
-- 一期完整 WBS 总完成度：约 `40% - 45%`
+- 一期完整 WBS 总完成度：约 `45% - 50%`
 - 已经完成较扎实的部分：
   - `WBS 1 项目基础底座`
   - `WBS 2 多品牌入口与主题引擎`
@@ -25,8 +25,8 @@
 | 2 | 多品牌入口与主题引擎 | 80% - 85% | 基本完成 |
 | 3 | 消费者业务链路 | 35% - 45% | 进行中 |
 | 4 | 品牌管理后台 | 40% - 50% | 进行中 |
-| 5 | 埋点与聚合查询 | 25% - 30% | 已起量 |
-| 6 | 品牌看板与超管后台 | 20% - 25% | 已起量 |
+| 5 | 埋点与聚合查询 | 35% - 40% | 进行中 |
+| 6 | 品牌看板与超管后台 | 30% - 35% | 进行中 |
 | 7 | 导出、安全与上线准备 | 10% - 15% | 未开始 |
 
 ## 3. 详细清单
@@ -119,11 +119,12 @@
 - `runtime-config-gateway` 已支持 `collectEvents`
 - `analytics.brand-overview` 已形成品牌 KPI 查询合同
 - CloudBase gateway client 已支持 `collectEvents / getBrandOverviewMetrics`
+- 消费者端页面级 `page_view` 埋点 helper 已落地，并接入品牌首页 / AI / 问卷页
+- `analytics.brand-timeseries` 已形成小时/天趋势合同
+- CloudBase gateway client 已支持 `getBrandTimeseriesMetrics`
 
 未完成：
-- 前端采集封装
 - `events_raw` 生产环境真实联调与批量回放验证
-- `collect / collect-batch` 页面级采集接入
 - 小时/日聚合任务
 - 品牌与平台分析接口
 
@@ -133,9 +134,9 @@
 - 品牌看板 KPI demo 页面
 - 品牌后台首页已增加 “品牌看板骨架” 入口
 - 看板已能消费品牌 KPI 合同并按品牌切换展示
+- 品牌看板已补趋势柱状块与摘要卡片，能消费 live-capable timeseries contract
 
 未完成：
-- 品牌数据看板图表化
 - 平台汇总看板
 - 品牌横向对比
 - 超管品牌管理
