@@ -1,5 +1,6 @@
 // AI 服务 - 处理与后端 AI 接口的通信
 import { fetchWithAuth } from './api'
+import { ensureConsumerSession } from '@/core/auth/consumerSessionBridge'
 
 class AIService {
   constructor() {
@@ -13,8 +14,9 @@ class AIService {
    * @param {Function} onComplete - 完成回调
    * @param {Function} onError - 错误回调
    */
-  async chat(message, onChunk, onComplete, onError) {
+  async chat(message, onChunk, onComplete, onError, options = {}) {
     try {
+      const consumerIdentity = this.getConsumerIdentity(options.brandId)
       const response = await fetch(`${this.baseURL}/ai/chat`, {
         method: 'POST',
         headers: {
@@ -23,7 +25,8 @@ class AIService {
         },
         body: JSON.stringify({
           message: message,
-          openid: this.getOpenId(), // 从本地存储获取 openid
+          openid: consumerIdentity.openid,
+          user_id: consumerIdentity.userId
         }),
       })
 
@@ -76,23 +79,14 @@ class AIService {
   /**
    * 获取用户 openid（从本地存储或 cookie）
    */
-  getOpenId() {
-    // 优先从 localStorage 获取
-    let openid = localStorage.getItem('openid')
-    
-    if (!openid) {
-      // 从 cookie 获取
-      const cookies = document.cookie.split(';')
-      for (const cookie of cookies) {
-        const [name, value] = cookie.trim().split('=')
-        if (name === 'openid') {
-          openid = value
-          break
-        }
-      }
-    }
-    
-    return openid || 'dev_user_' + Date.now() // 开发模式返回模拟 openid
+  getConsumerIdentity(brandId = 'global') {
+    return ensureConsumerSession({
+      brandId
+    })
+  }
+
+  getOpenId(brandId = 'global') {
+    return this.getConsumerIdentity(brandId).openid
   }
 
   /**

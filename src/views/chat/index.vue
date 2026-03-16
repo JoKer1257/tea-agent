@@ -89,6 +89,11 @@ import { computed, ref, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { showToast } from 'vant'
+import {
+  ensureConsumerSession,
+  readAiConversationSession,
+  writeAiConversationSession
+} from '@/core/auth/consumerSessionBridge'
 import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const router = useRouter()
@@ -109,6 +114,10 @@ let sessionId = null
 
 onMounted(() => {
   if (aiModuleBlocked.value) return
+  sessionId = readAiConversationSession({
+    brandId: brandStore.brandCode || 'oriental',
+    channel: 'chat'
+  })
   scrollToBottom()
 })
 
@@ -134,11 +143,16 @@ const sendMessage = async () => {
   isStreaming.value = true
 
   try {
+    const consumerSession = ensureConsumerSession({
+      brandId: brandStore.brandCode || 'oriental'
+    })
     const payload = {
       brand_id: brandStore.brandCode || 'oriental',
       sku_id: 'general',
       message: text,
-      session_id: sessionId
+      openid: consumerSession.openid,
+      session_id: sessionId,
+      user_id: consumerSession.userId
     }
 
     const response = await fetch('/api/v1/ai/chat', {
@@ -178,6 +192,11 @@ const sendMessage = async () => {
             
             if (data.session_id && !sessionId) {
               sessionId = data.session_id
+              writeAiConversationSession({
+                brandId: brandStore.brandCode || 'oriental',
+                channel: 'chat',
+                sessionId
+              })
             } else if (data.content) {
               assistantMsg.content += data.content
               scrollToBottom()

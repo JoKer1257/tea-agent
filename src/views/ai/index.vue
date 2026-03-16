@@ -134,6 +134,11 @@
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
+import {
+  ensureConsumerSession,
+  readAiConversationSession,
+  writeAiConversationSession
+} from '@/core/auth/consumerSessionBridge'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
 import { createRuntimePageEventTracker } from '@/core/events/runtimeEventTracker'
 
@@ -157,6 +162,10 @@ watch(
     })
     if (isReady) {
       moduleUnavailable.value = false
+      sessionId = readAiConversationSession({
+        brandId: String(nextBrandId),
+        channel: 'ai'
+      })
       await runtimePageEventTracker.trackPageView({
         brandId: String(nextBrandId),
         pageKey: 'ai-page',
@@ -194,6 +203,10 @@ const createAssistantGreeting = () => {
 
 onMounted(() => {
   if (moduleUnavailable.value) return
+  sessionId = readAiConversationSession({
+    brandId: String(brandId.value),
+    channel: 'ai'
+  })
   messages.value.push({
     role: 'assistant',
     content: createAssistantGreeting()
@@ -221,13 +234,18 @@ const sendMessage = async () => {
   isStreaming.value = true
 
   try {
+    const consumerSession = ensureConsumerSession({
+      brandId: String(brandId.value)
+    })
     const res = await fetch('/api/v1/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         brand_id: Number(brandId.value),
         message: text,
-        session_id: sessionId
+        openid: consumerSession.openid,
+        session_id: sessionId,
+        user_id: consumerSession.userId
       })
     })
 
@@ -256,7 +274,14 @@ const sendMessage = async () => {
 
         try {
           const parsed = JSON.parse(data)
-          if (parsed.session_id && !sessionId) sessionId = parsed.session_id
+          if (parsed.session_id && !sessionId) {
+            sessionId = parsed.session_id
+            writeAiConversationSession({
+              brandId: String(brandId.value),
+              channel: 'ai',
+              sessionId
+            })
+          }
           if (parsed.type === 'text' && parsed.content) {
             assistantMsg.content += parsed.content
             scrollToBottom()
