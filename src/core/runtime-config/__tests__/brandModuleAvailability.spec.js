@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  createBrandModuleAvailability,
+  isRuntimeModuleEnabled
+} from '../brandModuleAvailability.js'
+
+describe('brand module availability', () => {
+  it('checks whether a specific runtime module is enabled', () => {
+    expect(isRuntimeModuleEnabled(['hero', 'ai', 'trace'], 'ai')).toBe(true)
+    expect(isRuntimeModuleEnabled(['hero', 'ai', 'trace'], 'lottery')).toBe(false)
+    expect(isRuntimeModuleEnabled([], 'gift')).toBe(false)
+  })
+
+  it('derives action visibility and fallback flags from runtime modules', () => {
+    expect(
+      createBrandModuleAvailability(['hero', 'product-grid', 'trace'])
+    ).toEqual({
+      hasAnyBusinessModule: true,
+      showAiAction: false,
+      showGiftAction: false,
+      showLotteryAction: false,
+      showTraceInfo: true
+    })
+  })
+})

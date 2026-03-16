@@ -84,12 +84,17 @@
     <transition name="slow-fade-up">
       <div v-show="!isLoading" class="fixed bottom-0 w-full px-8 pb-safe pt-10 pb-10 bg-gradient-to-t from-[var(--theme-bg)] via-[var(--theme-bg)] to-transparent z-40">
         <div class="flex flex-col gap-4 max-w-[320px] mx-auto">
-          <app-button type="primary" @click="$router.push('/lottery')">
+          <app-button v-if="moduleAvailability.showLotteryAction" type="primary" @click="$router.push('/lottery')">
             领取典藏体验券
           </app-button>
-          <button class="font-body text-[13px] tracking-widest text-[var(--theme-text-sub)] hover:text-[var(--theme-text-main)] transition-colors py-2">
+          <button
+            class="font-body text-[13px] tracking-widest text-[var(--theme-text-sub)] hover:text-[var(--theme-text-main)] transition-colors py-2"
+          >
             前往线上茶铺
           </button>
+          <p v-if="!moduleAvailability.showLotteryAction" class="text-center font-body text-[12px] text-[var(--theme-text-sub)]/70">
+            当前品牌尚未开放抽签礼遇，稍后可返回首页查看其他活动。
+          </p>
         </div>
       </div>
     </transition>
@@ -102,6 +107,7 @@ import { useRouter } from 'vue-router'
 import { useFlowStore } from '@/stores/flow'
 import { useBrandStore } from '@/stores/brand'
 import AppButton from '@/components/common/AppButton.vue'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const router = useRouter()
 const flowStore = useFlowStore()
@@ -110,6 +116,7 @@ const brandStore = useBrandStore()
 const productImages = computed(() => brandStore.config.productImages)
 const isLoading = ref(false)
 const resultData = computed(() => flowStore.aiResult)
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
 
 onMounted(() => {
   // If user accesses directly without data, fallback

@@ -84,17 +84,22 @@
 
           <!-- 溯源 (Archive Style) -->
           <div v-else-if="activeTab === 1" key="1" class="space-y-6">
-            <div 
-              v-for="item in [
-                { l: '产地', v: sku?.origin || '武夷核心产区' },
-                { l: '批号', v: sku?.traceInfo?.batch_no || '—' },
-                { l: '茶园', v: sku?.traceInfo?.farm_name || '直属标准茶园馆' }
-              ]"
-              class="flex justify-between items-center border-b border-dashed border-[var(--theme-primary)]/10 pb-3"
-            >
-              <span class="font-serif text-[12px] text-[var(--theme-text-sub)]">{{ item.l }}</span>
-              <span class="font-body text-[14px] text-[var(--theme-primary)] tracking-wider">{{ item.v }}</span>
-            </div>
+            <template v-if="moduleAvailability.showTraceInfo">
+              <div 
+                v-for="item in [
+                  { l: '产地', v: sku?.origin || '武夷核心产区' },
+                  { l: '批号', v: sku?.traceInfo?.batch_no || '—' },
+                  { l: '茶园', v: sku?.traceInfo?.farm_name || '直属标准茶园馆' }
+                ]"
+                class="flex justify-between items-center border-b border-dashed border-[var(--theme-primary)]/10 pb-3"
+              >
+                <span class="font-serif text-[12px] text-[var(--theme-text-sub)]">{{ item.l }}</span>
+                <span class="font-body text-[14px] text-[var(--theme-primary)] tracking-wider">{{ item.v }}</span>
+              </div>
+            </template>
+            <p v-else class="font-body text-[14px] leading-[2.2] text-[var(--theme-text-sub)]">
+              当前品牌还没有启用溯源模块，后续开放后会展示批次、茶园和产区信息。
+            </p>
           </div>
 
           <!-- 冲泡 (Guide Style) -->
@@ -115,7 +120,12 @@
     <!-- ===== Bottom Action ===== -->
     <div class="fixed bottom-0 left-0 right-0 p-6 bg-paper/90 nav-blur border-t border-[var(--theme-primary)]/5 z-40">
       <div class="flex gap-4 max-w-[500px] mx-auto">
-        <app-button class="flex-1" type="outline" @click="router.push(`/brand/${brandId}/ai`)">
+        <app-button
+          v-if="moduleAvailability.showAiAction"
+          class="flex-1"
+          type="outline"
+          @click="router.push(`/brand/${brandId}/ai`)"
+        >
           书房咨询
         </app-button>
         <app-button class="flex-1" type="primary">
@@ -132,6 +142,7 @@ import { ref, computed, h, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const route = useRoute()
 const router = useRouter()
@@ -162,6 +173,7 @@ const categoryMap = {
   yellow: '黄茶', flower: '花茶'
 }
 const categoryLabel = computed(() => sku.value ? (categoryMap[sku.value.category] || sku.value.category) : '')
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
 
 // 简易 SVG 图标（内联避免额外依赖）
 const TempIcon = { render: () => h('svg', { fill: 'none', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '1.5' }, [
