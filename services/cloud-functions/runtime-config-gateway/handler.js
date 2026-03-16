@@ -1,4 +1,30 @@
 const DEFAULT_COLLECTION = 'brand_runtime_configs'
+const DEFAULT_TEMPLATE_GRANTS = {
+  brand_001: [
+    {
+      status: 'active',
+      templateId: 'classic-landing'
+    },
+    {
+      status: 'active',
+      templateId: 'mountain-story'
+    },
+    {
+      status: 'revoked',
+      templateId: 'flash-sale'
+    }
+  ],
+  brand_002: [
+    {
+      status: 'active',
+      templateId: 'coastal-story'
+    },
+    {
+      status: 'active',
+      templateId: 'tea-card-grid'
+    }
+  ]
+}
 
 const parseBody = (event = {}) => {
   if (!event.body) {
@@ -25,6 +51,14 @@ const createErrorResponse = ({ code, message, status = 400, hint }) => ({
   status,
   success: false
 })
+
+const createTemplateGrantForbiddenResponse = () =>
+  createErrorResponse({
+    code: 'template_grant_forbidden',
+    hint: '请先在模板授权中启用对应模板后再保存或发布配置',
+    message: '当前品牌未授权使用该模板',
+    status: 403
+  })
 
 const createNotFoundResponse = ({ documentId }) =>
   createErrorResponse({
@@ -89,7 +123,17 @@ const createDraftDocument = ({ body, brandId, collection, now }) => {
   }
 }
 
+const isTemplateGrantActive = ({ brandId, templateGrantsByBrand, templateId }) => {
+  if (!templateId) {
+    return true
+  }
+
+  const brandGrants = templateGrantsByBrand[brandId] ?? []
+  return brandGrants.some((grant) => grant.templateId === templateId && grant.status === 'active')
+}
+
 const createGatewayActionHandler = ({
+  templateGrantsByBrand = DEFAULT_TEMPLATE_GRANTS,
   getDatabase = () =>
     require('@cloudbase/node-sdk')
       .init({
@@ -171,6 +215,17 @@ const createGatewayActionHandler = ({
       collection,
       now
     })
+
+    if (
+      !isTemplateGrantActive({
+        brandId,
+        templateGrantsByBrand,
+        templateId: document.templateId
+      })
+    ) {
+      return createTemplateGrantForbiddenResponse()
+    }
+
     await runtimeCollection.doc(document.documentId).set(document)
 
     return createSuccessResponse({
@@ -207,6 +262,16 @@ const createGatewayActionHandler = ({
         message: '未找到可发布的草稿配置',
         status: 404
       })
+    }
+
+    if (
+      !isTemplateGrantActive({
+        brandId,
+        templateGrantsByBrand,
+        templateId: draftDocument.templateId
+      })
+    ) {
+      return createTemplateGrantForbiddenResponse()
     }
 
     const publishedDocument = {

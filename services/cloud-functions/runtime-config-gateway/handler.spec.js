@@ -129,6 +129,66 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('rejects saving drafts when the template grant is not active', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () => createInMemoryDatabase()
+    })
+
+    await expect(
+      handler({
+        action: 'saveDraft',
+        brandId: 'brand_001',
+        runtimeConfig: {
+          brand: {
+            name: '山雾茶社',
+            slogan: '试图保存未授权模板'
+          }
+        },
+        templateId: 'flash-sale',
+        version: 9
+      })
+    ).resolves.toEqual({
+      error: {
+        code: 'template_grant_forbidden',
+        hint: '请先在模板授权中启用对应模板后再保存或发布配置',
+        message: '当前品牌未授权使用该模板'
+      },
+      status: 403,
+      success: false
+    })
+  })
+
+  it('rejects publishing drafts when the template grant is not active', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase([
+          {
+            brandId: 'brand_001',
+            documentId: 'draft_brand_001_v9',
+            sourceMode: 'draft',
+            templateId: 'flash-sale',
+            version: 9
+          }
+        ])
+    })
+
+    await expect(
+      handler({
+        action: 'publishDraft',
+        brandId: 'brand_001',
+        version: 9
+      })
+    ).resolves.toEqual({
+      error: {
+        code: 'template_grant_forbidden',
+        hint: '请先在模板授权中启用对应模板后再保存或发布配置',
+        message: '当前品牌未授权使用该模板'
+      },
+      status: 403,
+      success: false
+    })
+  })
+
   it('creates stable runtime config document ids', () => {
     expect(
       createRuntimeConfigDocumentId({
