@@ -36,6 +36,22 @@
       {{ homeContent.couponMessage }}
     </div>
 
+    <div v-if="homeContent.showQuickActions" class="px-4 mb-8 grid gap-3 sm:grid-cols-2">
+      <button
+        v-for="action in homeContent.quickActions"
+        :key="action.moduleId"
+        class="rounded-sm border border-[var(--theme-primary)]/10 bg-white/80 p-4 text-left transition-all duration-500 hover:-translate-y-1 hover:shadow-lg"
+        type="button"
+        @click="router.push(`/brand/${brandId}${action.to}`)"
+      >
+        <div class="mb-3 text-[10px] tracking-[0.28em] text-[var(--theme-accent)]">
+          {{ action.icon }}
+        </div>
+        <h3 class="mb-1 font-serif text-base text-[var(--theme-primary)]">{{ action.title }}</h3>
+        <p class="text-[11px] leading-5 text-gray-500">{{ action.description }}</p>
+      </button>
+    </div>
+
     <!-- 茶品列表 (Synched with HTML Staggered Layout) -->
     <div v-if="homeContent.showProductGrid" class="px-4 pb-24 space-y-12">
       <!-- Item 1 -->
