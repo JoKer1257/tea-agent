@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { createBrandMetricsCards, loadBrandDashboard } from '../brandDashboardFlow'
+import {
+  createBrandDashboardHighlights,
+  createBrandMetricsCards,
+  createBrandTrendSections,
+  loadBrandDashboard
+} from '../brandDashboardFlow'
 
 describe('brand dashboard flow', () => {
   it('maps overview metrics into stable KPI cards', () => {
@@ -46,6 +51,35 @@ describe('brand dashboard flow', () => {
             uv: 3
           },
           totalEvents: 13
+        }),
+        requestBrandTimeseries: async () => ({
+          brandId: 'brand_002',
+          granularity: 'hour',
+          limit: 6,
+          series: [
+            {
+              bucket: '2026-03-16T10:00:00Z',
+              label: '10:00',
+              metrics: {
+                aiChatCount: 0,
+                pv: 3,
+                scanCount: 1,
+                uv: 2
+              },
+              totalEvents: 4
+            },
+            {
+              bucket: '2026-03-16T11:00:00Z',
+              label: '11:00',
+              metrics: {
+                aiChatCount: 1,
+                pv: 3,
+                scanCount: 3,
+                uv: 3
+              },
+              totalEvents: 9
+            }
+          ]
         })
       })
     ).resolves.toEqual({
@@ -61,8 +95,98 @@ describe('brand dashboard flow', () => {
         { label: '问卷完成', testId: 'brand-dashboard-card-quiz', value: 2 },
         { label: '绑定量', testId: 'brand-dashboard-card-bind', value: 1 }
       ],
+      highlights: [
+        { label: '最近活跃时段', detail: '最近时段 11:00 共沉淀 9 条原始事件。' },
+        { label: '互动摘要', detail: '当前累计 PV 6，AI 调用 0。' }
+      ],
       selectedBrandId: 'brand_002',
-      totalEvents: 13
+      totalEvents: 13,
+      trendSections: [
+        {
+          accent: 'forest',
+          field: 'pv',
+          label: 'PV 趋势',
+          maxValue: 3,
+          points: [
+            { label: '10:00', value: 3, heightRatio: 1 },
+            { label: '11:00', value: 3, heightRatio: 1 }
+          ]
+        },
+        {
+          accent: 'gold',
+          field: 'aiChatCount',
+          label: 'AI 调用趋势',
+          maxValue: 1,
+          points: [
+            { label: '10:00', value: 0, heightRatio: 0 },
+            { label: '11:00', value: 1, heightRatio: 1 }
+          ]
+        }
+      ]
     })
+  })
+
+  it('builds trend sections and highlights from hourly series', () => {
+    const sections = createBrandTrendSections([
+      {
+        label: '09:00',
+        metrics: {
+          aiChatCount: 1,
+          pv: 2
+        }
+      },
+      {
+        label: '10:00',
+        metrics: {
+          aiChatCount: 0,
+          pv: 1
+        }
+      }
+    ])
+
+    expect(sections).toEqual([
+      {
+        accent: 'forest',
+        field: 'pv',
+        label: 'PV 趋势',
+        maxValue: 2,
+        points: [
+          { label: '09:00', value: 2, heightRatio: 1 },
+          { label: '10:00', value: 1, heightRatio: 0.5 }
+        ]
+      },
+      {
+        accent: 'gold',
+        field: 'aiChatCount',
+        label: 'AI 调用趋势',
+        maxValue: 1,
+        points: [
+          { label: '09:00', value: 1, heightRatio: 1 },
+          { label: '10:00', value: 0, heightRatio: 0 }
+        ]
+      }
+    ])
+
+    expect(
+      createBrandDashboardHighlights({
+        cards: createBrandMetricsCards({
+          aiChatCount: 1,
+          phoneBindCount: 0,
+          pv: 3,
+          quizCompleteCount: 0,
+          scanCount: 1,
+          uv: 2
+        }),
+        series: [
+          {
+            label: '10:00',
+            totalEvents: 4
+          }
+        ]
+      })
+    ).toEqual([
+      { label: '最近活跃时段', detail: '最近时段 10:00 共沉淀 4 条原始事件。' },
+      { label: '互动摘要', detail: '当前累计 PV 3，AI 调用 1。' }
+    ])
   })
 })

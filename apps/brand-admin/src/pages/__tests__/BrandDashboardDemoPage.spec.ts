@@ -11,6 +11,9 @@ describe('brand dashboard demo page', () => {
 
     expect(wrapper.text()).toContain('品牌数据看板 Demo')
     expect(wrapper.text()).toContain('当前累计原始事件 6 条')
+    expect(wrapper.text()).toContain('PV 趋势')
+    expect(wrapper.text()).toContain('AI 调用趋势')
+    expect(wrapper.text()).toContain('最近活跃时段')
     expect(wrapper.get('[data-testid="brand-dashboard-card-pv"]').text()).toBe('2')
     expect(wrapper.get('[data-testid="brand-dashboard-card-uv"]').text()).toBe('2')
     expect(wrapper.get('[data-testid="brand-dashboard-card-scan"]').text()).toBe('1')
