@@ -194,6 +194,50 @@ const createRuntimeConfigPublishHandler =
     }
   }
 
+const createRuntimeConfigRollbackHandler =
+  ({ repository, templateGrantRepository }) =>
+  ({ body = {} }) => {
+    const brandId = body.brand_id ?? 'brand_unknown'
+    const version = Number(body.version ?? 1)
+    const publishedDocument = repository.getDocument({
+      brandId,
+      sourceMode: 'published',
+      version
+    })
+
+    if (!publishedDocument) {
+      throw {
+        code: 'runtime_config_not_found',
+        hint: '请先确认目标发布版本存在',
+        message: '未找到可回滚的发布配置',
+        status: 404
+      }
+    }
+
+    assertTemplateGrantActive({
+      brandId,
+      templateGrantRepository,
+      templateId: publishedDocument.templateId
+    })
+
+    const document = repository.rollbackPublished({
+      brandId,
+      version
+    })
+
+    return {
+      providerMeta: {
+        documentId: document.documentId,
+        provider: 'runtime-config-repository',
+        sourceMode: 'published'
+      },
+      published: true,
+      publishedVersion: document.version,
+      rolledBackFromVersion: version,
+      templateId: document.templateId
+    }
+  }
+
 export const createHttpRouteRegistry = ({
   brandCatalogRepository = createDefaultBrandCatalogRepository(),
   repository = createDefaultRuntimeConfigRepository(),
@@ -217,6 +261,10 @@ export const createHttpRouteRegistry = ({
     loadPreviewRuntimeConfig
   }),
   'runtime-config.publish': createRuntimeConfigPublishHandler({
+    repository,
+    templateGrantRepository
+  }),
+  'runtime-config.rollback': createRuntimeConfigRollbackHandler({
     repository,
     templateGrantRepository
   }),

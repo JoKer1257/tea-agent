@@ -141,6 +141,21 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             version
           }
         }),
+      rollbackPublished: async ({
+        brandId,
+        collection = 'brand_runtime_configs',
+        envId,
+        version
+      }) =>
+        requestGateway({
+          action: 'rollbackPublished',
+          body: {
+            brandId,
+            collection,
+            envId,
+            version
+          }
+        }),
       saveDraft: async ({
         brandId,
         collection = 'brand_runtime_configs',

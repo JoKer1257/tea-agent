@@ -66,15 +66,23 @@ export const createRuntimeConfigCrudRequestHandlers = ({
 } = {}) => {
   const liveGatewayClient =
     requestRuntimeConfigMutation || requestRuntimeConfigVersions
-      ? {
-          listVersions: requestRuntimeConfigVersions,
-          publishDraft: ({ brandId, version }: { brandId: string; version: number }) =>
+        ? {
+            listVersions: requestRuntimeConfigVersions,
+            publishDraft: ({ brandId, version }: { brandId: string; version: number }) =>
+              requestRuntimeConfigMutation?.({
+                body: {
+                brand_id: brandId,
+                version
+                },
+                routeId: 'runtime-config.publish'
+            }),
+          rollbackPublished: ({ brandId, version }: { brandId: string; version: number }) =>
             requestRuntimeConfigMutation?.({
               body: {
                 brand_id: brandId,
                 version
               },
-              routeId: 'runtime-config.publish'
+              routeId: 'runtime-config.rollback'
             }),
           saveDraft: ({
             brandId,
@@ -127,6 +135,11 @@ export const createRuntimeConfigCrudRequestHandlers = ({
               brandId: body.brand_id,
               version: body.version
             }),
+      requestRollback: async ({ brandId, version }: { brandId: string; version: number }) =>
+        liveGatewayClient.rollbackPublished?.({
+          brandId,
+          version
+        }),
       requestVersions: async ({ brandId }: { brandId: string }) =>
         liveGatewayClient.listVersions?.({
           brandId
@@ -155,6 +168,22 @@ export const createRuntimeConfigCrudRequestHandlers = ({
           version: body.version
         }),
         routeId
+      })
+
+      return envelope.data
+    },
+    requestRollback: async ({ brandId, version }: { brandId: string; version: number }) => {
+      const envelope = await localHandleHttpRequest({
+        body: {
+          brand_id: brandId,
+          version
+        },
+        requestId: createMutationRequestId({
+          brandId,
+          routeId: 'runtime-config.rollback',
+          version
+        }),
+        routeId: 'runtime-config.rollback'
       })
 
       return envelope.data
@@ -290,6 +319,37 @@ export const publishBrandConfigDraft = async ({
   return {
     brandId: fixture.brandId,
     requestId,
+    result
+  }
+}
+
+export const rollbackBrandConfigPublishedVersion = async ({
+  fixtureId,
+  requestRuntimeConfigMutation,
+  version
+}: {
+  fixtureId: FixtureId
+  requestRuntimeConfigMutation?: (request: {
+    body: {
+      brand_id: string
+      version: number
+    }
+    routeId: string
+  }) => Promise<Record<string, unknown>>
+  version: number
+}) => {
+  const fixture = getPreviewBrandFixture(fixtureId)
+  const handlers = createRuntimeConfigCrudRequestHandlers({
+    requestRuntimeConfigMutation
+  })
+
+  const result = await handlers.requestRollback({
+    brandId: fixture.brandId,
+    version
+  })
+
+  return {
+    brandId: fixture.brandId,
     result
   }
 }

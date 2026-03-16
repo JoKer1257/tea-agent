@@ -521,6 +521,82 @@ const createGatewayActionHandler = ({
     })
   }
 
+  if (action === 'rollbackPublished') {
+    if (!brandId || !body.version) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'brandId 与 version 为必填参数'
+      })
+    }
+
+    const version = Number(body.version)
+    const publishedDocumentId = createRuntimeConfigDocumentId({
+      brandId,
+      sourceMode: 'published',
+      version
+    })
+    const publishedResult = await runtimeCollection.doc(publishedDocumentId).get()
+    const publishedDocument = getDocumentFromResult(publishedResult)
+
+    if (!publishedDocument) {
+      return createErrorResponse({
+        code: 'runtime_config_not_found',
+        hint: '请先确认目标发布版本存在',
+        message: '未找到可回滚的发布配置',
+        status: 404
+      })
+    }
+
+    const isTemplateAllowed = (
+      await listTemplateGrantDocuments({
+        brandId,
+        templateGrantCollection,
+        templateGrantsByBrand
+      })
+    ).some((grant) => grant.templateId === publishedDocument.templateId && grant.status === 'active')
+
+    if (!isTemplateAllowed) {
+      return createTemplateGrantForbiddenResponse()
+    }
+
+    const versionStateResult = await runtimeCollection.where({ brandId }).get()
+    const versionState = createVersionSummary({
+      brandId,
+      documents: toArray(versionStateResult?.data)
+    })
+    const nextVersion =
+      Math.max(versionState.latestDraftVersion ?? 0, versionState.latestPublishedVersion ?? 0) + 1
+    const {
+      _id: _discardedInternalId,
+      ...publishedDocumentWithoutInternalId
+    } = publishedDocument
+
+    const rolledBackDocument = {
+      ...publishedDocumentWithoutInternalId,
+      documentId: createRuntimeConfigDocumentId({
+        brandId,
+        sourceMode: 'published',
+        version: nextVersion
+      }),
+      rolledBackFromVersion: version,
+      sourceMode: 'published',
+      updatedAt: now,
+      version: nextVersion
+    }
+
+    await runtimeCollection.doc(rolledBackDocument.documentId).set(rolledBackDocument)
+
+    return createSuccessResponse({
+      data: {
+        documentId: rolledBackDocument.documentId,
+        published: true,
+        publishedVersion: rolledBackDocument.version,
+        rolledBackFromVersion: version,
+        templateId: rolledBackDocument.templateId
+      }
+    })
+  }
+
   return createErrorResponse({
     code: 'route_not_found',
     message: `不支持的 action: ${action}`,

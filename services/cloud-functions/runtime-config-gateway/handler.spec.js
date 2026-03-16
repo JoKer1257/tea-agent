@@ -168,6 +168,53 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('rolls back a published version into the next published namespace', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase({
+          brand_runtime_configs: [
+            {
+              brandId: 'brand_001',
+              documentId: 'draft_brand_001_v7',
+              sourceMode: 'draft',
+              templateId: 'classic-landing',
+              version: 7
+            },
+            {
+              brandId: 'brand_001',
+              documentId: 'published_brand_001_v5',
+              runtimeConfig: {
+                brand: {
+                  name: '山雾茶社',
+                  slogan: '松风入盏，茶气入山'
+                }
+              },
+              sourceMode: 'published',
+              templateId: 'classic-landing',
+              version: 5
+            }
+          ]
+        })
+    })
+
+    await expect(
+      handler({
+        action: 'rollbackPublished',
+        brandId: 'brand_001',
+        version: 5
+      })
+    ).resolves.toMatchObject({
+      data: {
+        documentId: 'published_brand_001_v8',
+        published: true,
+        publishedVersion: 8,
+        rolledBackFromVersion: 5,
+        templateId: 'classic-landing'
+      },
+      success: true
+    })
+  })
+
   it('lists brand catalog summaries from runtime config documents', async () => {
     const handler = createGatewayActionHandler({
       getDatabase: () =>

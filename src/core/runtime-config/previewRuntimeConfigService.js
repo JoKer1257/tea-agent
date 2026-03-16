@@ -190,6 +190,17 @@ export const createRuntimeConfigCrudClient =
           routeId: 'runtime-config.publish'
         })
       }),
+    rollback: async ({ brandId, version }) =>
+      normalizeRuntimeConfigMutationEnvelope({
+        action: 'rollback',
+        envelope: await requestRuntimeConfigMutation({
+          body: {
+            brand_id: brandId,
+            version
+          },
+          routeId: 'runtime-config.rollback'
+        })
+      }),
     saveDraft: async ({ brandId, runtimeConfig, templateId, version }) =>
       normalizeRuntimeConfigMutationEnvelope({
         action: 'saveDraft',

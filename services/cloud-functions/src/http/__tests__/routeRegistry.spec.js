@@ -297,6 +297,43 @@ describe('http route registry', () => {
     })
   })
 
+  it('rolls back a published runtime config through repository-backed handlers', () => {
+    const registry = createHttpRouteRegistry({
+      templateGrantRepository: {
+        listTemplateGrants: () => ({
+          brandId: 'brand_001',
+          grants: [
+            {
+              status: 'active',
+              templateId: 'classic-landing',
+              templateName: '经典品牌主页'
+            }
+          ],
+          total: 1
+        })
+      }
+    })
+
+    expect(
+      registry['runtime-config.rollback']({
+        body: {
+          brand_id: 'brand_001',
+          version: 5
+        }
+      })
+    ).toEqual({
+      providerMeta: {
+        documentId: 'published_brand_001_v8',
+        provider: 'runtime-config-repository',
+        sourceMode: 'published'
+      },
+      published: true,
+      publishedVersion: 8,
+      rolledBackFromVersion: 5,
+      templateId: 'classic-landing'
+    })
+  })
+
   it('rejects saving a draft when the template grant is not active', () => {
     const registry = createHttpRouteRegistry()
 

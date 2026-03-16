@@ -184,10 +184,46 @@ export const createMockRuntimeConfigRepository = ({
     return publishedDocument
   }
 
+  const rollbackPublished = ({ brandId, version }) => {
+    const targetPublishedDocument = getDocument({
+      brandId,
+      sourceMode: 'published',
+      version
+    })
+
+    if (!targetPublishedDocument) {
+      return null
+    }
+
+    const versionState = listVersions({ brandId })
+    const nextVersion =
+      Math.max(
+        versionState.latestDraftVersion ?? 0,
+        versionState.latestPublishedVersion ?? 0
+      ) + 1
+
+    const rolledBackDocument = {
+      ...targetPublishedDocument,
+      documentId: createRuntimeConfigDocumentId({
+        brandId,
+        sourceMode: 'published',
+        version: nextVersion
+      }),
+      rolledBackFromVersion: version,
+      sourceMode: 'published',
+      version: nextVersion
+    }
+
+    documents.set(rolledBackDocument.documentId, rolledBackDocument)
+
+    return rolledBackDocument
+  }
+
   return {
     getDocument,
     listVersions,
     publishDraft,
+    rollbackPublished,
     saveDraft
   }
 }

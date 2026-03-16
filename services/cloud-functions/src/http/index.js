@@ -12,6 +12,7 @@ export const HTTP_ROUTE_IDS = [
   'runtime-config.versions',
   'runtime-config.save-draft',
   'runtime-config.publish',
+  'runtime-config.rollback',
   'events.collect',
   'events.collect-batch'
 ]
@@ -81,6 +82,14 @@ export const createRuntimeConfigSaveDraftRequest = ({
     version
   },
   routeId: 'runtime-config.save-draft'
+})
+
+export const createRuntimeConfigRollbackRequest = ({ brandId, version }) => ({
+  body: {
+    brand_id: brandId,
+    version
+  },
+  routeId: 'runtime-config.rollback'
 })
 
 export const createRuntimeConfigPublishRequest = ({ brandId, version }) => ({

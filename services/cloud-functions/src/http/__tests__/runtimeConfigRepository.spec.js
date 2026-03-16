@@ -59,6 +59,25 @@ describe('runtime config repository', () => {
     })
   })
 
+  it('rolls back a published version into the next published version slot', () => {
+    const repository = createMockRuntimeConfigRepository()
+
+    expect(repository.rollbackPublished({ brandId: 'brand_001', version: 5 })).toMatchObject({
+      documentId: 'published_brand_001_v8',
+      rolledBackFromVersion: 5,
+      sourceMode: 'published',
+      version: 8
+    })
+
+    expect(repository.listVersions({ brandId: 'brand_001' })).toEqual({
+      brandId: 'brand_001',
+      draftVersions: [7, 6],
+      latestDraftVersion: 7,
+      latestPublishedVersion: 8,
+      publishedVersions: [8, 5]
+    })
+  })
+
   it('creates stable document ids for runtime config versions', () => {
     expect(
       createRuntimeConfigDocumentId({

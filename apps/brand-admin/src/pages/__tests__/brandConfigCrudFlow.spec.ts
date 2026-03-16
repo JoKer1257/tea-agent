@@ -5,6 +5,7 @@ import {
   createRuntimeConfigCrudRequestHandlers,
   createBrandConfigDraftFromFixture,
   loadBrandConfigVersionState,
+  rollbackBrandConfigPublishedVersion,
   publishBrandConfigDraft,
   saveBrandConfigDraft
 } from '../brandConfigCrudFlow'
@@ -136,5 +137,33 @@ describe('brand config crud flow', () => {
     })
 
     expect(localHandleHttpRequest).not.toHaveBeenCalled()
+  })
+
+  it('rolls back a published version through the shared runtime-config contract', async () => {
+    const requestRuntimeConfigMutation = vi.fn(async ({ routeId }) =>
+      routeId === 'runtime-config.rollback'
+        ? {
+            published: true,
+            publishedVersion: 15,
+            rolledBackFromVersion: 14,
+            templateId: 'classic-landing'
+          }
+        : null
+    )
+
+    await expect(
+      rollbackBrandConfigPublishedVersion({
+        fixtureId: 'mountain-mist',
+        requestRuntimeConfigMutation,
+        version: 14
+      })
+    ).resolves.toMatchObject({
+      brandId: 'brand_001',
+      result: {
+        published: true,
+        publishedVersion: 15,
+        rolledBackFromVersion: 14
+      }
+    })
   })
 })
