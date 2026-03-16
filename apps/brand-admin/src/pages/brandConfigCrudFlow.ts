@@ -444,6 +444,11 @@ export const rollbackBrandConfigPublishedVersion = async ({
 
   return {
     brandId: fixture.brandId,
+    requestId: createMutationRequestId({
+      brandId: fixture.brandId,
+      routeId: 'runtime-config.rollback',
+      version
+    }),
     result
   }
 }

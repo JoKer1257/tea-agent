@@ -52,4 +52,21 @@ describe('brand config editor demo page', () => {
       '松风入盏'
     )
   })
+
+  it('rolls back the selected published version and refreshes latest published state', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-fixture-select"]').setValue('tidal-tea')
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-rollback-version-select"]').setValue('2')
+    await wrapper.get('[data-testid="brand-config-rollback-button"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('已回滚发布版本 v2')
+    expect(wrapper.text()).toContain('最新发布：v4')
+    expect(wrapper.get('[data-testid="brand-config-result-message"]').text()).toContain(
+      'requestId=req_runtime-config.rollback_brand_002_2'
+    )
+  })
 })

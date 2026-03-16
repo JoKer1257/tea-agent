@@ -7,6 +7,7 @@ import {
   loadBrandConfigVersionIntoForm,
   loadBrandConfigVersionState,
   publishBrandConfigDraft,
+  rollbackBrandConfigPublishedVersion,
   saveBrandConfigDraft
 } from './brandConfigCrudFlow'
 
@@ -21,6 +22,7 @@ const selectedFixtureId = ref<FixtureId>('mountain-mist')
 const loading = ref(true)
 const saving = ref(false)
 const publishing = ref(false)
+const rollingBack = ref(false)
 const loadingHistory = ref(false)
 const message = ref('')
 const versions = ref<{
@@ -36,6 +38,7 @@ const form = ref(
 )
 const historySourceMode = ref<'draft' | 'published'>('published')
 const historyVersion = ref<number | null>(null)
+const rollbackVersion = ref<number | null>(null)
 
 const currentFixtureLabel = computed(
   () => fixtureOptions.find((option) => option.value === selectedFixtureId.value)?.label ?? ''
@@ -58,6 +61,7 @@ const reloadVersions = async () => {
     historySourceMode.value === 'published'
       ? (versionState.versions.publishedVersions[0] ?? null)
       : (versionState.versions.draftVersions[0] ?? null)
+  rollbackVersion.value = versionState.versions.publishedVersions[0] ?? null
   loading.value = false
 }
 
@@ -96,6 +100,19 @@ const handleLoadHistory = async () => {
   form.value = result.form
   message.value = `已载入 ${historySourceMode.value === 'published' ? '发布' : '草稿'} 版本 v${result.form.version} · requestId=${result.requestId}`
   loadingHistory.value = false
+}
+
+const handleRollbackPublished = async () => {
+  if (rollbackVersion.value == null) return
+
+  rollingBack.value = true
+  const result = await rollbackBrandConfigPublishedVersion({
+    fixtureId: selectedFixtureId.value,
+    version: Number(rollbackVersion.value)
+  })
+  message.value = `已回滚发布版本 v${result.result.rolledBackFromVersion} -> v${result.result.publishedVersion} · requestId=${result.requestId}`
+  await reloadVersions()
+  rollingBack.value = false
 }
 
 watch(historySourceMode, (nextSourceMode) => {
@@ -197,6 +214,40 @@ onMounted(async () => {
             @click="handleLoadHistory"
           >
             {{ loadingHistory ? '载入中...' : '载入历史版本' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="brand-config-editor__panel">
+        <p class="brand-config-editor__panel-eyebrow">发布回滚</p>
+        <p class="brand-config-editor__version-meta">
+          将指定已发布版本复制成新的已发布版本，用于快速回退线上配置。
+        </p>
+        <label class="brand-config-editor__field">
+          <span>目标发布版本</span>
+          <select
+            v-model.number="rollbackVersion"
+            data-testid="brand-config-rollback-version-select"
+            class="brand-config-editor__select"
+          >
+            <option
+              v-for="version in versions?.publishedVersions ?? []"
+              :key="`rollback-${version}`"
+              :value="version"
+            >
+              v{{ version }}
+            </option>
+          </select>
+        </label>
+        <div class="brand-config-editor__actions">
+          <button
+            data-testid="brand-config-rollback-button"
+            class="brand-config-editor__button brand-config-editor__button--secondary"
+            type="button"
+            :disabled="rollingBack || rollbackVersion == null"
+            @click="handleRollbackPublished"
+          >
+            {{ rollingBack ? '回滚中...' : '回滚该发布版本' }}
           </button>
         </div>
       </section>
