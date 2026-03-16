@@ -193,6 +193,10 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             rollupCollection
           }
         }),
+      getBuildInfo: async () =>
+        requestGateway({
+          action: 'getBuildInfo'
+        }),
       getBrandTimeseriesMetrics: async ({
         brandId,
         envId,

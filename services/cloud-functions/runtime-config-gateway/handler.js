@@ -4,6 +4,7 @@ const DEFAULT_BRAND_COLLECTION = 'brands'
 const DEFAULT_EVENTS_COLLECTION = 'events_raw'
 const DEFAULT_ROLLUP_COLLECTION = 'events_daily_rollups'
 const DEFAULT_PLATFORM_SNAPSHOT_COLLECTION = 'analytics_platform_snapshots'
+const GATEWAY_BUILD_ID = '2026-03-16-phase1-parallel-slices'
 const DEFAULT_TEMPLATE_GRANTS = {
   brand_001: [
     {
@@ -82,6 +83,20 @@ const createNotFoundResponse = ({ documentId }) =>
 const createSuccessResponse = ({ data }) => ({
   data,
   success: true
+})
+
+const createGatewayBuildInfo = ({ now }) => ({
+  buildId: GATEWAY_BUILD_ID,
+  generatedAt: now,
+  supportedActions: [
+    'collectEvents',
+    'getBrandDailyRollups',
+    'getBrandOverviewMetrics',
+    'getBrandTimeseriesMetrics',
+    'getPlatformOverviewMetrics',
+    'getRollupSchedulerStatus',
+    'runDailyRollups'
+  ]
 })
 
 const createRuntimeConfigDocumentId = ({ brandId, sourceMode, version }) =>
@@ -858,6 +873,14 @@ const createGatewayActionHandler = ({
     return createSuccessResponse({
       data: createPlatformOverviewMetrics({
         eventDocuments: toArray(result?.data)
+      })
+    })
+  }
+
+  if (action === 'getBuildInfo') {
+    return createSuccessResponse({
+      data: createGatewayBuildInfo({
+        now
       })
     })
   }

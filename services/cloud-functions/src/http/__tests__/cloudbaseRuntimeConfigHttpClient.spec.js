@@ -1014,4 +1014,42 @@ describe('cloudbase runtime config http client', () => {
       }
     )
   })
+
+  it('queries gateway build info through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          buildId: '2026-03-16-phase1-parallel-slices',
+          generatedAt: '2026-03-16T20:00:00.000Z',
+          supportedActions: ['getRollupSchedulerStatus', 'runDailyRollups']
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await expect(client.getBuildInfo()).resolves.toEqual({
+      buildId: '2026-03-16-phase1-parallel-slices',
+      generatedAt: '2026-03-16T20:00:00.000Z',
+      supportedActions: ['getRollupSchedulerStatus', 'runDailyRollups']
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'getBuildInfo'
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
 })

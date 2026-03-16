@@ -926,6 +926,34 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('returns gateway build info for live deploy diagnostics', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () => createInMemoryDatabase()
+    })
+
+    await expect(
+      handler({
+        action: 'getBuildInfo',
+        now: '2026-03-16T20:00:00.000Z'
+      })
+    ).resolves.toEqual({
+      data: {
+        buildId: '2026-03-16-phase1-parallel-slices',
+        generatedAt: '2026-03-16T20:00:00.000Z',
+        supportedActions: [
+          'collectEvents',
+          'getBrandDailyRollups',
+          'getBrandOverviewMetrics',
+          'getBrandTimeseriesMetrics',
+          'getPlatformOverviewMetrics',
+          'getRollupSchedulerStatus',
+          'runDailyRollups'
+        ]
+      },
+      success: true
+    })
+  })
+
   it('runs daily rollups and persists snapshots into dedicated collections', async () => {
     const db = createInMemoryDatabase({
       events_raw: [
