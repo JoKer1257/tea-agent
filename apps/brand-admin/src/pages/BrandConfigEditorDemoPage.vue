@@ -39,10 +39,36 @@ const form = ref(
 const historySourceMode = ref<'draft' | 'published'>('published')
 const historyVersion = ref<number | null>(null)
 const rollbackVersion = ref<number | null>(null)
+const recentActions = ref<
+  {
+    detail: string
+    label: string
+    requestId: string
+  }[]
+>([])
 
 const currentFixtureLabel = computed(
   () => fixtureOptions.find((option) => option.value === selectedFixtureId.value)?.label ?? ''
 )
+
+const recordAction = ({
+  detail,
+  label,
+  requestId
+}: {
+  detail: string
+  label: string
+  requestId: string
+}) => {
+  recentActions.value = [
+    {
+      detail,
+      label,
+      requestId
+    },
+    ...recentActions.value
+  ].slice(0, 6)
+}
 
 const reloadVersions = async () => {
   loading.value = true
@@ -72,6 +98,11 @@ const handleSaveDraft = async () => {
     form: form.value
   })
   message.value = `已保存草稿 v${result.result.draftVersion} · requestId=${result.requestId}`
+  recordAction({
+    detail: `模板 ${form.value.templateId} · 草稿 v${result.result.draftVersion}`,
+    label: '保存草稿',
+    requestId: result.requestId
+  })
   await reloadVersions()
   form.value.version = result.result.draftVersion + 1
   saving.value = false
@@ -84,6 +115,11 @@ const handlePublishDraft = async () => {
     version: form.value.version - 1
   })
   message.value = `已发布版本 v${result.result.publishedVersion} · requestId=${result.requestId}`
+  recordAction({
+    detail: `发布草稿 v${result.result.publishedVersion}`,
+    label: '发布配置',
+    requestId: result.requestId
+  })
   await reloadVersions()
   publishing.value = false
 }
@@ -99,6 +135,11 @@ const handleLoadHistory = async () => {
   })
   form.value = result.form
   message.value = `已载入 ${historySourceMode.value === 'published' ? '发布' : '草稿'} 版本 v${result.form.version} · requestId=${result.requestId}`
+  recordAction({
+    detail: `${historySourceMode.value === 'published' ? '发布' : '草稿'}版本 v${result.form.version}`,
+    label: '载入历史版本',
+    requestId: result.requestId
+  })
   loadingHistory.value = false
 }
 
@@ -111,6 +152,11 @@ const handleRollbackPublished = async () => {
     version: Number(rollbackVersion.value)
   })
   message.value = `已回滚发布版本 v${result.result.rolledBackFromVersion} -> v${result.result.publishedVersion} · requestId=${result.requestId}`
+  recordAction({
+    detail: `v${result.result.rolledBackFromVersion} -> v${result.result.publishedVersion}`,
+    label: '发布回滚',
+    requestId: result.requestId
+  })
   await reloadVersions()
   rollingBack.value = false
 }
@@ -123,6 +169,7 @@ watch(historySourceMode, (nextSourceMode) => {
 
 watch(selectedFixtureId, async () => {
   message.value = ''
+  recentActions.value = []
   await reloadVersions()
 })
 
@@ -250,6 +297,31 @@ onMounted(async () => {
             {{ rollingBack ? '回滚中...' : '回滚该发布版本' }}
           </button>
         </div>
+      </section>
+
+      <section class="brand-config-editor__panel">
+        <p class="brand-config-editor__panel-eyebrow">最近操作时间线</p>
+        <p class="brand-config-editor__version-meta">
+          记录最近几次保存、发布、回填和回滚动作，后续这里会替换成真实审计日志。
+        </p>
+        <div v-if="recentActions.length" class="brand-config-editor__timeline">
+          <article
+            v-for="(action, index) in recentActions"
+            :key="`${action.requestId}-${index}`"
+            :data-testid="`brand-config-timeline-item-${index}`"
+            class="brand-config-editor__timeline-item"
+          >
+            <div class="brand-config-editor__timeline-dot" />
+            <div class="brand-config-editor__timeline-body">
+              <p class="brand-config-editor__timeline-label">{{ action.label }}</p>
+              <p class="brand-config-editor__timeline-detail">{{ action.detail }}</p>
+              <p class="brand-config-editor__timeline-request">{{ action.requestId }}</p>
+            </div>
+          </article>
+        </div>
+        <p v-else data-testid="brand-config-timeline-empty" class="brand-config-editor__version-meta">
+          还没有操作记录，先保存草稿或回填历史版本试试。
+        </p>
       </section>
 
       <section class="brand-config-editor__panel brand-config-editor__panel--form">
@@ -419,5 +491,48 @@ onMounted(async () => {
 .brand-config-editor__button--secondary {
   background: #d6e2d6;
   color: #294232;
+}
+
+.brand-config-editor__timeline {
+  display: grid;
+  gap: 12px;
+}
+
+.brand-config-editor__timeline-item {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.brand-config-editor__timeline-dot {
+  width: 12px;
+  height: 12px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: #bc611e;
+  box-shadow: 0 0 0 4px rgba(188, 97, 30, 0.12);
+}
+
+.brand-config-editor__timeline-body {
+  display: grid;
+  gap: 4px;
+}
+
+.brand-config-editor__timeline-label {
+  margin: 0;
+  color: #24392a;
+  font-weight: 700;
+}
+
+.brand-config-editor__timeline-detail,
+.brand-config-editor__timeline-request {
+  margin: 0;
+  color: #5d6d5e;
+  line-height: 1.5;
+}
+
+.brand-config-editor__timeline-request {
+  font-size: 12px;
 }
 </style>

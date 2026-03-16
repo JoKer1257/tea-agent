@@ -69,4 +69,28 @@ describe('brand config editor demo page', () => {
       'requestId=req_runtime-config.rollback_brand_002_2'
     )
   })
+
+  it('tracks recent operations in a local audit timeline', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+    expect(wrapper.get('[data-testid="brand-config-timeline-empty"]').text()).toContain(
+      '还没有操作记录'
+    )
+
+    await wrapper.get('[data-testid="brand-config-load-history-button"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-rollback-button"]').trigger('click')
+    await flushPromises()
+
+    const firstTimelineItem = wrapper.get('[data-testid="brand-config-timeline-item-0"]').text()
+    const secondTimelineItem = wrapper.get('[data-testid="brand-config-timeline-item-1"]').text()
+
+    expect(firstTimelineItem).toContain('发布回滚')
+    expect(firstTimelineItem).toContain('->')
+    expect(firstTimelineItem).toContain('req_runtime-config.rollback')
+    expect(secondTimelineItem).toContain('载入历史版本')
+    expect(secondTimelineItem).toContain('发布版本 v')
+    expect(secondTimelineItem).toContain('req_version_')
+  })
 })
