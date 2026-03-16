@@ -49,6 +49,7 @@ describe('brand store runtime config integration', () => {
       bgColor: '#F6F2EA',
       templateId: 'classic-landing'
     })
+    expect(store.runtimeModules).toEqual(['hero', 'product-grid'])
   })
 
   it('falls back to the legacy REST endpoints when runtime-config loading fails', async () => {
@@ -124,6 +125,7 @@ describe('brand store runtime config integration', () => {
     expect(store.config).toMatchObject({
       name: '兼容品牌',
       slogan: '让旧页面继续可用',
+      modules: ['hero', 'product-grid'],
       themeConfig: {
         primaryColor: '#20342A',
         accentColor: '#A15C2F',

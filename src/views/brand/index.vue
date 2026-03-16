@@ -13,24 +13,31 @@
     </div>
 
     <!-- Featured Banner -->
-    <div class="px-4 py-4">
+    <div v-if="homeContent.showHero" class="px-4 py-4">
       <div class="relative overflow-hidden rounded-sm h-40 transition-all duration-800 hover:-translate-y-1 hover:shadow-lg group">
         <img 
-          src="https://images.unsplash.com/photo-1546852199-2d8e8c531631?q=80&w=800&auto=format&fit=crop"
+          :src="homeContent.featuredImage || 'https://images.unsplash.com/photo-1546852199-2d8e8c531631?q=80&w=800&auto=format&fit=crop'"
           class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[2000ms]" 
           alt="茶山"
         >
         <div class="absolute inset-0 bg-black/20 hover:bg-black/10 transition-all"></div>
         <div class="absolute inset-0 p-6 flex flex-col items-center justify-center text-white">
           <div class="w-px h-8 bg-white mb-3"></div>
-          <h2 class="text-xl font-serif tracking-[0.4em]">明前·龙井</h2>
-          <p class="text-[10px] tracking-[0.2em] mt-1 opacity-80">跨越千里的春之礼赞</p>
+          <h2 class="text-xl font-serif tracking-[0.2em]">{{ homeContent.heroTitle }}</h2>
+          <p class="text-[10px] tracking-[0.2em] mt-1 opacity-80">{{ homeContent.heroSubtitle }}</p>
         </div>
       </div>
     </div>
 
+    <div
+      v-if="homeContent.showCouponStrip"
+      class="mx-4 mb-6 rounded-sm border border-[var(--theme-accent)]/20 bg-white/70 px-4 py-3 text-[11px] tracking-[0.18em] text-[var(--theme-accent)]"
+    >
+      {{ homeContent.couponMessage }}
+    </div>
+
     <!-- 茶品列表 (Synched with HTML Staggered Layout) -->
-    <div class="px-4 pb-24 space-y-12">
+    <div v-if="homeContent.showProductGrid" class="px-4 pb-24 space-y-12">
       <!-- Item 1 -->
       <div 
         v-for="(sku, idx) in displaySkus" 
@@ -88,6 +95,7 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
+import { createBrandHomeContent } from '@/core/runtime-config/brandHomeContent'
 
 const route = useRoute()
 const router = useRouter()
@@ -113,6 +121,14 @@ const displaySkus = computed(() => {
     { id: 2, name: '极品白毫银针', coverUrl: 'https://images.unsplash.com/photo-1594631252845-29fc4cc8c792?q=80&w=400&auto=format&fit=crop', price: '860' }
   ]
 })
+
+const homeContent = computed(() =>
+  createBrandHomeContent({
+    brand: brandStore.brand,
+    runtimeModules: brandStore.runtimeModules,
+    skus: displaySkus.value
+  })
+)
 </script>
 
 <style scoped>

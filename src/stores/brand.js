@@ -146,6 +146,7 @@ export const useBrandStore = defineStore('brand', {
       aiWelcome: '你好，我是您的专属品茶顾问',
       aiName: '茶小雅'
     },
+    runtimeModules: [],
     // 当前品牌 SKU 列表
     skus: [],
     // 扫码解析出的当前 SKU
@@ -169,6 +170,7 @@ export const useBrandStore = defineStore('brand', {
         heroImage: state.brand.heroImage,
         storyImages: state.brand.storyImages,
         productImages,
+        modules: state.runtimeModules,
         aiName: state.brand.aiName,
         aiWelcome: state.brand.aiWelcome,
         themeConfig: {
@@ -264,6 +266,7 @@ export const useBrandStore = defineStore('brand', {
     _applyRuntimeConfigData(brandId, runtimeState, skus = []) {
       this.brandId = brandId
       this.isLoaded = true
+      this.runtimeModules = runtimeState.modules ?? []
       this.brand = {
         id: Number(brandId) || brandId,
         name: runtimeState.brand?.name || '雅鉴',
@@ -297,6 +300,7 @@ export const useBrandStore = defineStore('brand', {
     _applyBrandData(brandId, brand, skus) {
       this.brandId = brandId
       this.isLoaded = true
+      this.runtimeModules = ['hero', 'product-grid']
       this.brand = {
         id: brand.id,
         name: brand.name || '雅鉴',
