@@ -20,6 +20,7 @@ describe('brand module availability', () => {
       showAiAction: false,
       showGiftAction: false,
       showLotteryAction: false,
+      showQuizAction: false,
       showTraceInfo: true
     })
   })
@@ -32,6 +33,20 @@ describe('brand module availability', () => {
       showAiAction: false,
       showGiftAction: true,
       showLotteryAction: true,
+      showQuizAction: false,
+      showTraceInfo: false
+    })
+  })
+
+  it('exposes quiz action when the quiz module is enabled', () => {
+    expect(
+      createBrandModuleAvailability(['quiz'])
+    ).toEqual({
+      hasAnyBusinessModule: true,
+      showAiAction: false,
+      showGiftAction: false,
+      showLotteryAction: false,
+      showQuizAction: true,
       showTraceInfo: false
     })
   })

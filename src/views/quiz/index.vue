@@ -1,5 +1,19 @@
 <template>
   <div class="quiz-page min-h-screen flex flex-col relative pb-10">
+    <template v-if="quizModuleBlocked">
+      <div class="flex-1 flex flex-col items-center justify-center px-8 text-center gap-4">
+        <p class="font-heading text-[20px] tracking-[0.18em] text-[var(--theme-text-main)]">问卷体验暂未开放</p>
+        <p class="font-body text-[13px] leading-7 text-[var(--theme-text-sub)]">
+          当前品牌还没有启用问卷模块，稍后可返回品牌首页查看其他已开放内容。
+        </p>
+        <app-card customClass="w-full max-w-[320px] text-left">
+          <p class="font-body text-[12px] leading-6 text-[var(--theme-text-sub)]">
+            启用问卷模块后，这里会继续引导用户完成偏好问答，并进入 AI 结果页。
+          </p>
+        </app-card>
+      </div>
+    </template>
+    <template v-else>
     
     <!-- Elegant Navigation -->
     <div class="relative z-10 flex justify-between items-center px-6 pt-safe pt-6 mb-16">
@@ -66,6 +80,7 @@
         </div>
       </transition>
     </div>
+    </template>
   </div>
 </template>
 
@@ -73,15 +88,22 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFlowStore } from '@/stores/flow'
+import { useBrandStore } from '@/stores/brand'
 import AppCard from '@/components/common/AppCard.vue'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const router = useRouter()
 const flowStore = useFlowStore()
+const brandStore = useBrandStore()
 
 const currentStep = ref(1)
 const totalSteps = 3
 const isProcessing = ref(false)
 const selectedIndex = ref(null)
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+const quizModuleBlocked = computed(
+  () => brandStore.runtimeModules.length > 0 && !moduleAvailability.value.showQuizAction
+)
 
 const questions = [
   {
@@ -113,7 +135,7 @@ const goBack = () => {
 }
 
 const selectOption = (option) => {
-  if (isProcessing.value) return
+  if (isProcessing.value || quizModuleBlocked.value) return
   
   selectedIndex.value = currentQuestion.value.options.indexOf(option)
   isProcessing.value = true
@@ -132,6 +154,7 @@ const selectOption = (option) => {
 }
 
 const submitToAi = async (finalOption) => {
+  if (quizModuleBlocked.value) return
   // Show "Analyzing" message
   flowStore.setAiResult({
     userType: '正在研墨...',
