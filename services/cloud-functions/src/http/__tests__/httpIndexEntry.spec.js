@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   HTTP_ROUTE_IDS,
+  createRuntimeConfigPublishRequest,
   createRuntimeConfigRequest,
+  createRuntimeConfigSaveDraftRequest,
+  createRuntimeConfigVersionsRequest,
   createWeChatAuthRequest,
   handleHttpRequest
 } from '../index.js'
@@ -11,6 +14,7 @@ describe('http index entry', () => {
   it('extends the route list with auth wechat login and request builders', () => {
     expect(HTTP_ROUTE_IDS).toContain('auth.wechat.login')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.get')
+    expect(HTTP_ROUTE_IDS).toContain('runtime-config.versions')
 
     expect(
       createRuntimeConfigRequest({
@@ -107,14 +111,11 @@ describe('http index entry', () => {
     ).toEqual({
       data: {
         draftVersion: 7,
-        providerMeta: {
-          provider: 'seed-factory',
-          sourceMode: 'draft'
-        },
+        providerMeta: undefined,
         runtimeConfig: {
           brand: {
-            name: 'brand_001 示例品牌',
-            slogan: '品牌预览骨架已连接'
+            name: '山雾茶社',
+            slogan: '春山新芽，慢火出香'
           },
           modules: ['hero', 'product-grid', 'coupon-strip'],
           themeVars: {
@@ -123,7 +124,7 @@ describe('http index entry', () => {
           }
         },
         sourceMode: 'draft',
-        templateId: 'preview-brand_001'
+        templateId: 'classic-landing'
       },
       meta: {
         actorType: 'brand_member',
@@ -140,6 +141,128 @@ describe('http index entry', () => {
         handler: 'runtime-config.get',
         requestId: 'req_preview_1',
         routeId: 'runtime-config.get'
+      }
+    })
+  })
+
+  it('dispatches runtime-config version queries through the default http entry', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createRuntimeConfigVersionsRequest({
+          brandId: 'brand_001'
+        }),
+        requestId: 'req_versions_1'
+      })
+    ).toEqual({
+      data: {
+        brandId: 'brand_001',
+        draftVersions: [7, 6],
+        latestDraftVersion: 7,
+        latestPublishedVersion: 5,
+        publishedVersions: [5]
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_versions_1',
+      routeId: 'runtime-config.versions',
+      success: true,
+      trace: {
+        handler: 'runtime-config.versions',
+        requestId: 'req_versions_1',
+        routeId: 'runtime-config.versions'
+      }
+    })
+  })
+
+  it('dispatches save and publish runtime-config mutations through the default http entry', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createRuntimeConfigSaveDraftRequest({
+          brandId: 'brand_003',
+          runtimeConfig: {
+            brand: {
+              name: '联调新品牌',
+              slogan: '先保存草稿再发布'
+            },
+            modules: ['hero'],
+            themeVars: {
+              '--brand-accent': '#305c48'
+            }
+          },
+          templateId: 'phase1-template',
+          version: 4
+        }),
+        requestId: 'req_save_draft_1'
+      })
+    ).toEqual({
+      data: {
+        draftVersion: 4,
+        providerMeta: {
+          documentId: 'draft_brand_003_v4',
+          provider: 'runtime-config-repository',
+          sourceMode: 'draft'
+        },
+        saved: true,
+        templateId: 'phase1-template'
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_save_draft_1',
+      routeId: 'runtime-config.save-draft',
+      success: true,
+      trace: {
+        handler: 'runtime-config.save-draft',
+        requestId: 'req_save_draft_1',
+        routeId: 'runtime-config.save-draft'
+      }
+    })
+
+    expect(
+      await handleHttpRequest({
+        ...createRuntimeConfigPublishRequest({
+          brandId: 'brand_003',
+          version: 4
+        }),
+        requestId: 'req_publish_1'
+      })
+    ).toEqual({
+      data: {
+        providerMeta: {
+          documentId: 'published_brand_003_v4',
+          provider: 'runtime-config-repository',
+          sourceMode: 'published'
+        },
+        published: true,
+        publishedVersion: 4,
+        templateId: 'phase1-template'
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_publish_1',
+      routeId: 'runtime-config.publish',
+      success: true,
+      trace: {
+        handler: 'runtime-config.publish',
+        requestId: 'req_publish_1',
+        routeId: 'runtime-config.publish'
       }
     })
   })

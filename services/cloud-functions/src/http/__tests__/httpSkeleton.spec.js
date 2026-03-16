@@ -4,7 +4,10 @@ import {
   HTTP_ROUTE_IDS,
   createCollectBatchRequest,
   createCollectRequest,
-  createRuntimeConfigRequest
+  createRuntimeConfigPublishRequest,
+  createRuntimeConfigRequest,
+  createRuntimeConfigSaveDraftRequest,
+  createRuntimeConfigVersionsRequest
 } from '../index.js'
 
 describe('cloud functions http skeleton', () => {
@@ -14,6 +17,9 @@ describe('cloud functions http skeleton', () => {
       'auth.token.introspect',
       'auth.wechat.login',
       'runtime-config.get',
+      'runtime-config.versions',
+      'runtime-config.save-draft',
+      'runtime-config.publish',
       'events.collect',
       'events.collect-batch'
     ])
@@ -30,6 +36,44 @@ describe('cloud functions http skeleton', () => {
       params: { brandId: 'brand_001' },
       query: { preview: true, version: 5 },
       routeId: 'runtime-config.get'
+    })
+
+    expect(createRuntimeConfigVersionsRequest({ brandId: 'brand_001' })).toEqual({
+      params: { brandId: 'brand_001' },
+      routeId: 'runtime-config.versions'
+    })
+
+    expect(
+      createRuntimeConfigSaveDraftRequest({
+        brandId: 'brand_001',
+        runtimeConfig: {
+          brand: {
+            name: '山雾茶社'
+          }
+        },
+        templateId: 'classic-landing',
+        version: 8
+      })
+    ).toEqual({
+      body: {
+        brand_id: 'brand_001',
+        runtimeConfig: {
+          brand: {
+            name: '山雾茶社'
+          }
+        },
+        templateId: 'classic-landing',
+        version: 8
+      },
+      routeId: 'runtime-config.save-draft'
+    })
+
+    expect(createRuntimeConfigPublishRequest({ brandId: 'brand_001', version: 8 })).toEqual({
+      body: {
+        brand_id: 'brand_001',
+        version: 8
+      },
+      routeId: 'runtime-config.publish'
     })
 
     expect(

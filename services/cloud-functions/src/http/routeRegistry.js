@@ -3,6 +3,7 @@ import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHan
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
 import { assertBrandPreviewAccess } from '../../../../src/core/auth/previewAccess.js'
 import { createPreviewRuntimeConfigProvider } from './runtimeConfigProvider.js'
+import { createDefaultRuntimeConfigRepository } from './runtimeConfigRepository.js'
 
 const createHealthCheckHandler = () => ({ requestId }) => ({
   ok: true,
@@ -86,13 +87,87 @@ const createRuntimeConfigHandler =
     }
   }
 
+const createRuntimeConfigVersionsHandler =
+  ({ repository }) =>
+  ({ params = {} }) => {
+    const brandId = params.brandId ?? 'brand_unknown'
+    return repository.listVersions({ brandId })
+  }
+
+const createRuntimeConfigSaveDraftHandler =
+  ({ repository }) =>
+  ({ body = {} }) => {
+    const brandId = body.brand_id ?? 'brand_unknown'
+    const version = Number(body.version ?? 1)
+    const document = repository.saveDraft({
+      brandId,
+      runtimeConfig: body.runtimeConfig,
+      templateId: body.templateId,
+      version
+    })
+
+    return {
+      draftVersion: document.version,
+      providerMeta: {
+        documentId: document.documentId,
+        provider: 'runtime-config-repository',
+        sourceMode: 'draft'
+      },
+      saved: true,
+      templateId: document.templateId
+    }
+  }
+
+const createRuntimeConfigPublishHandler =
+  ({ repository }) =>
+  ({ body = {} }) => {
+    const brandId = body.brand_id ?? 'brand_unknown'
+    const version = Number(body.version ?? 1)
+    const document = repository.publishDraft({
+      brandId,
+      version
+    })
+
+    if (!document) {
+      throw {
+        code: 'runtime_config_not_found',
+        hint: '请先保存对应版本的草稿配置',
+        message: '未找到可发布的草稿配置',
+        status: 404
+      }
+    }
+
+    return {
+      providerMeta: {
+        documentId: document.documentId,
+        provider: 'runtime-config-repository',
+        sourceMode: 'published'
+      },
+      publishedVersion: document.version,
+      published: true,
+      templateId: document.templateId
+    }
+  }
+
 export const createHttpRouteRegistry = ({
-  loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider()
+  repository = createDefaultRuntimeConfigRepository(),
+  loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider({
+    repository
+  })
 } = {}) => ({
   'health.check': createHealthCheckHandler(),
   'auth.wechat.login': createAuthWechatLoginHandler(),
   'runtime-config.get': createRuntimeConfigHandler({
     loadPreviewRuntimeConfig
+  }),
+  'runtime-config.publish': createRuntimeConfigPublishHandler({
+    repository
+  }),
+  'runtime-config.save-draft': createRuntimeConfigSaveDraftHandler({
+    repository
+  }),
+  'runtime-config.versions': createRuntimeConfigVersionsHandler({
+    repository
   }),
   'events.collect': createCollectEndpoint(),
   'events.collect-batch': createCollectBatchEndpoint()

@@ -6,6 +6,9 @@ export const HTTP_ROUTE_IDS = [
   'auth.token.introspect',
   'auth.wechat.login',
   'runtime-config.get',
+  'runtime-config.versions',
+  'runtime-config.save-draft',
+  'runtime-config.publish',
   'events.collect',
   'events.collect-batch'
 ]
@@ -31,6 +34,34 @@ export const createCollectRequest = ({ brandId, event }) => ({
     event
   },
   routeId: 'events.collect'
+})
+
+export const createRuntimeConfigVersionsRequest = ({ brandId }) => ({
+  params: { brandId },
+  routeId: 'runtime-config.versions'
+})
+
+export const createRuntimeConfigSaveDraftRequest = ({
+  brandId,
+  runtimeConfig,
+  templateId,
+  version
+}) => ({
+  body: {
+    brand_id: brandId,
+    runtimeConfig,
+    templateId,
+    version
+  },
+  routeId: 'runtime-config.save-draft'
+})
+
+export const createRuntimeConfigPublishRequest = ({ brandId, version }) => ({
+  body: {
+    brand_id: brandId,
+    version
+  },
+  routeId: 'runtime-config.publish'
 })
 
 export const createCollectBatchRequest = ({ events }) => ({

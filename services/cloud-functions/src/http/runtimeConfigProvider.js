@@ -3,6 +3,7 @@ import {
   createPreviewRuntimeConfigServiceResponse
 } from '../../../../src/core/runtime-config/previewRuntimeConfigService.js'
 import { createCloudBasePreviewSeedAdapter } from './cloudbaseRuntimeConfigAdapter.js'
+import { createDefaultRuntimeConfigRepository } from './runtimeConfigRepository.js'
 
 export const createPreviewRuntimeConfigSeed = ({
   brandId,
@@ -24,9 +25,15 @@ export const createPreviewRuntimeConfigSeed = ({
 export const createPreviewRuntimeConfigProvider =
   ({
     loadPreviewSeed,
+    repository = createDefaultRuntimeConfigRepository(),
     env,
     fetchImpl,
     loadDraftSeed = async ({ brandId, draftVersion, sourceMode }) =>
+      repository.getDocument({
+        brandId,
+        sourceMode,
+        version: draftVersion
+      }) ??
       createPreviewRuntimeConfigSeed({
         brandId,
         draftVersion,
@@ -55,11 +62,11 @@ export const createPreviewRuntimeConfigProvider =
 
     return {
       ...createPreviewRuntimeConfigServiceResponse({
-        draftVersion: seed.draftVersion,
+        draftVersion: seed.draftVersion ?? seed.version ?? draftVersion,
         runtimeConfig,
         templateId: seed.templateId ?? mockPayload.templateId
       }),
-      draftVersion: seed.draftVersion,
+      draftVersion: seed.draftVersion ?? seed.version ?? draftVersion,
       providerMeta: seed.providerMeta,
       sourceMode: seed.sourceMode ?? sourceMode
     }

@@ -83,14 +83,11 @@ describe('http route registry', () => {
       })
     ).toEqual({
       draftVersion: 7,
-      providerMeta: {
-        provider: 'seed-factory',
-        sourceMode: 'draft'
-      },
+      providerMeta: undefined,
       runtimeConfig: {
         brand: {
-          name: 'brand_001 示例品牌',
-          slogan: '品牌预览骨架已连接'
+          name: '山雾茶社',
+          slogan: '春山新芽，慢火出香'
         },
         modules: ['hero', 'product-grid', 'coupon-strip'],
         themeVars: {
@@ -99,7 +96,76 @@ describe('http route registry', () => {
         }
       },
       sourceMode: 'draft',
-      templateId: 'preview-brand_001'
+      templateId: 'classic-landing'
+    })
+  })
+
+  it('lists runtime config versions through the repository contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(
+      registry['runtime-config.versions']({
+        params: {
+          brandId: 'brand_001'
+        }
+      })
+    ).toEqual({
+      brandId: 'brand_001',
+      draftVersions: [7, 6],
+      latestDraftVersion: 7,
+      latestPublishedVersion: 5,
+      publishedVersions: [5]
+    })
+  })
+
+  it('saves and publishes draft runtime configs through repository-backed handlers', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(
+      registry['runtime-config.save-draft']({
+        body: {
+          brand_id: 'brand_003',
+          runtimeConfig: {
+            brand: {
+              name: '新联调品牌',
+              slogan: '保存草稿用于发布'
+            },
+            modules: ['hero'],
+            themeVars: {
+              '--brand-accent': '#3b6857'
+            }
+          },
+          templateId: 'phase1-template',
+          version: 4
+        }
+      })
+    ).toEqual({
+      draftVersion: 4,
+      providerMeta: {
+        documentId: 'draft_brand_003_v4',
+        provider: 'runtime-config-repository',
+        sourceMode: 'draft'
+      },
+      saved: true,
+      templateId: 'phase1-template'
+    })
+
+    expect(
+      registry['runtime-config.publish']({
+        body: {
+          brand_id: 'brand_003',
+          version: 4
+        }
+      })
+    ).toEqual({
+      providerMeta: {
+        documentId: 'published_brand_003_v4',
+        provider: 'runtime-config-repository',
+        sourceMode: 'published'
+      },
+      publishedVersion: 4,
+      published: true,
+      templateId: 'phase1-template'
     })
   })
 
