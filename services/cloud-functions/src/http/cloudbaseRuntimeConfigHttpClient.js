@@ -152,6 +152,21 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             eventsCollection
           }
         }),
+      getBrandDailyRollups: async ({
+        brandId,
+        envId,
+        eventsCollection = 'events_raw',
+        limit = 7
+      }) =>
+        requestGateway({
+          action: 'getBrandDailyRollups',
+          body: {
+            brandId,
+            envId,
+            eventsCollection,
+            limit
+          }
+        }),
       getBrandTimeseriesMetrics: async ({
         brandId,
         envId,
@@ -167,6 +182,17 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             eventsCollection,
             granularity,
             limit
+          }
+        }),
+      getPlatformOverviewMetrics: async ({
+        envId,
+        eventsCollection = 'events_raw'
+      }) =>
+        requestGateway({
+          action: 'getPlatformOverviewMetrics',
+          body: {
+            envId,
+            eventsCollection
           }
         }),
       listTemplateGrants: async ({

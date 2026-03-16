@@ -221,6 +221,40 @@ describe('http route registry', () => {
     })
   })
 
+  it('queries brand daily rollups through the analytics contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('analytics.brand-daily-rollups')
+    expect(
+      registry['analytics.brand-daily-rollups']({
+        query: {
+          brandId: 'brand_001',
+          limit: 7
+        }
+      })
+    ).toEqual({
+      brandId: 'brand_001',
+      limit: 7,
+      rollups: [
+        {
+          brandId: 'brand_001',
+          date: '2026-03-16',
+          metrics: {
+            aiChatCount: 1,
+            couponUseCount: 0,
+            lotteryDrawCount: 0,
+            phoneBindCount: 1,
+            pv: 2,
+            quizCompleteCount: 1,
+            scanCount: 1,
+            uv: 2
+          },
+          totalEvents: 6
+        }
+      ]
+    })
+  })
+
   it('queries brand timeseries metrics through the analytics contract', () => {
     const registry = createHttpRouteRegistry()
 
@@ -254,6 +288,30 @@ describe('http route registry', () => {
           totalEvents: 6
         }
       ]
+    })
+  })
+
+  it('queries the platform overview through the analytics contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('analytics.platform-overview')
+    expect(registry['analytics.platform-overview']()).toEqual({
+      activeBrands: 2,
+      metrics: {
+        aiChatCount: 1,
+        couponUseCount: 0,
+        lotteryDrawCount: 0,
+        phoneBindCount: 1,
+        pv: 3,
+        quizCompleteCount: 1,
+        scanCount: 1,
+        uv: 3
+      },
+      topBrands: [
+        { brandId: 'brand_001', latestDate: '2026-03-16', totalEvents: 6 },
+        { brandId: 'brand_002', latestDate: '2026-03-16', totalEvents: 1 }
+      ],
+      totalEvents: 7
     })
   })
 

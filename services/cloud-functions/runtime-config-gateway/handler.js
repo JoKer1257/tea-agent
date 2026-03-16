@@ -376,6 +376,94 @@ const createBrandTimeseriesMetrics = ({
   }
 }
 
+const createBrandDailyRollups = ({
+  brandId,
+  eventDocuments,
+  limit = 7
+}) => {
+  const scopedDocuments = eventDocuments.filter(
+    (document) => document.brand_id === brandId && typeof document.timestamp === 'string'
+  )
+  const buckets = scopedDocuments.reduce((accumulator, document) => {
+    const date = document.timestamp.slice(0, 10)
+    const bucketDocuments = accumulator.get(date) ?? []
+    bucketDocuments.push(document)
+    accumulator.set(date, bucketDocuments)
+    return accumulator
+  }, new Map())
+
+  const rollups = [...buckets.entries()]
+    .sort(([leftDate], [rightDate]) => leftDate.localeCompare(rightDate))
+    .slice(-limit)
+    .map(([date, bucketDocuments]) => ({
+      brandId,
+      date,
+      metrics: {
+        aiChatCount: countByEvent(bucketDocuments, 'ai_chat'),
+        couponUseCount: countByEvent(bucketDocuments, 'coupon_use'),
+        lotteryDrawCount: countByEvent(bucketDocuments, 'lottery_draw'),
+        phoneBindCount: countByEvent(bucketDocuments, 'phone_bind'),
+        pv: countByEvent(bucketDocuments, 'page_view'),
+        quizCompleteCount: countByEvent(bucketDocuments, 'quiz_complete'),
+        scanCount: countByEvent(bucketDocuments, 'scan'),
+        uv: new Set(bucketDocuments.map((document) => document.user_id).filter(Boolean)).size
+      },
+      totalEvents: bucketDocuments.length
+    }))
+
+  return {
+    brandId,
+    limit,
+    rollups
+  }
+}
+
+const createPlatformOverviewMetrics = ({
+  eventDocuments
+}) => {
+  const brandBuckets = eventDocuments.reduce((accumulator, document) => {
+    if (!document.brand_id) {
+      return accumulator
+    }
+
+    const bucketDocuments = accumulator.get(document.brand_id) ?? []
+    bucketDocuments.push(document)
+    accumulator.set(document.brand_id, bucketDocuments)
+    return accumulator
+  }, new Map())
+
+  const metrics = {
+    aiChatCount: countByEvent(eventDocuments, 'ai_chat'),
+    couponUseCount: countByEvent(eventDocuments, 'coupon_use'),
+    lotteryDrawCount: countByEvent(eventDocuments, 'lottery_draw'),
+    phoneBindCount: countByEvent(eventDocuments, 'phone_bind'),
+    pv: countByEvent(eventDocuments, 'page_view'),
+    quizCompleteCount: countByEvent(eventDocuments, 'quiz_complete'),
+    scanCount: countByEvent(eventDocuments, 'scan'),
+    uv: new Set(eventDocuments.map((document) => document.user_id).filter(Boolean)).size
+  }
+
+  const topBrands = [...brandBuckets.entries()]
+    .map(([bucketBrandId, bucketDocuments]) => ({
+      brandId: bucketBrandId,
+      latestDate: [...bucketDocuments]
+        .map((document) => document.timestamp?.slice(0, 10))
+        .filter(Boolean)
+        .sort()
+        .at(-1) ?? null,
+      totalEvents: bucketDocuments.length
+    }))
+    .sort((left, right) => right.totalEvents - left.totalEvents)
+    .slice(0, 3)
+
+  return {
+    activeBrands: brandBuckets.size,
+    metrics,
+    topBrands,
+    totalEvents: eventDocuments.length
+  }
+}
+
 const createAdminActivityItems = ({
   brandId,
   brandDocuments,
@@ -642,6 +730,25 @@ const createGatewayActionHandler = ({
     })
   }
 
+  if (action === 'getBrandDailyRollups') {
+    if (!brandId) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'brandId 为必填参数'
+      })
+    }
+
+    const result = await eventsCollection.where({ brand_id: brandId }).get()
+
+    return createSuccessResponse({
+      data: createBrandDailyRollups({
+        brandId,
+        eventDocuments: toArray(result?.data),
+        limit: Number(body.limit ?? 7)
+      })
+    })
+  }
+
   if (action === 'getBrandTimeseriesMetrics') {
     if (!brandId) {
       return createErrorResponse({
@@ -658,6 +765,16 @@ const createGatewayActionHandler = ({
         eventDocuments: toArray(result?.data),
         granularity: body.granularity ?? 'hour',
         limit: Number(body.limit ?? 6)
+      })
+    })
+  }
+
+  if (action === 'getPlatformOverviewMetrics') {
+    const result = await eventsCollection.where({}).get()
+
+    return createSuccessResponse({
+      data: createPlatformOverviewMetrics({
+        eventDocuments: toArray(result?.data)
       })
     })
   }

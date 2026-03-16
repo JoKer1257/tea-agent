@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   HTTP_ROUTE_IDS,
+  createBrandDailyRollupsRequest,
   createBrandOverviewMetricsRequest,
   createCollectBatchRequest,
   createCollectRequest,
+  createPlatformOverviewRequest,
   createRuntimeConfigPublishRequest,
   createRuntimeConfigRollbackRequest,
   createRuntimeConfigRequest,
@@ -18,8 +20,10 @@ describe('cloud functions http skeleton', () => {
       'health.check',
       'auth.token.introspect',
       'auth.wechat.login',
+      'analytics.brand-daily-rollups',
       'analytics.brand-overview',
       'analytics.brand-timeseries',
+      'analytics.platform-overview',
       'brands.list',
       'template-grants.list',
       'template-grants.update-status',
@@ -54,6 +58,15 @@ describe('cloud functions http skeleton', () => {
     expect(createBrandOverviewMetricsRequest({ brandId: 'brand_001' })).toEqual({
       query: { brandId: 'brand_001' },
       routeId: 'analytics.brand-overview'
+    })
+
+    expect(createBrandDailyRollupsRequest({ brandId: 'brand_001', limit: 7 })).toEqual({
+      query: { brandId: 'brand_001', limit: 7 },
+      routeId: 'analytics.brand-daily-rollups'
+    })
+
+    expect(createPlatformOverviewRequest()).toEqual({
+      routeId: 'analytics.platform-overview'
     })
 
     expect(

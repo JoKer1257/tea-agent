@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  createBrandDailyRollups,
+  createDefaultBrandMetricsRollupRepository,
+  createPlatformOverviewMetrics
+} from '../brandMetricsRollupRepository.js'
+
+describe('brand metrics rollup repository', () => {
+  it('creates stable daily rollups for a brand', () => {
+    expect(
+      createBrandDailyRollups({
+        brandId: 'brand_001',
+        limit: 7,
+        records: [
+          { brand_id: 'brand_001', event: 'page_view', timestamp: '2026-03-15T09:00:00Z', user_id: 'usr_1' },
+          { brand_id: 'brand_001', event: 'scan', timestamp: '2026-03-15T09:30:00Z', user_id: 'usr_1' },
+          { brand_id: 'brand_001', event: 'ai_chat', timestamp: '2026-03-16T10:00:00Z', user_id: 'usr_2' },
+          { brand_id: 'brand_002', event: 'page_view', timestamp: '2026-03-16T10:05:00Z', user_id: 'usr_9' }
+        ]
+      })
+    ).toEqual({
+      brandId: 'brand_001',
+      limit: 7,
+      rollups: [
+        {
+          brandId: 'brand_001',
+          date: '2026-03-15',
+          metrics: {
+            aiChatCount: 0,
+            couponUseCount: 0,
+            lotteryDrawCount: 0,
+            phoneBindCount: 0,
+            pv: 1,
+            quizCompleteCount: 0,
+            scanCount: 1,
+            uv: 1
+          },
+          totalEvents: 2
+        },
+        {
+          brandId: 'brand_001',
+          date: '2026-03-16',
+          metrics: {
+            aiChatCount: 1,
+            couponUseCount: 0,
+            lotteryDrawCount: 0,
+            phoneBindCount: 0,
+            pv: 0,
+            quizCompleteCount: 0,
+            scanCount: 0,
+            uv: 1
+          },
+          totalEvents: 1
+        }
+      ]
+    })
+  })
+
+  it('creates a platform overview from raw events', () => {
+    expect(
+      createPlatformOverviewMetrics({
+        records: [
+          { brand_id: 'brand_001', event: 'page_view', timestamp: '2026-03-15T09:00:00Z', user_id: 'usr_1' },
+          { brand_id: 'brand_001', event: 'scan', timestamp: '2026-03-15T09:30:00Z', user_id: 'usr_1' },
+          { brand_id: 'brand_001', event: 'ai_chat', timestamp: '2026-03-16T10:00:00Z', user_id: 'usr_2' },
+          { brand_id: 'brand_002', event: 'page_view', timestamp: '2026-03-16T10:05:00Z', user_id: 'usr_9' }
+        ]
+      })
+    ).toEqual({
+      activeBrands: 2,
+      metrics: {
+        aiChatCount: 1,
+        couponUseCount: 0,
+        lotteryDrawCount: 0,
+        phoneBindCount: 0,
+        pv: 2,
+        quizCompleteCount: 0,
+        scanCount: 1,
+        uv: 3
+      },
+      topBrands: [
+        { brandId: 'brand_001', latestDate: '2026-03-16', totalEvents: 3 },
+        { brandId: 'brand_002', latestDate: '2026-03-16', totalEvents: 1 }
+      ],
+      totalEvents: 4
+    })
+  })
+
+  it('provides stable demo rollups and platform summary', () => {
+    const repository = createDefaultBrandMetricsRollupRepository()
+
+    expect(repository.getBrandDailyRollups({ brandId: 'brand_001', limit: 7 })).toEqual({
+      brandId: 'brand_001',
+      limit: 7,
+      rollups: [
+        {
+          brandId: 'brand_001',
+          date: '2026-03-16',
+          metrics: {
+            aiChatCount: 1,
+            couponUseCount: 0,
+            lotteryDrawCount: 0,
+            phoneBindCount: 1,
+            pv: 2,
+            quizCompleteCount: 1,
+            scanCount: 1,
+            uv: 2
+          },
+          totalEvents: 6
+        }
+      ]
+    })
+
+    expect(repository.getPlatformOverview()).toEqual({
+      activeBrands: 2,
+      metrics: {
+        aiChatCount: 1,
+        couponUseCount: 0,
+        lotteryDrawCount: 0,
+        phoneBindCount: 1,
+        pv: 3,
+        quizCompleteCount: 1,
+        scanCount: 1,
+        uv: 3
+      },
+      topBrands: [
+        { brandId: 'brand_001', latestDate: '2026-03-16', totalEvents: 6 },
+        { brandId: 'brand_002', latestDate: '2026-03-16', totalEvents: 1 }
+      ],
+      totalEvents: 7
+    })
+  })
+})

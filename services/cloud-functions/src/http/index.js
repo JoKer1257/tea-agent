@@ -5,8 +5,10 @@ export const HTTP_ROUTE_IDS = [
   'health.check',
   'auth.token.introspect',
   'auth.wechat.login',
+  'analytics.brand-daily-rollups',
   'analytics.brand-overview',
   'analytics.brand-timeseries',
+  'analytics.platform-overview',
   'brands.list',
   'template-grants.list',
   'template-grants.update-status',
@@ -45,6 +47,14 @@ export const createBrandOverviewMetricsRequest = ({ brandId }) => ({
   routeId: 'analytics.brand-overview'
 })
 
+export const createBrandDailyRollupsRequest = ({ brandId, limit = 7 }) => ({
+  query: {
+    brandId,
+    limit
+  },
+  routeId: 'analytics.brand-daily-rollups'
+})
+
 export const createBrandTimeseriesMetricsRequest = ({
   brandId,
   granularity = 'hour',
@@ -56,6 +66,10 @@ export const createBrandTimeseriesMetricsRequest = ({
     limit
   },
   routeId: 'analytics.brand-timeseries'
+})
+
+export const createPlatformOverviewRequest = () => ({
+  routeId: 'analytics.platform-overview'
 })
 
 export const createTemplateGrantsRequest = ({ brandId }) => ({

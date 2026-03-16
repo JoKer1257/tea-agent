@@ -687,6 +687,76 @@ describe('cloudbase runtime config http client', () => {
     )
   })
 
+  it('queries brand daily rollups through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          brandId: 'brand_001',
+          limit: 7,
+          rollups: [
+            {
+              brandId: 'brand_001',
+              date: '2026-03-16',
+              metrics: {
+                pv: 2,
+                scanCount: 1,
+                uv: 2
+              },
+              totalEvents: 4
+            }
+          ]
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await expect(
+      client.getBrandDailyRollups({
+        brandId: 'brand_001',
+        eventsCollection: 'events_raw',
+        limit: 7
+      })
+    ).resolves.toEqual({
+      brandId: 'brand_001',
+      limit: 7,
+      rollups: [
+        {
+          brandId: 'brand_001',
+          date: '2026-03-16',
+          metrics: {
+            pv: 2,
+            scanCount: 1,
+            uv: 2
+          },
+          totalEvents: 4
+        }
+      ]
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'getBrandDailyRollups',
+          brandId: 'brand_001',
+          envId: undefined,
+          eventsCollection: 'events_raw',
+          limit: 7
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
+
   it('queries brand timeseries metrics through the shared gateway client', async () => {
     const fetchImpl = vi.fn(async () => ({
       json: async () => ({
@@ -754,6 +824,74 @@ describe('cloudbase runtime config http client', () => {
           eventsCollection: 'events_raw',
           granularity: 'hour',
           limit: 6
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
+
+  it('queries platform overview metrics through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          activeBrands: 2,
+          metrics: {
+            aiChatCount: 1,
+            pv: 3,
+            scanCount: 1,
+            uv: 3
+          },
+          topBrands: [
+            {
+              brandId: 'brand_001',
+              latestDate: '2026-03-16',
+              totalEvents: 6
+            }
+          ],
+          totalEvents: 7
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await expect(
+      client.getPlatformOverviewMetrics({
+        eventsCollection: 'events_raw'
+      })
+    ).resolves.toEqual({
+      activeBrands: 2,
+      metrics: {
+        aiChatCount: 1,
+        pv: 3,
+        scanCount: 1,
+        uv: 3
+      },
+      topBrands: [
+        {
+          brandId: 'brand_001',
+          latestDate: '2026-03-16',
+          totalEvents: 6
+        }
+      ],
+      totalEvents: 7
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'getPlatformOverviewMetrics',
+          envId: undefined,
+          eventsCollection: 'events_raw'
         }),
         headers: {
           'Content-Type': 'application/json'

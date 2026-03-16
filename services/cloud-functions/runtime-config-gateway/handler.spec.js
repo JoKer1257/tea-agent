@@ -286,6 +286,108 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('queries brand daily rollups from the raw events collection', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase({
+          events_raw: [
+            {
+              brand_id: 'brand_001',
+              event: 'page_view',
+              timestamp: '2026-03-15T09:00:00Z',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'scan',
+              timestamp: '2026-03-15T09:30:00Z',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'ai_chat',
+              timestamp: '2026-03-16T10:00:00Z',
+              user_id: 'usr_2'
+            }
+          ]
+        })
+    })
+
+    await expect(
+      handler({
+        action: 'getBrandDailyRollups',
+        brandId: 'brand_001',
+        eventsCollection: 'events_raw',
+        limit: 7
+      })
+    ).resolves.toMatchObject({
+      data: {
+        brandId: 'brand_001',
+        limit: 7,
+        rollups: [
+          expect.objectContaining({
+            brandId: 'brand_001',
+            date: '2026-03-15',
+            totalEvents: 2
+          }),
+          expect.objectContaining({
+            brandId: 'brand_001',
+            date: '2026-03-16',
+            totalEvents: 1
+          })
+        ]
+      },
+      success: true
+    })
+  })
+
+  it('queries platform overview metrics from the raw events collection', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase({
+          events_raw: [
+            {
+              brand_id: 'brand_001',
+              event: 'page_view',
+              timestamp: '2026-03-15T09:00:00Z',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_001',
+              event: 'scan',
+              timestamp: '2026-03-15T09:30:00Z',
+              user_id: 'usr_1'
+            },
+            {
+              brand_id: 'brand_002',
+              event: 'ai_chat',
+              timestamp: '2026-03-16T10:00:00Z',
+              user_id: 'usr_9'
+            }
+          ]
+        })
+    })
+
+    await expect(
+      handler({
+        action: 'getPlatformOverviewMetrics',
+        eventsCollection: 'events_raw'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        activeBrands: 2,
+        metrics: expect.objectContaining({
+          aiChatCount: 1,
+          pv: 1,
+          scanCount: 1,
+          uv: 2
+        }),
+        totalEvents: 3
+      },
+      success: true
+    })
+  })
+
   it('rolls back a published version into the next published namespace', async () => {
     const handler = createGatewayActionHandler({
       getDatabase: () =>

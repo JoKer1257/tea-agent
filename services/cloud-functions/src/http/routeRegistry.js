@@ -3,6 +3,7 @@ import { createDefaultAdminActivityRepository } from './adminActivityRepository.
 import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
 import { createDefaultEventsRepository } from './eventsRepository.js'
 import { createDefaultBrandMetricsRepository } from './brandMetricsRepository.js'
+import { createDefaultBrandMetricsRollupRepository } from './brandMetricsRollupRepository.js'
 import { createDefaultBrandMetricsTimeseriesRepository } from './brandMetricsTimeseriesRepository.js'
 import {
   assertTemplateGrantActive,
@@ -62,6 +63,19 @@ const createBrandTimeseriesMetricsHandler =
       granularity: query.granularity,
       limit: Number(query.limit ?? 6)
     })
+
+const createBrandDailyRollupsHandler =
+  ({ brandMetricsRollupRepository }) =>
+  ({ query = {} }) =>
+    brandMetricsRollupRepository.getBrandDailyRollups({
+      brandId: query.brandId,
+      limit: Number(query.limit ?? 7)
+    })
+
+const createPlatformOverviewHandler =
+  ({ brandMetricsRollupRepository }) =>
+  () =>
+    brandMetricsRollupRepository.getPlatformOverview()
 
 const createAdminActivityListHandler =
   ({ adminActivityRepository }) =>
@@ -285,6 +299,7 @@ export const createHttpRouteRegistry = ({
   brandCatalogRepository = createDefaultBrandCatalogRepository(),
   eventsRepository = createDefaultEventsRepository(),
   brandMetricsRepository = createDefaultBrandMetricsRepository(),
+  brandMetricsRollupRepository = createDefaultBrandMetricsRollupRepository(),
   brandMetricsTimeseriesRepository = createDefaultBrandMetricsTimeseriesRepository(),
   repository = createDefaultRuntimeConfigRepository(),
   templateGrantRepository = createDefaultTemplateGrantRepository(),
@@ -299,6 +314,12 @@ export const createHttpRouteRegistry = ({
   }),
   'analytics.brand-overview': createBrandOverviewMetricsHandler({
     brandMetricsRepository
+  }),
+  'analytics.brand-daily-rollups': createBrandDailyRollupsHandler({
+    brandMetricsRollupRepository
+  }),
+  'analytics.platform-overview': createPlatformOverviewHandler({
+    brandMetricsRollupRepository
   }),
   'analytics.brand-timeseries': createBrandTimeseriesMetricsHandler({
     brandMetricsTimeseriesRepository
