@@ -37,10 +37,18 @@
             <h2 class="font-heading text-[32px] font-medium tracking-[0.15em] text-[var(--theme-primary)] mb-6">
               {{ resultData.userType }}
             </h2>
-            <div class="w-8 h-[1px] bg-[var(--theme-accent)] mb-6 opacity-60" />
+          <div class="w-8 h-[1px] bg-[var(--theme-accent)] mb-6 opacity-60" />
             <p class="font-body text-[14px] leading-[2.4] text-[var(--theme-text-main)]/90 text-justify tracking-wide indent-7">
               {{ resultData.description }}
             </p>
+            <div class="mt-6 rounded-sm border border-[var(--theme-accent)]/20 bg-white/40 px-4 py-3 text-left">
+              <p class="text-[11px] tracking-[0.18em] text-[var(--theme-accent)]">本次 AI 纪要已归档</p>
+              <p class="mt-2 text-[12px] leading-6 text-[var(--theme-text-sub)]">
+                最近提交时间 {{ latestSessionSummary.submittedAt }}
+                <span class="mx-2">·</span>
+                已累计归档 {{ latestSessionSummary.totalSessions }} 次问卷结果
+              </p>
+            </div>
           </div>
 
           <!-- Product Pairings -->
@@ -121,8 +129,13 @@ const productImages = computed(() => brandStore.config.productImages)
 const isLoading = ref(false)
 const resultData = computed(() => flowStore.aiResult)
 const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+const latestSessionSummary = computed(() => ({
+  submittedAt: flowStore.lastSubmittedAt || '刚刚',
+  totalSessions: flowStore.aiSessions.length || 1
+}))
 
 onMounted(() => {
+  flowStore.hydrateAiSessions()
   // If user accesses directly without data, fallback
   if (!resultData.value.userType) {
     flowStore.setAiResult({

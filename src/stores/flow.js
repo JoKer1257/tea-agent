@@ -1,5 +1,11 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
+import {
+    createAiSessionArchiveEntry,
+    mergeAiSessionArchive,
+    readAiSessionArchive,
+    writeAiSessionArchive
+} from './flowSessionArchive'
 
 // Ensure axios uses the correct backend base URL (FastAPI runs on 8000 by default)
 const apiClient = axios.create({
@@ -21,6 +27,9 @@ export const useFlowStore = defineStore('flow', {
             description: '',  // e.g. '你偏好轻盈细腻的茶香'
             skus: []          // Recommended products
         },
+        aiSessions: [],
+        lastAiSessionId: '',
+        lastSubmittedAt: '',
         // Lottery Result
         lotteryResult: {
             prizeId: null,
@@ -39,16 +48,40 @@ export const useFlowStore = defineStore('flow', {
         setAiResult(result) {
             this.aiResult = result
         },
+        hydrateAiSessions(storage = globalThis.localStorage) {
+            this.aiSessions = readAiSessionArchive({ storage })
+        },
         setLotteryResult(result) {
             this.lotteryResult = result
         },
         setPhone(phone) {
             this.userInfo.phone = phone
         },
-        async submitQuizToAi(brandId = 1) {
+        archiveAiSession({ brandId, storage = globalThis.localStorage, submittedAt = new Date().toISOString() }) {
+            const entry = createAiSessionArchiveEntry({
+                answers: this.quizAnswers,
+                brandId,
+                result: this.aiResult,
+                submittedAt
+            })
+            const sessions = mergeAiSessionArchive({
+                entry,
+                sessions: this.aiSessions
+            })
+
+            this.aiSessions = sessions
+            this.lastAiSessionId = entry.sessionId
+            this.lastSubmittedAt = entry.submittedAt
+            writeAiSessionArchive({
+                sessions,
+                storage
+            })
+
+            return entry
+        },
+        async submitQuizToAi(brandId = 1, { client = apiClient, storage = globalThis.localStorage } = {}) {
             try {
-                // Call the FastAPI endpoint we just created
-                const response = await apiClient.post('/ai/analyze-taste', {
+                const response = await client.post('/ai/analyze-taste', {
                     brand_id: brandId,
                     q1: this.quizAnswers.q1,
                     q2: this.quizAnswers.q2,
@@ -60,6 +93,7 @@ export const useFlowStore = defineStore('flow', {
                     description: response.data.description,
                     skus: []
                 })
+                this.archiveAiSession({ brandId, storage })
                 return true
             } catch (error) {
                 console.error("AI Request failed:", error)
@@ -69,6 +103,7 @@ export const useFlowStore = defineStore('flow', {
                     description: '茶童偶感风寒，未能即刻研判。这杯清茗，愿能为您扫落今日的纷扰。',
                     skus: []
                 })
+                this.archiveAiSession({ brandId, storage })
                 return false
             }
         },
@@ -77,6 +112,8 @@ export const useFlowStore = defineStore('flow', {
             this.aiResult = { userType: '', description: '', skus: [] }
             this.lotteryResult = { prizeId: null, prizeName: '', isWin: false }
             this.userInfo = { phone: '' }
+            this.lastAiSessionId = ''
+            this.lastSubmittedAt = ''
         }
     }
 })
