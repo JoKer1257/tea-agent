@@ -32,6 +32,8 @@ const message = ref('')
 const selectedBrandLabel = computed(
   () => brandOptions.find((option) => option.value === selectedBrandId.value)?.label ?? ''
 )
+const revokedGrants = computed(() => grants.value.filter((grant) => grant.status === 'revoked'))
+const activeGrantCount = computed(() => grants.value.filter((grant) => grant.status === 'active').length)
 
 const reload = async () => {
   loading.value = true
@@ -84,6 +86,28 @@ onMounted(async () => {
     <section v-if="loading" class="template-grants-page__panel">正在加载模板授权</section>
 
     <section v-else class="template-grants-page__grid">
+      <section class="template-grants-page__panel template-grants-page__panel--impact">
+        <p class="template-grants-page__impact-title">发布影响提示</p>
+        <p class="template-grants-page__meta">
+          当前品牌共有 {{ activeGrantCount }} 个可用模板，已吊销模板 {{ revokedGrants.length }} 个。
+        </p>
+        <p class="template-grants-page__meta">
+          后续使用这些模板发布会被拦截，建议先恢复授权或切换到其他模板。
+        </p>
+        <div v-if="revokedGrants.length" class="template-grants-page__impact-list">
+          <article
+            v-for="grant in revokedGrants"
+            :key="grant.templateId"
+            :data-testid="`template-grant-impact-${grant.templateId}`"
+            class="template-grants-page__impact-item"
+          >
+            <strong class="template-grants-page__impact-name">{{ grant.templateName }}</strong>
+            <span class="template-grants-page__impact-detail">
+              模板 ID：{{ grant.templateId }} · 当前为吊销状态
+            </span>
+          </article>
+        </div>
+      </section>
       <section v-if="message" class="template-grants-page__panel template-grants-page__panel--message">
         <p data-testid="template-grant-result-message" class="template-grants-page__meta">{{ message }}</p>
       </section>
@@ -170,9 +194,44 @@ onMounted(async () => {
   margin-bottom: 16px;
 }
 
+.template-grants-page__panel--impact {
+  gap: 8px;
+}
+
 .template-grants-page__grid {
   display: grid;
   gap: 16px;
+}
+
+.template-grants-page__impact-title {
+  margin: 0;
+  color: #24392a;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.template-grants-page__impact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.template-grants-page__impact-item {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff7f2;
+  border: 1px solid rgba(188, 97, 30, 0.16);
+}
+
+.template-grants-page__impact-name {
+  color: #24392a;
+}
+
+.template-grants-page__impact-detail {
+  color: #80543f;
+  font-size: 12px;
 }
 
 .template-grants-page__badge {

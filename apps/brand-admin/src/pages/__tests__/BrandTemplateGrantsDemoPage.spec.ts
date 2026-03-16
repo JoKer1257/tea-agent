@@ -27,4 +27,17 @@ describe('brand template grants demo page', () => {
     expect(wrapper.text()).toContain('flash-sale')
     expect(wrapper.text()).toContain('active')
   })
+
+  it('shows a publish impact summary for revoked template grants', async () => {
+    const wrapper = mount(BrandTemplateGrantsDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="template-grant-toggle-flash-sale"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('发布影响提示')
+    expect(wrapper.text()).toContain('后续使用这些模板发布会被拦截')
+    expect(wrapper.text()).toContain('模板授权已更新 · flash-sale -> revoked')
+    expect(wrapper.text()).toContain('快闪促销模板')
+  })
 })
