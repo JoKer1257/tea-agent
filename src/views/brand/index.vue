@@ -123,18 +123,29 @@ import { useBrandStore } from '@/stores/brand'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
 import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 import { createBrandHomeContent } from '@/core/runtime-config/brandHomeContent'
+import { createRuntimePageEventTracker } from '@/core/events/runtimeEventTracker'
 
 const route = useRoute()
 const router = useRouter()
 const brandStore = useBrandStore()
 const brandId = computed(() => route.params.id)
+const runtimePageEventTracker = createRuntimePageEventTracker()
 
 watch(
   () => route.params.id,
   async (nextBrandId) => {
-    await ensureBrandRouteState({
+    const isReady = await ensureBrandRouteState({
       brandId: nextBrandId,
       brandStore
+    })
+
+    if (!isReady) return
+
+    await runtimePageEventTracker.trackPageView({
+      brandId: String(nextBrandId),
+      pageKey: 'brand-home',
+      routePath: route.fullPath,
+      runtimeModules: brandStore.runtimeModules
     })
   },
   { immediate: true }

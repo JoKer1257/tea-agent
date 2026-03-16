@@ -85,12 +85,13 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFlowStore } from '@/stores/flow'
 import { useBrandStore } from '@/stores/brand'
 import AppCard from '@/components/common/AppCard.vue'
 import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
+import { createRuntimePageEventTracker } from '@/core/events/runtimeEventTracker'
 
 const router = useRouter()
 const flowStore = useFlowStore()
@@ -104,6 +105,20 @@ const moduleAvailability = computed(() => createBrandModuleAvailability(brandSto
 const quizModuleBlocked = computed(
   () => brandStore.runtimeModules.length > 0 && !moduleAvailability.value.showQuizAction
 )
+const runtimePageEventTracker = createRuntimePageEventTracker()
+
+onMounted(async () => {
+  if (quizModuleBlocked.value || !brandStore.brandId) {
+    return
+  }
+
+  await runtimePageEventTracker.trackPageView({
+    brandId: String(brandStore.brandId),
+    pageKey: 'quiz-page',
+    routePath: '/quiz',
+    runtimeModules: brandStore.runtimeModules
+  })
+})
 
 const questions = [
   {

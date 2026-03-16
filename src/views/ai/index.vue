@@ -135,12 +135,14 @@ import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
+import { createRuntimePageEventTracker } from '@/core/events/runtimeEventTracker'
 
 const route = useRoute()
 const router = useRouter()
 const brandStore = useBrandStore()
 const brandId = computed(() => route.params.id)
 const moduleUnavailable = ref(false)
+const runtimePageEventTracker = createRuntimePageEventTracker()
 
 watch(
   () => route.params.id,
@@ -155,6 +157,12 @@ watch(
     })
     if (isReady) {
       moduleUnavailable.value = false
+      await runtimePageEventTracker.trackPageView({
+        brandId: String(nextBrandId),
+        pageKey: 'ai-page',
+        routePath: route.fullPath,
+        runtimeModules: brandStore.runtimeModules
+      })
     }
   },
   { immediate: true }
