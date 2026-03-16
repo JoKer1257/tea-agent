@@ -90,14 +90,24 @@
         <div class="text-[var(--theme-primary)] text-base">🍵</div>
         <span class="text-[10px] font-serif tracking-tighter">寻茶</span>
       </div>
-      <div class="flex flex-col items-center gap-1 opacity-40" @click="router.push(`/brand/${brandId}/ai`)">
+      <button
+        class="flex flex-col items-center gap-1 transition-opacity"
+        :class="moduleAvailability.showAiAction ? 'opacity-40' : 'opacity-20 cursor-not-allowed'"
+        type="button"
+        @click="navigateToBrandModule('/ai', moduleAvailability.showAiAction)"
+      >
         <div class="text-[var(--theme-primary)] text-base">📜</div>
         <span class="text-[10px] font-serif tracking-tighter text-gray-400">茶经</span>
-      </div>
-      <div class="flex flex-col items-center gap-1 opacity-40" @click="router.push(`/brand/${brandId}/lottery`)">
+      </button>
+      <button
+        class="flex flex-col items-center gap-1 transition-opacity"
+        :class="moduleAvailability.showLotteryAction ? 'opacity-40' : 'opacity-20 cursor-not-allowed'"
+        type="button"
+        @click="navigateToBrandModule('/lottery', moduleAvailability.showLotteryAction)"
+      >
         <div class="text-[var(--theme-primary)] text-base">🧧</div>
         <span class="text-[10px] font-serif tracking-tighter text-gray-400">福礼</span>
-      </div>
+      </button>
       <div class="flex flex-col items-center gap-1 opacity-40" @click="router.push('/user')">
         <div class="text-[var(--theme-primary)] text-base">👤</div>
         <span class="text-[10px] font-serif tracking-tighter text-gray-400">自省</span>
@@ -111,6 +121,7 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { ensureBrandRouteState } from '@/core/runtime-config/brandRouteEntry'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 import { createBrandHomeContent } from '@/core/runtime-config/brandHomeContent'
 
 const route = useRoute()
@@ -145,6 +156,13 @@ const homeContent = computed(() =>
     skus: displaySkus.value
   })
 )
+
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+
+const navigateToBrandModule = (modulePath, enabled) => {
+  if (!enabled) return
+  router.push(`/brand/${brandId.value}${modulePath}`)
+}
 </script>
 
 <style scoped>

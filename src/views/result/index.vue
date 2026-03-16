@@ -88,12 +88,16 @@
             领取典藏体验券
           </app-button>
           <button
+            v-if="moduleAvailability.showGiftAction"
             class="font-body text-[13px] tracking-widest text-[var(--theme-text-sub)] hover:text-[var(--theme-text-main)] transition-colors py-2"
           >
             前往线上茶铺
           </button>
           <p v-if="!moduleAvailability.showLotteryAction" class="text-center font-body text-[12px] text-[var(--theme-text-sub)]/70">
             当前品牌尚未开放抽签礼遇，稍后可返回首页查看其他活动。
+          </p>
+          <p v-if="!moduleAvailability.showGiftAction" class="text-center font-body text-[12px] text-[var(--theme-text-sub)]/70">
+            当前品牌尚未开放茶礼模块，暂时无法继续前往线上茶铺。
           </p>
         </div>
       </div>

@@ -23,4 +23,16 @@ describe('brand module availability', () => {
       showTraceInfo: true
     })
   })
+
+  it('exposes gift and lottery actions when the corresponding modules are enabled', () => {
+    expect(
+      createBrandModuleAvailability(['hero', 'product-grid', 'gift', 'lottery'])
+    ).toEqual({
+      hasAnyBusinessModule: true,
+      showAiAction: false,
+      showGiftAction: true,
+      showLotteryAction: true,
+      showTraceInfo: false
+    })
+  })
 })

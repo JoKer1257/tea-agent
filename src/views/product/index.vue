@@ -128,10 +128,16 @@
         >
           书房咨询
         </app-button>
-        <app-button class="flex-1" type="primary">
-          结缘此茶
+        <app-button class="flex-1" :type="moduleAvailability.showGiftAction ? 'primary' : 'outline'">
+          {{ moduleAvailability.showGiftAction ? '结缘此茶' : '茶礼功能暂未开放' }}
         </app-button>
       </div>
+      <p
+        v-if="!moduleAvailability.showGiftAction"
+        class="mt-3 text-center text-[12px] text-[var(--theme-text-sub)]/70"
+      >
+        当前品牌还没有启用茶礼模块，暂时无法直接在线结缘。
+      </p>
     </div>
 
   </div>
