@@ -12,12 +12,16 @@ const createInMemoryDatabase = (seedCollections = {}) => {
     Object.entries({
       brand_runtime_configs: [],
       brand_template_grants: [],
+      brands: [],
       ...seedCollections
     }).map(([collectionName, documents]) => [
       collectionName,
       new Map(
         documents.map((document) => [
-          document.documentId ?? document._id ?? `${document.brandId}_${document.templateId}`,
+          document.documentId ??
+            document._id ??
+            document.brandId ??
+            `${document.brandId}_${document.templateId}`,
           document
         ])
       )
@@ -167,10 +171,23 @@ describe('runtime-config gateway handler', () => {
     const handler = createGatewayActionHandler({
       getDatabase: () =>
         createInMemoryDatabase({
+          brands: [
+            {
+              brandId: 'brand_001',
+              brandName: '山雾茶社',
+              status: 'active',
+              templateId: 'classic-landing'
+            },
+            {
+              brandId: 'brand_002',
+              brandName: '潮汐茶铺',
+              status: 'active',
+              templateId: 'coastal-story'
+            }
+          ],
           brand_runtime_configs: [
           {
             brandId: 'brand_001',
-            brandName: '山雾茶社',
             documentId: 'draft_brand_001_v7',
             sourceMode: 'draft',
             templateId: 'classic-landing',
@@ -190,7 +207,6 @@ describe('runtime-config gateway handler', () => {
           },
           {
             brandId: 'brand_002',
-            brandName: '潮汐茶铺',
             documentId: 'draft_brand_002_v3',
             sourceMode: 'draft',
             templateId: 'coastal-story',

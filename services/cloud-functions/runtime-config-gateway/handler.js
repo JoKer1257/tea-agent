@@ -1,5 +1,6 @@
 const DEFAULT_COLLECTION = 'brand_runtime_configs'
 const DEFAULT_TEMPLATE_GRANT_COLLECTION = 'brand_template_grants'
+const DEFAULT_BRAND_COLLECTION = 'brands'
 const DEFAULT_TEMPLATE_GRANTS = {
   brand_001: [
     {
@@ -173,6 +174,45 @@ const createBrandCatalogSummary = ({ documents }) => {
   }
 }
 
+const createBrandCatalogSummaryFromCollections = ({
+  brandDocuments,
+  runtimeDocuments
+}) => {
+  const runtimeDocumentsByBrand = runtimeDocuments.reduce((accumulator, document) => {
+    if (!document?.brandId) {
+      return accumulator
+    }
+
+    const bucket = accumulator.get(document.brandId) ?? []
+    bucket.push(document)
+    accumulator.set(document.brandId, bucket)
+    return accumulator
+  }, new Map())
+
+  const brands = brandDocuments
+    .map((brand) => {
+      const versions = createVersionSummary({
+        brandId: brand.brandId,
+        documents: runtimeDocumentsByBrand.get(brand.brandId) ?? []
+      })
+
+      return {
+        brandId: brand.brandId,
+        brandName: brand.brandName ?? `${brand.brandId} 品牌`,
+        latestDraftVersion: versions.latestDraftVersion,
+        latestPublishedVersion: versions.latestPublishedVersion,
+        status: brand.status ?? 'active',
+        templateId: brand.templateId ?? 'unknown-template'
+      }
+    })
+    .sort((left, right) => left.brandId.localeCompare(right.brandId))
+
+  return {
+    brands,
+    total: brands.length
+  }
+}
+
 const createDraftDocument = ({ body, brandId, collection, now }) => {
   const version = Number(body.version ?? 1)
   const runtimeConfig = body.runtimeConfig ?? {}
@@ -221,6 +261,7 @@ const createGatewayActionHandler = ({
   const collection = body.collection ?? DEFAULT_COLLECTION
   const templateGrantCollectionName =
     body.templateGrantCollection ?? DEFAULT_TEMPLATE_GRANT_COLLECTION
+  const brandCollectionName = body.brandCollection ?? DEFAULT_BRAND_COLLECTION
   const brandId = body.brandId ?? body.brand_id
   const documentId =
     body.documentId ??
@@ -234,6 +275,7 @@ const createGatewayActionHandler = ({
   const db = getDatabase()
   const runtimeCollection = db.collection(collection)
   const templateGrantCollection = db.collection(templateGrantCollectionName)
+  const brandCollection = db.collection(brandCollectionName)
   const now = new Date().toISOString()
 
   if (action === 'getDocument') {
@@ -280,12 +322,25 @@ const createGatewayActionHandler = ({
   }
 
   if (action === 'listBrands') {
-    const result = await runtimeCollection.where({}).get()
-    const documents = toArray(result?.data)
+    const [brandResult, runtimeResult] = await Promise.all([
+      brandCollection.where({}).get(),
+      runtimeCollection.where({}).get()
+    ])
+    const brandDocuments = toArray(brandResult?.data)
+    const runtimeDocuments = toArray(runtimeResult?.data)
+
+    if (brandDocuments.length > 0) {
+      return createSuccessResponse({
+        data: createBrandCatalogSummaryFromCollections({
+          brandDocuments,
+          runtimeDocuments
+        })
+      })
+    }
 
     return createSuccessResponse({
       data: createBrandCatalogSummary({
-        documents
+        documents: runtimeDocuments
       })
     })
   }
