@@ -1,5 +1,21 @@
 <template>
   <div class="ai-page h-screen flex flex-col bg-paper" :style="brandStore.themeVars">
+    <template v-if="moduleUnavailable">
+      <div class="flex-1 flex flex-col items-center justify-center px-8 text-center gap-4">
+        <p class="font-serif text-2xl tracking-[0.18em] text-[var(--theme-primary)]">智能茶经暂未开放</p>
+        <p class="text-sm leading-7 text-[var(--theme-text-sub)]">
+          当前品牌还没有启用 AI 模块，稍后可返回品牌首页查看其他内容。
+        </p>
+        <button
+          class="px-5 py-3 border border-[var(--theme-primary)]/20 text-[var(--theme-primary)] active:scale-95 transition-transform"
+          type="button"
+          @click="router.push(`/brand/${brandId}`)"
+        >
+          返回品牌首页
+        </button>
+      </div>
+    </template>
+    <template v-else>
 
     <!-- ===== 顶部标题 (Sutra Header) ===== -->
     <div class="flex-shrink-0 p-6 text-center border-b border-[var(--theme-primary)]/5 bg-paper/90 nav-blur z-20">
@@ -110,7 +126,7 @@
         </div>
       </div>
     </div>
-
+    </template>
   </div>
 </template>
 
@@ -124,14 +140,22 @@ const route = useRoute()
 const router = useRouter()
 const brandStore = useBrandStore()
 const brandId = computed(() => route.params.id)
+const moduleUnavailable = ref(false)
 
 watch(
   () => route.params.id,
   async (nextBrandId) => {
-    await ensureBrandRouteState({
+    const isReady = await ensureBrandRouteState({
       brandId: nextBrandId,
-      brandStore
+      brandStore,
+      onModuleUnavailable: () => {
+        moduleUnavailable.value = true
+      },
+      requiredModuleId: 'ai'
     })
+    if (isReady) {
+      moduleUnavailable.value = false
+    }
   },
   { immediate: true }
 )
@@ -152,6 +176,7 @@ const quickHints = [
 ]
 
 onMounted(() => {
+  if (moduleUnavailable.value) return
   messages.value.push({
     role: 'assistant',
     content: '茶友，久候了。\n\n请以此间“镜头”捕捉茶叶之形，或直接写下茶名。我将为您解构其海拔温差、降水润泽与炒制火候。'
@@ -168,7 +193,7 @@ const sendQuickHint = (hint) => {
 
 const sendMessage = async () => {
   const text = inputText.value.trim()
-  if (!text || isStreaming.value) return
+  if (!text || isStreaming.value || moduleUnavailable.value) return
 
   messages.value.push({ role: 'user', content: text })
   inputText.value = ''

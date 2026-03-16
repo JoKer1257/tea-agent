@@ -1,5 +1,21 @@
 <template>
   <div class="lottery-page min-h-screen flex flex-col pb-16 bg-paper">
+    <template v-if="moduleUnavailable">
+      <div class="flex-1 flex flex-col items-center justify-center px-8 text-center gap-4">
+        <p class="font-serif text-2xl tracking-[0.18em] text-[var(--theme-primary)]">抽签活动暂未开放</p>
+        <p class="text-sm leading-7 text-[var(--theme-text-sub)]">
+          当前品牌还没有启用抽签模块，返回品牌首页看看其它已开放内容。
+        </p>
+        <button
+          class="px-5 py-3 border border-[var(--theme-primary)]/20 text-[var(--theme-primary)] active:scale-95 transition-transform"
+          type="button"
+          @click="router.push(`/brand/${brandId}`)"
+        >
+          返回品牌首页
+        </button>
+      </div>
+    </template>
+    <template v-else>
 
     <!-- ===== 顶部导航 (Sticky Nav) ===== -->
     <div class="sticky top-0 nav-blur z-40 px-5 py-4 flex justify-between items-center border-b border-[var(--theme-primary)]/5">
@@ -114,7 +130,7 @@
         </div>
       </div>
     </transition>
-
+    </template>
   </div>
 </template>
 
@@ -128,14 +144,22 @@ const route = useRoute()
 const router = useRouter()
 const brandStore = useBrandStore()
 const brandId = computed(() => route.params.id)
+const moduleUnavailable = ref(false)
 
 watch(
   () => route.params.id,
   async (nextBrandId) => {
-    await ensureBrandRouteState({
+    const isReady = await ensureBrandRouteState({
       brandId: nextBrandId,
-      brandStore
+      brandStore,
+      onModuleUnavailable: () => {
+        moduleUnavailable.value = true
+      },
+      requiredModuleId: 'lottery'
     })
+    if (isReady) {
+      moduleUnavailable.value = false
+    }
   },
   { immediate: true }
 )
@@ -156,6 +180,7 @@ const drawResult = ref({ isWin: false, prizeName: '', couponCode: '' })
 const tileLabels = ['上上签', '得佳茗', '半生闲', '遇知音', '茶缘至', '空欢喜', '得佳茗', '遇知音', '半生闲']
 
 onMounted(async () => {
+  if (moduleUnavailable.value) return
   await loadActivity()
 })
 
@@ -185,7 +210,7 @@ const loadActivity = async () => {
 }
 
 const drawFortune = async (index) => {
-  if (hasDrawn.value || isDrawing.value) return
+  if (hasDrawn.value || isDrawing.value || moduleUnavailable.value) return
   if (chancesLeft.value !== null && chancesLeft.value <= 0) return
 
   flippedIndex.value = index

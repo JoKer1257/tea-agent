@@ -2,6 +2,8 @@ export const ensureBrandRouteState = async ({
   brandId,
   brandStore,
   loadBrandOptions,
+  onModuleUnavailable,
+  requiredModuleId,
   skuId
 }) => {
   const normalizedBrandId = brandId == null ? '' : String(brandId)
@@ -17,6 +19,17 @@ export const ensureBrandRouteState = async ({
 
   if (skuId != null && skuId !== '') {
     brandStore.setCurrentSku(Number(skuId))
+  }
+
+  if (requiredModuleId) {
+    const runtimeModules = Array.isArray(brandStore.runtimeModules) ? brandStore.runtimeModules : []
+    if (!runtimeModules.includes(requiredModuleId)) {
+      onModuleUnavailable?.({
+        brandId: normalizedBrandId,
+        requiredModuleId
+      })
+      return false
+    }
   }
 
   return true

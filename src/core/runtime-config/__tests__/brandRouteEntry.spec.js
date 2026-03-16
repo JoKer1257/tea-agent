@@ -60,4 +60,29 @@ describe('ensureBrandRouteState', () => {
     expect(brandStore.loadBrand).not.toHaveBeenCalled()
     expect(brandStore.setCurrentSku).not.toHaveBeenCalled()
   })
+
+  it('blocks access when a required module is not enabled for the brand', async () => {
+    const onModuleUnavailable = vi.fn()
+    const brandStore = {
+      brandId: 'brand_001',
+      isLoaded: true,
+      loadBrand: vi.fn().mockResolvedValue(true),
+      runtimeModules: ['hero', 'product-grid'],
+      setCurrentSku: vi.fn()
+    }
+
+    await expect(
+      ensureBrandRouteState({
+        brandId: 'brand_001',
+        brandStore,
+        onModuleUnavailable,
+        requiredModuleId: 'ai'
+      })
+    ).resolves.toBe(false)
+
+    expect(onModuleUnavailable).toHaveBeenCalledWith({
+      brandId: 'brand_001',
+      requiredModuleId: 'ai'
+    })
+  })
 })
