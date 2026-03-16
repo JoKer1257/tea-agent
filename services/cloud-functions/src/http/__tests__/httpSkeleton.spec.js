@@ -5,6 +5,7 @@ import {
   createCollectBatchRequest,
   createCollectRequest,
   createRuntimeConfigPublishRequest,
+  createRuntimeConfigRollbackRequest,
   createRuntimeConfigRequest,
   createRuntimeConfigSaveDraftRequest,
   createRuntimeConfigVersionsRequest
@@ -23,6 +24,7 @@ describe('cloud functions http skeleton', () => {
       'runtime-config.versions',
       'runtime-config.save-draft',
       'runtime-config.publish',
+      'runtime-config.rollback',
       'events.collect',
       'events.collect-batch'
     ])
@@ -77,6 +79,14 @@ describe('cloud functions http skeleton', () => {
         version: 8
       },
       routeId: 'runtime-config.publish'
+    })
+
+    expect(createRuntimeConfigRollbackRequest({ brandId: 'brand_001', version: 5 })).toEqual({
+      body: {
+        brand_id: 'brand_001',
+        version: 5
+      },
+      routeId: 'runtime-config.rollback'
     })
 
     expect(
