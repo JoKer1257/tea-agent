@@ -84,8 +84,13 @@
     <div class="fixed bottom-0 w-full px-6 pb-safe pt-8 pb-8 bg-gradient-to-t from-[var(--theme-bg)] via-[var(--theme-bg)] to-transparent z-40">
       <div class="flex gap-4 max-w-[400px] mx-auto">
         <div class="flex-1">
-          <app-button type="outline" class="w-full" @click="$router.push('/quiz')">
-            AI 寻茶
+          <app-button
+            data-testid="story-quiz-entry"
+            :type="quizModuleBlocked ? 'ghost' : 'outline'"
+            class="w-full"
+            @click="handleQuizEntry"
+          >
+            {{ quizEntryState.buttonLabel }}
           </app-button>
         </div>
         <div class="flex-[2]">
@@ -94,6 +99,9 @@
           </app-button>
         </div>
       </div>
+      <p v-if="quizModuleBlocked" class="mt-4 text-center text-[12px] text-[var(--theme-text-sub)]/75">
+        {{ quizEntryState.helperText }}
+      </p>
     </div>
   </div>
 </template>
@@ -103,14 +111,25 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import AppButton from '@/components/common/AppButton.vue'
+import { createStoryQuizEntryState } from './storyEntryGuard'
 
 const router = useRouter()
 const brandStore = useBrandStore()
 const productImages = computed(() => brandStore.config.productImages)
 const storyImages = computed(() => brandStore.config.storyImages)
+const quizEntryState = computed(() => createStoryQuizEntryState(brandStore.runtimeModules))
+const quizModuleBlocked = computed(() => quizEntryState.value.blocked)
 
 const tabs = ['品鉴', '溯源', '冲泡']
 const activeTab = ref(0)
+
+const handleQuizEntry = () => {
+  if (quizModuleBlocked.value) {
+    return
+  }
+
+  router.push('/quiz')
+}
 </script>
 
 <style scoped>
