@@ -7,8 +7,8 @@ describe('admin demo summary helper', () => {
     const links = createBrandAdminDemoLinks()
 
     expect(createAdminDemoSummary(links)).toEqual({
-      demoCount: 1,
-      placeholderCount: 2,
+      demoCount: 2,
+      placeholderCount: 1,
       totalCount: 3
     })
   })
