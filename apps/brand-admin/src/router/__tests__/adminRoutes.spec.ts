@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   adminRoutes,
   canEnterBrandAdminRoute,
+  createBrandAdminCatalogPath,
   createBrandAdminHomePath
 } from '../adminRoutes'
 
@@ -13,11 +14,16 @@ describe('brand admin route shell', () => {
     expect(paths).toEqual(
       expect.arrayContaining([
         '/admin',
+        '/admin/brands',
         '/admin/brand/config',
         '/admin/brand/templates',
         '/admin/brand/preview'
       ])
     )
+  })
+
+  it('creates a stable brand catalog path', () => {
+    expect(createBrandAdminCatalogPath()).toBe('/admin/brands')
   })
 
   it('gates brand admin access by actor type and brand scope', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createBrandListRequest,
   HTTP_ROUTE_IDS,
   createRuntimeConfigPublishRequest,
   createRuntimeConfigRequest,
@@ -13,6 +14,7 @@ import {
 describe('http index entry', () => {
   it('extends the route list with auth wechat login and request builders', () => {
     expect(HTTP_ROUTE_IDS).toContain('auth.wechat.login')
+    expect(HTTP_ROUTE_IDS).toContain('brands.list')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.get')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.versions')
 
@@ -33,6 +35,12 @@ describe('http index entry', () => {
         version: 7
       },
       routeId: 'runtime-config.get'
+    })
+
+    expect(
+      createBrandListRequest()
+    ).toEqual({
+      routeId: 'brands.list'
     })
 
     expect(
@@ -176,6 +184,53 @@ describe('http index entry', () => {
         handler: 'runtime-config.versions',
         requestId: 'req_versions_1',
         routeId: 'runtime-config.versions'
+      }
+    })
+  })
+
+  it('dispatches brand list queries through the default http entry', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createBrandListRequest(),
+        requestId: 'req_brand_list_1'
+      })
+    ).toEqual({
+      data: {
+        brands: [
+          {
+            brandId: 'brand_001',
+            brandName: '山雾茶社',
+            latestDraftVersion: 7,
+            latestPublishedVersion: 5,
+            status: 'active',
+            templateId: 'classic-landing'
+          },
+          {
+            brandId: 'brand_002',
+            brandName: '潮汐茶铺',
+            latestDraftVersion: 3,
+            latestPublishedVersion: 2,
+            status: 'active',
+            templateId: 'coastal-story'
+          }
+        ],
+        total: 2
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_brand_list_1',
+      routeId: 'brands.list',
+      success: true,
+      trace: {
+        handler: 'brands.list',
+        requestId: 'req_brand_list_1',
+        routeId: 'brands.list'
       }
     })
   })

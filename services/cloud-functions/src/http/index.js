@@ -5,6 +5,7 @@ export const HTTP_ROUTE_IDS = [
   'health.check',
   'auth.token.introspect',
   'auth.wechat.login',
+  'brands.list',
   'runtime-config.get',
   'runtime-config.versions',
   'runtime-config.save-draft',
@@ -26,6 +27,10 @@ export const createRuntimeConfigRequest = ({
     version
   },
   routeId: 'runtime-config.get'
+})
+
+export const createBrandListRequest = () => ({
+  routeId: 'brands.list'
 })
 
 export const createCollectRequest = ({ brandId, event }) => ({

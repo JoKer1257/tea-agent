@@ -10,12 +10,16 @@ describe('brand admin demo home page', () => {
     expect(wrapper.text()).toContain('品牌后台 Demo 首页')
     expect(wrapper.text()).toContain('品牌预览 Demo')
     expect(wrapper.text()).toContain('品牌配置骨架')
+    expect(wrapper.text()).toContain('品牌列表骨架')
     expect(wrapper.text()).toContain('模板页占位')
     expect(wrapper.get('[data-testid="brand-admin-demo-preview-link"]').attributes('href')).toBe(
       '#/admin/brand/preview-demo'
     )
     expect(wrapper.get('[data-testid="brand-admin-demo-config-link"]').attributes('href')).toBe(
       '#/admin/brand/config'
+    )
+    expect(wrapper.get('[data-testid="brand-admin-demo-brands-link"]').attributes('href')).toBe(
+      '#/admin/brands'
     )
     expect(wrapper.get('[data-testid="brand-admin-demo-templates-link"]').attributes('href')).toBe(
       '#/admin/brand/templates'
@@ -27,6 +31,7 @@ describe('brand admin demo home page', () => {
 
     expect(wrapper.get('[data-testid="brand-admin-demo-preview-badge"]').text()).toBe('可演示')
     expect(wrapper.get('[data-testid="brand-admin-demo-config-badge"]').text()).toBe('可演示')
+    expect(wrapper.get('[data-testid="brand-admin-demo-brands-badge"]').text()).toBe('可演示')
     expect(wrapper.get('[data-testid="brand-admin-demo-templates-badge"]').text()).toBe('占位')
     expect(wrapper.text()).toContain('Phase 1 版本与配置骨架')
   })
@@ -34,15 +39,15 @@ describe('brand admin demo home page', () => {
   it('summarizes route readiness counts for the demo home', () => {
     const wrapper = mount(BrandAdminDemoHomePage)
 
-    expect(wrapper.get('[data-testid="brand-admin-summary-demo-count"]').text()).toBe('2')
+    expect(wrapper.get('[data-testid="brand-admin-summary-demo-count"]').text()).toBe('3')
     expect(wrapper.get('[data-testid="brand-admin-summary-placeholder-count"]').text()).toBe('1')
-    expect(wrapper.text()).toContain('当前共 3 个后台入口')
+    expect(wrapper.text()).toContain('当前共 4 个后台入口')
   })
 
   it('renders the summary line from the shared helper output', () => {
     const wrapper = mount(BrandAdminDemoHomePage)
 
-    expect(wrapper.text()).toContain('当前共 3 个后台入口')
+    expect(wrapper.text()).toContain('当前共 4 个后台入口')
     expect(wrapper.text()).toContain('可演示')
     expect(wrapper.text()).toContain('占位')
   })

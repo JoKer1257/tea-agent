@@ -1,11 +1,13 @@
 import AdminShell from '../layouts/AdminShell.vue'
 import BrandAdminDemoHomePage from '../pages/BrandAdminDemoHomePage.vue'
+import BrandCatalogDemoPage from '../pages/BrandCatalogDemoPage.vue'
 import BrandConfigEditorDemoPage from '../pages/BrandConfigEditorDemoPage.vue'
 import BrandConfigPreviewPage from '../pages/BrandConfigPreviewPage.vue'
 import BrandConfigPreviewDemoPage from '../pages/BrandConfigPreviewDemoPage.vue'
 
 export const adminRoutes = [
   { path: '/admin', name: 'admin-home', component: BrandAdminDemoHomePage },
+  { path: '/admin/brands', name: 'admin-brand-catalog', component: BrandCatalogDemoPage },
   { path: '/admin/brand/config', name: 'admin-brand-config', component: BrandConfigEditorDemoPage },
   { path: '/admin/brand/templates', name: 'admin-brand-templates', component: AdminShell },
   { path: '/admin/brand/preview', name: 'admin-brand-preview', component: BrandConfigPreviewPage },
@@ -17,6 +19,7 @@ export const adminRoutes = [
   { path: '/admin/brands/:brandId', name: 'admin-brand-home', component: AdminShell }
 ]
 
+export const createBrandAdminCatalogPath = () => '/admin/brands'
 export const createBrandAdminHomePath = (brandId: string) => `/admin/brands/${brandId}`
 
 export const canEnterBrandAdminRoute = ({

@@ -118,6 +118,37 @@ describe('http route registry', () => {
     })
   })
 
+  it('lists brands through the brand catalog contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('brands.list')
+    expect(
+      registry['brands.list']({
+        query: {}
+      })
+    ).toEqual({
+      brands: [
+        {
+          brandId: 'brand_001',
+          brandName: '山雾茶社',
+          latestDraftVersion: 7,
+          latestPublishedVersion: 5,
+          status: 'active',
+          templateId: 'classic-landing'
+        },
+        {
+          brandId: 'brand_002',
+          brandName: '潮汐茶铺',
+          latestDraftVersion: 3,
+          latestPublishedVersion: 2,
+          status: 'active',
+          templateId: 'coastal-story'
+        }
+      ],
+      total: 2
+    })
+  })
+
   it('saves and publishes draft runtime configs through repository-backed handlers', () => {
     const registry = createHttpRouteRegistry()
 

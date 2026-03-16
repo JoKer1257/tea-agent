@@ -18,6 +18,15 @@ export const createBrandAdminDemoLinks = () => [
     title: '品牌配置骨架'
   },
   {
+    badge: '可演示',
+    badgeTestId: 'brand-admin-demo-brands-badge',
+    description: '查看当前可管理品牌及其版本状态，为后续真实品牌切换打基础。',
+    href: '#/admin/brands',
+    phase: 'Phase 1 品牌列表骨架',
+    testId: 'brand-admin-demo-brands-link',
+    title: '品牌列表骨架'
+  },
+  {
     badge: '占位',
     badgeTestId: 'brand-admin-demo-templates-badge',
     description: '进入模板管理占位路由，后续接入授权与版本发布能力。',

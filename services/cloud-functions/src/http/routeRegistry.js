@@ -1,6 +1,7 @@
 import { createCollectResponse } from './eventsCollect.js'
 import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHandler.js'
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
+import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
 import { assertBrandPreviewAccess } from '../../../../src/core/auth/previewAccess.js'
 import { createPreviewRuntimeConfigProvider } from './runtimeConfigProvider.js'
 import { createDefaultRuntimeConfigRepository } from './runtimeConfigRepository.js'
@@ -38,6 +39,11 @@ const createCollectBatchEndpoint = () => ({ body, now, requestId, tokenPayload }
     requestId
   })
 }
+
+const createBrandsListHandler =
+  ({ brandCatalogRepository }) =>
+  () =>
+    brandCatalogRepository.listBrands()
 
 const createAuthWechatLoginHandler = () => ({
   body,
@@ -150,6 +156,7 @@ const createRuntimeConfigPublishHandler =
   }
 
 export const createHttpRouteRegistry = ({
+  brandCatalogRepository = createDefaultBrandCatalogRepository(),
   repository = createDefaultRuntimeConfigRepository(),
   loadPreviewRuntimeConfig = createPreviewRuntimeConfigProvider({
     repository
@@ -157,6 +164,9 @@ export const createHttpRouteRegistry = ({
 } = {}) => ({
   'health.check': createHealthCheckHandler(),
   'auth.wechat.login': createAuthWechatLoginHandler(),
+  'brands.list': createBrandsListHandler({
+    brandCatalogRepository
+  }),
   'runtime-config.get': createRuntimeConfigHandler({
     loadPreviewRuntimeConfig
   }),
