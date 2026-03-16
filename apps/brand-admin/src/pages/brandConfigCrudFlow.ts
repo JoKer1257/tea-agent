@@ -1,10 +1,12 @@
 import {
   buildMockPreviewRuntimeConfig,
+  createPreviewRuntimeConfigClient,
   createRuntimeConfigCrudClient,
   createRuntimeConfigVersionsClient
 } from '../../../../src/core/runtime-config/previewRuntimeConfigService.js'
 import { createCloudBaseRuntimeConfigGatewayClientFromEnv } from '../../../../services/cloud-functions/src/http/cloudbaseRuntimeConfigHttpClient.js'
 import { handleHttpRequest } from '../../../../services/cloud-functions/src/http/index.js'
+import { createDefaultRuntimeConfigRepository } from '../../../../services/cloud-functions/src/http/runtimeConfigRepository.js'
 import { getPreviewBrandFixture } from './previewBrandFixtures'
 
 type FixtureId = 'mountain-mist' | 'tidal-tea'
@@ -43,12 +45,23 @@ const createMutationRequestId = ({
 
 const createVersionsRequestId = ({ brandId }: { brandId: string }) => `req_versions_${brandId}`
 
+const createVersionDocumentRequestId = ({
+  brandId,
+  sourceMode,
+  version
+}: {
+  brandId: string
+  sourceMode: string
+  version: number
+}) => `req_version_${sourceMode}_${brandId}_${version}`
+
 export const createRuntimeConfigCrudRequestHandlers = ({
   env = createBrandAdminCloudBaseEnv(import.meta.env),
   fetchImpl,
   localHandleHttpRequest = handleHttpRequest,
   requestRuntimeConfigMutation,
-  requestRuntimeConfigVersions
+  requestRuntimeConfigVersions,
+  requestPreviewRuntimeConfig
 }: {
   env?: Record<string, string>
   fetchImpl?: typeof fetch
@@ -63,18 +76,31 @@ export const createRuntimeConfigCrudRequestHandlers = ({
     routeId: string
   }) => Promise<Record<string, unknown>>
   requestRuntimeConfigVersions?: (request: { brandId: string }) => Promise<Record<string, unknown>>
+  requestPreviewRuntimeConfig?: (request: {
+    params: {
+      brandId: string
+    }
+    query: {
+      preview: boolean
+      sourceMode: string
+      version: number
+    }
+    routeId: string
+    tokenPayload?: Record<string, unknown>
+  }) => Promise<Record<string, unknown>>
 } = {}) => {
   const liveGatewayClient =
-    requestRuntimeConfigMutation || requestRuntimeConfigVersions
-        ? {
-            listVersions: requestRuntimeConfigVersions,
-            publishDraft: ({ brandId, version }: { brandId: string; version: number }) =>
-              requestRuntimeConfigMutation?.({
-                body: {
+    requestRuntimeConfigMutation || requestRuntimeConfigVersions || requestPreviewRuntimeConfig
+      ? {
+          listVersions: requestRuntimeConfigVersions,
+          getPreviewRuntimeConfig: requestPreviewRuntimeConfig,
+          publishDraft: ({ brandId, version }: { brandId: string; version: number }) =>
+            requestRuntimeConfigMutation?.({
+              body: {
                 brand_id: brandId,
                 version
-                },
-                routeId: 'runtime-config.publish'
+              },
+              routeId: 'runtime-config.publish'
             }),
           rollbackPublished: ({ brandId, version }: { brandId: string; version: number }) =>
             requestRuntimeConfigMutation?.({
@@ -131,10 +157,15 @@ export const createRuntimeConfigCrudRequestHandlers = ({
               templateId: body.templateId ?? '',
               version: body.version
             })
-          : liveGatewayClient.publishDraft?.({
-              brandId: body.brand_id,
-              version: body.version
-            }),
+          : routeId === 'runtime-config.rollback'
+            ? liveGatewayClient.rollbackPublished?.({
+                brandId: body.brand_id,
+                version: body.version
+              })
+            : liveGatewayClient.publishDraft?.({
+                brandId: body.brand_id,
+                version: body.version
+              }),
       requestRollback: async ({ brandId, version }: { brandId: string; version: number }) =>
         liveGatewayClient.rollbackPublished?.({
           brandId,
@@ -143,6 +174,29 @@ export const createRuntimeConfigCrudRequestHandlers = ({
       requestVersions: async ({ brandId }: { brandId: string }) =>
         liveGatewayClient.listVersions?.({
           brandId
+        }),
+      requestVersionDocument: async ({
+        brandId,
+        sourceMode,
+        tokenPayload,
+        version
+      }: {
+        brandId: string
+        sourceMode: string
+        tokenPayload?: Record<string, unknown>
+        version: number
+      }) =>
+        liveGatewayClient.getPreviewRuntimeConfig?.({
+          params: {
+            brandId
+          },
+          query: {
+            preview: true,
+            sourceMode,
+            version
+          },
+          routeId: 'runtime-config.get',
+          tokenPayload
         })
     }
   }
@@ -200,7 +254,35 @@ export const createRuntimeConfigCrudRequestHandlers = ({
       })
 
       return envelope.data
-    }
+    },
+    requestVersionDocument: async ({
+      brandId,
+      sourceMode,
+      tokenPayload,
+      version
+    }: {
+      brandId: string
+      sourceMode: string
+      tokenPayload?: Record<string, unknown>
+      version: number
+    }) =>
+      localHandleHttpRequest({
+        params: {
+          brandId
+        },
+        query: {
+          preview: true,
+          sourceMode,
+          version
+        },
+        requestId: createVersionDocumentRequestId({
+          brandId,
+          sourceMode,
+          version
+        }),
+        routeId: 'runtime-config.get',
+        tokenPayload
+      }).then((envelope) => envelope)
   }
 }
 
@@ -249,6 +331,18 @@ const runtimeConfigCrudClient = createRuntimeConfigCrudClient({
     success: true
   })
 })
+
+const previewRuntimeConfigClient = createPreviewRuntimeConfigClient({
+  requestPreviewRuntimeConfig: async (request) =>
+    requestHandlers.requestVersionDocument({
+      brandId: request.params.brandId,
+      sourceMode: request.query.sourceMode,
+      tokenPayload: request.tokenPayload,
+      version: request.query.version
+    })
+})
+
+const historyRepository = createDefaultRuntimeConfigRepository()
 
 export const loadBrandConfigVersionState = async ({ fixtureId }: { fixtureId: FixtureId }) => {
   const fixture = getPreviewBrandFixture(fixtureId)
@@ -351,5 +445,76 @@ export const rollbackBrandConfigPublishedVersion = async ({
   return {
     brandId: fixture.brandId,
     result
+  }
+}
+
+export const loadBrandConfigVersionIntoForm = async ({
+  fixtureId,
+  requestPreviewRuntimeConfig,
+  sourceMode,
+  version
+}: {
+  fixtureId: FixtureId
+  requestPreviewRuntimeConfig?: (request: {
+    params: {
+      brandId: string
+    }
+    query: {
+      preview: boolean
+      sourceMode: string
+      version: number
+    }
+    routeId: string
+  }) => Promise<Record<string, unknown>>
+  sourceMode: 'draft' | 'published'
+  version: number
+}) => {
+  const fixture = getPreviewBrandFixture(fixtureId)
+  const localDocument = !requestPreviewRuntimeConfig
+    ? historyRepository.getDocument({
+        brandId: fixture.brandId,
+        sourceMode,
+        version
+      })
+    : null
+  const result = localDocument
+    ? {
+        request: {
+          requestId: createVersionDocumentRequestId({
+            brandId: fixture.brandId,
+            sourceMode,
+            version
+          })
+        },
+        serviceResponse: {
+          runtimeConfig: localDocument.runtimeConfig,
+          templateId: localDocument.templateId
+        }
+      }
+    : await (requestPreviewRuntimeConfig
+        ? createPreviewRuntimeConfigClient({
+            requestPreviewRuntimeConfig
+          })
+        : previewRuntimeConfigClient)({
+        brandId: fixture.brandId,
+        draftVersion: version,
+        sourceMode,
+        tokenPayload: {
+          actor_type: 'brand_member',
+          brand_id: fixture.brandId,
+          role: 'brand_admin',
+          sub: `brand_admin_${fixture.brandId}`
+        }
+      })
+
+  return {
+    form: createBrandConfigDraftForm({
+      brandName: result.serviceResponse.runtimeConfig?.brand?.name ?? fixture.brandName,
+      slogan: result.serviceResponse.runtimeConfig?.brand?.slogan ?? fixture.slogan,
+      templateId: result.serviceResponse.templateId ?? fixture.templateId,
+      version
+    }),
+    requestId: result.request.requestId,
+    sourceMode
   }
 }

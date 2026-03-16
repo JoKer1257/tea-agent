@@ -4,6 +4,7 @@ import {
   createBrandAdminCloudBaseEnv,
   createRuntimeConfigCrudRequestHandlers,
   createBrandConfigDraftFromFixture,
+  loadBrandConfigVersionIntoForm,
   loadBrandConfigVersionState,
   rollbackBrandConfigPublishedVersion,
   publishBrandConfigDraft,
@@ -164,6 +165,44 @@ describe('brand config crud flow', () => {
         publishedVersion: 15,
         rolledBackFromVersion: 14
       }
+    })
+  })
+
+  it('loads a historical runtime-config version into the editor form contract', async () => {
+    await expect(
+      loadBrandConfigVersionIntoForm({
+        fixtureId: 'mountain-mist',
+        requestPreviewRuntimeConfig: async () => ({
+          data: {
+            runtimeConfig: {
+              brand: {
+                name: '山雾茶社',
+                slogan: '回填历史发布版本'
+              }
+            },
+            templateId: 'classic-landing'
+          },
+          meta: {
+            telemetry: {
+              durationMs: 12
+            }
+          },
+          requestId: 'req_version_load',
+          routeId: 'runtime-config.get',
+          success: true
+        }),
+        sourceMode: 'published',
+        version: 5
+      })
+    ).resolves.toEqual({
+      form: {
+        brandName: '山雾茶社',
+        slogan: '回填历史发布版本',
+        templateId: 'classic-landing',
+        version: 5
+      },
+      requestId: 'req_version_load',
+      sourceMode: 'published'
     })
   })
 })

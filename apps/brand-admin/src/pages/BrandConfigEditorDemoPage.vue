@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { createFixtureSelectorOptions } from './previewBrandFixtures'
 import {
   createBrandConfigDraftFromFixture,
+  loadBrandConfigVersionIntoForm,
   loadBrandConfigVersionState,
   publishBrandConfigDraft,
   saveBrandConfigDraft
@@ -20,6 +21,7 @@ const selectedFixtureId = ref<FixtureId>('mountain-mist')
 const loading = ref(true)
 const saving = ref(false)
 const publishing = ref(false)
+const loadingHistory = ref(false)
 const message = ref('')
 const versions = ref<{
   draftVersions: number[]
@@ -32,6 +34,8 @@ const form = ref(
     fixtureId: selectedFixtureId.value
   })
 )
+const historySourceMode = ref<'draft' | 'published'>('published')
+const historyVersion = ref<number | null>(null)
 
 const currentFixtureLabel = computed(
   () => fixtureOptions.find((option) => option.value === selectedFixtureId.value)?.label ?? ''
@@ -49,6 +53,11 @@ const reloadVersions = async () => {
     }),
     version: versionState.nextDraftVersion
   }
+  historySourceMode.value = versionState.versions.publishedVersions.length ? 'published' : 'draft'
+  historyVersion.value =
+    historySourceMode.value === 'published'
+      ? (versionState.versions.publishedVersions[0] ?? null)
+      : (versionState.versions.draftVersions[0] ?? null)
   loading.value = false
 }
 
@@ -74,6 +83,26 @@ const handlePublishDraft = async () => {
   await reloadVersions()
   publishing.value = false
 }
+
+const handleLoadHistory = async () => {
+  if (historyVersion.value == null) return
+
+  loadingHistory.value = true
+  const result = await loadBrandConfigVersionIntoForm({
+    fixtureId: selectedFixtureId.value,
+    sourceMode: historySourceMode.value,
+    version: Number(historyVersion.value)
+  })
+  form.value = result.form
+  message.value = `已载入 ${historySourceMode.value === 'published' ? '发布' : '草稿'} 版本 v${result.form.version} · requestId=${result.requestId}`
+  loadingHistory.value = false
+}
+
+watch(historySourceMode, (nextSourceMode) => {
+  const currentVersions =
+    nextSourceMode === 'published' ? versions.value?.publishedVersions : versions.value?.draftVersions
+  historyVersion.value = currentVersions?.[0] ?? null
+})
 
 watch(selectedFixtureId, async () => {
   message.value = ''
@@ -124,6 +153,52 @@ onMounted(async () => {
             versions?.publishedVersions.join(', ') || 'none'
           }}
         </p>
+      </section>
+
+      <section class="brand-config-editor__panel">
+        <p class="brand-config-editor__panel-eyebrow">历史版本回填</p>
+        <div class="brand-config-editor__history-grid">
+          <label class="brand-config-editor__field">
+            <span>来源模式</span>
+            <select
+              v-model="historySourceMode"
+              data-testid="brand-config-history-mode-select"
+              class="brand-config-editor__select"
+            >
+              <option value="published">已发布版本</option>
+              <option value="draft">草稿版本</option>
+            </select>
+          </label>
+          <label class="brand-config-editor__field">
+            <span>历史版本</span>
+            <select
+              v-model.number="historyVersion"
+              data-testid="brand-config-history-version-select"
+              class="brand-config-editor__select"
+            >
+              <option
+                v-for="version in historySourceMode === 'published'
+                  ? (versions?.publishedVersions ?? [])
+                  : (versions?.draftVersions ?? [])"
+                :key="`${historySourceMode}-${version}`"
+                :value="version"
+              >
+                v{{ version }}
+              </option>
+            </select>
+          </label>
+        </div>
+        <div class="brand-config-editor__actions">
+          <button
+            data-testid="brand-config-load-history-button"
+            class="brand-config-editor__button brand-config-editor__button--secondary"
+            type="button"
+            :disabled="loadingHistory || historyVersion == null"
+            @click="handleLoadHistory"
+          >
+            {{ loadingHistory ? '载入中...' : '载入历史版本' }}
+          </button>
+        </div>
       </section>
 
       <section class="brand-config-editor__panel brand-config-editor__panel--form">
@@ -273,6 +348,11 @@ onMounted(async () => {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.brand-config-editor__history-grid {
+  display: grid;
+  gap: 12px;
 }
 
 .brand-config-editor__button {

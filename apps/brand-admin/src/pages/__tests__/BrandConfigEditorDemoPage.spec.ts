@@ -37,4 +37,19 @@ describe('brand config editor demo page', () => {
     expect(wrapper.text()).toContain('已发布版本 v8')
     expect(wrapper.text()).toContain('最新发布：v8')
   })
+
+  it('loads a published historical version back into the editor form', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-history-mode-select"]').setValue('published')
+    await wrapper.get('[data-testid="brand-config-history-version-select"]').setValue('5')
+    await wrapper.get('[data-testid="brand-config-load-history-button"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="brand-config-version-input"]').element.value).toBe('5')
+    expect(wrapper.get('[data-testid="brand-config-slogan-input"]').element.value).toContain(
+      '松风入盏'
+    )
+  })
 })
