@@ -8,6 +8,13 @@ const {
 } = require('./handler.js')
 
 const createInMemoryDatabase = (seedCollections = {}) => {
+  const createDocumentStorageKey = (document = {}) =>
+    document.documentId ??
+    document._id ??
+    (document.brandId && document.templateId
+      ? `${document.brandId}_${document.templateId}`
+      : document.brandId)
+
   const collections = new Map(
     Object.entries({
       brand_runtime_configs: [],
@@ -17,13 +24,7 @@ const createInMemoryDatabase = (seedCollections = {}) => {
     }).map(([collectionName, documents]) => [
       collectionName,
       new Map(
-        documents.map((document) => [
-          document.documentId ??
-            document._id ??
-            document.brandId ??
-            `${document.brandId}_${document.templateId}`,
-          document
-        ])
+        documents.map((document) => [createDocumentStorageKey(document), document])
       )
     ])
   )
