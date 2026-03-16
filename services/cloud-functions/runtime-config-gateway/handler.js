@@ -98,6 +98,49 @@ const createVersionSummary = ({ brandId, documents }) => {
   }
 }
 
+const createBrandCatalogSummary = ({ documents }) => {
+  const grouped = documents.reduce((accumulator, document) => {
+    if (!document?.brandId) {
+      return accumulator
+    }
+
+    const bucket = accumulator.get(document.brandId) ?? []
+    bucket.push(document)
+    accumulator.set(document.brandId, bucket)
+    return accumulator
+  }, new Map())
+
+  const brands = [...grouped.entries()]
+    .map(([brandId, brandDocuments]) => {
+      const versions = createVersionSummary({
+        brandId,
+        documents: brandDocuments
+      })
+      const latestDocument =
+        brandDocuments.find((item) => item.sourceMode === 'draft' && item.version === versions.latestDraftVersion) ??
+        brandDocuments.find((item) => item.sourceMode === 'published' && item.version === versions.latestPublishedVersion) ??
+        brandDocuments[0]
+
+      return {
+        brandId,
+        brandName:
+          latestDocument?.brandName ??
+          latestDocument?.runtimeConfig?.brand?.name ??
+          `${brandId} 品牌`,
+        latestDraftVersion: versions.latestDraftVersion,
+        latestPublishedVersion: versions.latestPublishedVersion,
+        status: 'active',
+        templateId: latestDocument?.templateId ?? latestDocument?.template_id ?? 'unknown-template'
+      }
+    })
+    .sort((left, right) => left.brandId.localeCompare(right.brandId))
+
+  return {
+    brands,
+    total: brands.length
+  }
+}
+
 const createDraftDocument = ({ body, brandId, collection, now }) => {
   const version = Number(body.version ?? 1)
   const runtimeConfig = body.runtimeConfig ?? {}
@@ -196,6 +239,17 @@ const createGatewayActionHandler = ({
     return createSuccessResponse({
       data: createVersionSummary({
         brandId,
+        documents
+      })
+    })
+  }
+
+  if (action === 'listBrands') {
+    const result = await runtimeCollection.where({}).get()
+    const documents = toArray(result?.data)
+
+    return createSuccessResponse({
+      data: createBrandCatalogSummary({
         documents
       })
     })

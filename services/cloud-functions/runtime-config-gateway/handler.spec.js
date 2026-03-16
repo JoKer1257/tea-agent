@@ -26,9 +26,12 @@ const createInMemoryDatabase = (seedDocuments = []) => {
           }
         }
       }),
-      where: ({ brandId }) => ({
+      where: ({ brandId } = {}) => ({
         get: async () => ({
-          data: [...documents.values()].filter((document) => document.brandId === brandId)
+          data:
+            brandId == null
+              ? [...documents.values()]
+              : [...documents.values()].filter((document) => document.brandId === brandId)
         })
       })
     })
@@ -126,6 +129,83 @@ describe('runtime-config gateway handler', () => {
       },
       status: 404,
       success: false
+    })
+  })
+
+  it('lists brand catalog summaries from runtime config documents', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase([
+          {
+            brandId: 'brand_001',
+            brandName: '山雾茶社',
+            documentId: 'draft_brand_001_v7',
+            sourceMode: 'draft',
+            templateId: 'classic-landing',
+            version: 7
+          },
+          {
+            brandId: 'brand_001',
+            runtimeConfig: {
+              brand: {
+                name: '山雾茶社'
+              }
+            },
+            documentId: 'published_brand_001_v5',
+            sourceMode: 'published',
+            templateId: 'classic-landing',
+            version: 5
+          },
+          {
+            brandId: 'brand_002',
+            brandName: '潮汐茶铺',
+            documentId: 'draft_brand_002_v3',
+            sourceMode: 'draft',
+            templateId: 'coastal-story',
+            version: 3
+          },
+          {
+            brandId: 'brand_002',
+            documentId: 'published_brand_002_v2',
+            runtimeConfig: {
+              brand: {
+                name: '潮汐茶铺'
+              }
+            },
+            sourceMode: 'published',
+            templateId: 'coastal-story',
+            version: 2
+          }
+        ])
+    })
+
+    await expect(
+      handler({
+        action: 'listBrands'
+      })
+    ).resolves.toEqual({
+      data: {
+        brands: [
+          {
+            brandId: 'brand_001',
+            brandName: '山雾茶社',
+            latestDraftVersion: 7,
+            latestPublishedVersion: 5,
+            status: 'active',
+            templateId: 'classic-landing'
+          },
+          {
+            brandId: 'brand_002',
+            brandName: '潮汐茶铺',
+            latestDraftVersion: 3,
+            latestPublishedVersion: 2,
+            status: 'active',
+            templateId: 'coastal-story'
+          }
+        ],
+        total: 2
+      },
+      success: true
     })
   })
 
