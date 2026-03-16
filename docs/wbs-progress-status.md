@@ -6,7 +6,7 @@
 
 ## 1. 总体结论
 
-- 一期完整 WBS 总完成度：约 `62% - 68%`
+- 一期完整 WBS 总完成度：约 `72% - 78%`
 - 已经完成较扎实的部分：
   - `WBS 1 项目基础底座`
   - `WBS 2 多品牌入口与主题引擎`
@@ -23,10 +23,10 @@
 |---|---|---:|---|
 | 1 | 项目基础底座 | 85% - 90% | 基本完成 |
 | 2 | 多品牌入口与主题引擎 | 80% - 85% | 基本完成 |
-| 3 | 消费者业务链路 | 58% - 63% | 进行中 |
+| 3 | 消费者业务链路 | 62% - 68% | 进行中 |
 | 4 | 品牌管理后台 | 50% - 55% | 进行中 |
-| 5 | 埋点与聚合查询 | 62% - 68% | 进行中 |
-| 6 | 品牌看板与超管后台 | 58% - 63% | 进行中 |
+| 5 | 埋点与聚合查询 | 74% - 80% | 进行中 |
+| 6 | 品牌看板与超管后台 | 70% - 76% | 进行中 |
 | 7 | 导出、安全与上线准备 | 10% - 15% | 未开始 |
 
 ## 3. 详细清单
@@ -83,6 +83,8 @@
 - `chat / coupons / user` 剩余入口已接入模块级守卫或菜单隐藏
 - 问卷提交后的 AI 结果已开始归档到本地会话档案，结果页可展示最近一次归档摘要
 - 本地消费者身份 bridge 已落地，AI 页与 chat 页可共享稳定 `openid / user_id / session_id`
+- 已补齐 `quiz_submit / ai_reply / coupon_claim / lottery_draw` 关键业务事件并统一事件字段
+- 前端埋点已接入批量上报、失败重试与幂等键规则（`brandId + sessionId + event + tsBucket`）
 
 进行中：
 - 品牌内容渲染仍偏 demo 化
@@ -132,12 +134,16 @@
 - CloudBase gateway client 已支持 `getBrandDailyRollups / getPlatformOverviewMetrics`
 - `analytics.rollup-status` 已形成聚合任务状态与调度滞后合同
 - `analytics.rollup-run` 已形成手动执行聚合合同，并支持平台快照与品牌日汇总写入骨架
+- `analytics.rollup-run` 已支持 `dateFrom / dateTo / brandId / forceRebuild` 执行参数
+- `analytics.rollup-status` 已补齐 `lastSuccessAt / lastFailureAt / pendingDates / lagDays / nextRunAt`
+- `analytics.rollup-history` 已落地，可查询最近聚合执行记录
+- CloudBase gateway client 已支持 `getRollupHistory` 与扩展后的 rollup-run / rollup-status 合同
 - `getBuildInfo` 已形成网关构建信息诊断动作，用于判断云上是否在跑最新网关代码
 
 未完成：
-- `events_raw` 生产环境真实联调与批量回放验证
-- 小时/日聚合任务调度化
-- 品牌与平台分析接口
+- `events_raw_phase1 / events_daily_rollups_phase1 / analytics_platform_snapshots_phase1 / analytics_rollup_runs_phase1` 云上写入验证仍需补齐全量证据
+- 调度任务自动化（定时触发、失败告警、重跑策略）仍待产品化
+- 品牌与平台分析接口仍需补齐更细粒度筛选与导出能力
 
 ### 3.6 WBS 6：品牌看板与超管后台
 
@@ -146,16 +152,18 @@
 - 品牌后台首页已增加 “品牌看板骨架” 入口
 - 看板已能消费品牌 KPI 合同并按品牌切换展示
 - 品牌看板已补趋势柱状块与摘要卡片，能消费 live-capable timeseries contract
-- super-admin 平台汇总看板第一页已落地
+- 品牌看板已支持 `day / 7d / 30d` 维度切换，并消费 `overview / timeseries / rollups / history`
+- 品牌看板已补齐加载中、空数据、异常态
+- super-admin 平台汇总看板已接入聚合调度状态摘要
 - super-admin 品牌管理第一页已落地
 - super-admin 品牌纵深页已落地，已接入品牌版本、模板授权和活动流聚合视图
 - super-admin 品牌纵深页已支持品牌状态切换动作
+- super-admin 品牌横向对比页 `/super/platform/brands` 已落地并接入真实聚合合同
 
 未完成：
-- 平台汇总看板
-- 品牌横向对比
 - 超管品牌管理深层 CRUD
 - 超管模板授权管理
+- 平台看板图表交互细节（筛选、钻取、导出）仍需补齐
 
 ### 3.7 WBS 7：导出、安全与上线准备
 
@@ -173,8 +181,8 @@
 1. 消费者端身份体系与正式业务闭环
 2. 品牌后台完整管理能力
 3. 埋点聚合任务与分析接口扩展
-4. 品牌看板图表化与平台汇总看板
-5. 超管后台
+4. 超管后台深层 CRUD 与权限治理
+5. 看板深层分析能力（筛选、钻取、导出）
 6. 导出与安全上线
 
 ## 5. 是否适合并发开发
