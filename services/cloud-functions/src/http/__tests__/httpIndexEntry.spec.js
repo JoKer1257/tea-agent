@@ -4,6 +4,9 @@ import {
   createTemplateGrantsRequest,
   createUpdateTemplateGrantRequest,
   createBrandListRequest,
+  createBrandRollupHistoryRequest,
+  createBrandRollupRunRequest,
+  createBrandRollupStatusRequest,
   createUpdateBrandStatusRequest,
   HTTP_ROUTE_IDS,
   createRuntimeConfigPublishRequest,
@@ -22,6 +25,7 @@ describe('http index entry', () => {
     expect(HTTP_ROUTE_IDS).toContain('template-grants.list')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.get')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.versions')
+    expect(HTTP_ROUTE_IDS).toContain('analytics.rollup-history')
 
     expect(
       createRuntimeConfigRequest({
@@ -46,6 +50,51 @@ describe('http index entry', () => {
       createBrandListRequest()
     ).toEqual({
       routeId: 'brands.list'
+    })
+
+    expect(
+      createBrandRollupStatusRequest({
+        eventsCollection: 'events_raw_phase1',
+        runCollection: 'analytics_rollup_runs_phase1',
+        scheduledHour: 2
+      })
+    ).toEqual({
+      query: {
+        eventsCollection: 'events_raw_phase1',
+        runCollection: 'analytics_rollup_runs_phase1',
+        scheduledHour: 2
+      },
+      routeId: 'analytics.rollup-status'
+    })
+
+    expect(
+      createBrandRollupHistoryRequest({
+        brandId: 'brand_001',
+        limit: 8
+      })
+    ).toEqual({
+      query: {
+        brandId: 'brand_001',
+        limit: 8
+      },
+      routeId: 'analytics.rollup-history'
+    })
+
+    expect(
+      createBrandRollupRunRequest({
+        brandId: 'brand_001',
+        dateFrom: '2026-03-16',
+        dateTo: '2026-03-16',
+        forceRebuild: true
+      })
+    ).toEqual({
+      query: {
+        brandId: 'brand_001',
+        dateFrom: '2026-03-16',
+        dateTo: '2026-03-16',
+        forceRebuild: true
+      },
+      routeId: 'analytics.rollup-run'
     })
 
     expect(

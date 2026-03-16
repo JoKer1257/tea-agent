@@ -91,14 +91,29 @@ const createRollupSchedulerStatusHandler =
     brandMetricsRollupRepository.getRollupSchedulerStatus({
       collection: query.eventsCollection ?? 'events_raw',
       now: query.now,
+      runCollection: query.runCollection ?? 'analytics_rollup_runs_phase1',
       scheduledHour: Number(query.scheduledHour ?? 2)
+    })
+
+const createRollupHistoryHandler =
+  ({ brandMetricsRollupRepository }) =>
+  ({ query = {} } = {}) =>
+    brandMetricsRollupRepository.listRollupHistory({
+      brandId: query.brandId,
+      limit: Number(query.limit ?? 10)
     })
 
 const createRollupRunHandler =
   ({ brandMetricsRollupRepository }) =>
   ({ query = {} } = {}) =>
     brandMetricsRollupRepository.runDailyRollups({
-      now: query.now
+      brandId: query.brandId,
+      collection: query.eventsCollection ?? 'events_raw',
+      dateFrom: query.dateFrom,
+      dateTo: query.dateTo,
+      forceRebuild: query.forceRebuild,
+      now: query.now,
+      runCollection: query.runCollection ?? 'analytics_rollup_runs_phase1'
     })
 
 const createAdminActivityListHandler =
@@ -340,6 +355,9 @@ export const createHttpRouteRegistry = ({
     brandMetricsRepository
   }),
   'analytics.rollup-run': createRollupRunHandler({
+    brandMetricsRollupRepository
+  }),
+  'analytics.rollup-history': createRollupHistoryHandler({
     brandMetricsRollupRepository
   }),
   'analytics.brand-daily-rollups': createBrandDailyRollupsHandler({

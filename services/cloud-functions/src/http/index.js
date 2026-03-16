@@ -8,6 +8,7 @@ export const HTTP_ROUTE_IDS = [
   'analytics.brand-daily-rollups',
   'analytics.brand-overview',
   'analytics.rollup-run',
+  'analytics.rollup-history',
   'analytics.rollup-status',
   'analytics.brand-timeseries',
   'analytics.platform-overview',
@@ -69,11 +70,50 @@ export const createBrandDailyRollupsRequest = ({ brandId, limit = 7 }) => ({
   routeId: 'analytics.brand-daily-rollups'
 })
 
-export const createBrandRollupStatusRequest = () => ({
+export const createBrandRollupStatusRequest = ({
+  eventsCollection,
+  now,
+  runCollection,
+  scheduledHour
+} = {}) => ({
+  query: {
+    ...(eventsCollection ? { eventsCollection } : {}),
+    ...(now ? { now } : {}),
+    ...(runCollection ? { runCollection } : {}),
+    ...(scheduledHour !== undefined ? { scheduledHour } : {})
+  },
   routeId: 'analytics.rollup-status'
 })
 
-export const createBrandRollupRunRequest = () => ({
+export const createBrandRollupHistoryRequest = ({
+  brandId,
+  limit
+} = {}) => ({
+  query: {
+    ...(brandId ? { brandId } : {}),
+    ...(limit !== undefined ? { limit } : {})
+  },
+  routeId: 'analytics.rollup-history'
+})
+
+export const createBrandRollupRunRequest = ({
+  brandId,
+  dateFrom,
+  dateTo,
+  eventsCollection,
+  forceRebuild,
+  now,
+  runCollection
+} = {}) => ({
+  query: {
+    ...(brandId ? { brandId } : {}),
+    ...(dateFrom ? { dateFrom } : {}),
+    ...(dateTo ? { dateTo } : {}),
+    ...(eventsCollection ? { eventsCollection } : {}),
+    ...(forceRebuild !== undefined ? { forceRebuild } : {}),
+    ...(now ? { now } : {}),
+    ...(runCollection ? { runCollection } : {})
+  },
   routeId: 'analytics.rollup-run'
 })
 

@@ -907,6 +907,8 @@ describe('cloudbase runtime config http client', () => {
         data: {
           collection: 'events_raw',
           lagDays: 1,
+          lastFailureAt: null,
+          lastSuccessAt: '2026-03-18T00:30:00.000Z',
           lastEventDate: '2026-03-17',
           nextRunAt: '2026-03-18T02:00:00.000Z',
           pendingDates: ['2026-03-18'],
@@ -927,6 +929,8 @@ describe('cloudbase runtime config http client', () => {
     await expect(client.getRollupSchedulerStatus({ eventsCollection: 'events_raw' })).resolves.toEqual({
       collection: 'events_raw',
       lagDays: 1,
+      lastFailureAt: null,
+      lastSuccessAt: '2026-03-18T00:30:00.000Z',
       lastEventDate: '2026-03-17',
       nextRunAt: '2026-03-18T02:00:00.000Z',
       pendingDates: ['2026-03-18'],
@@ -941,7 +945,8 @@ describe('cloudbase runtime config http client', () => {
         body: JSON.stringify({
           action: 'getRollupSchedulerStatus',
           envId: undefined,
-          eventsCollection: 'events_raw'
+          eventsCollection: 'events_raw',
+          runCollection: 'analytics_rollup_runs_phase1'
         }),
         headers: {
           'Content-Type': 'application/json'
@@ -957,14 +962,25 @@ describe('cloudbase runtime config http client', () => {
         data: {
           generatedAt: '2026-03-18T00:30:00.000Z',
           platformSnapshot: {
-            activeBrands: 2,
+            activeBrands: 1,
             date: '2026-03-18',
-            totalEvents: 7
+            totalEvents: 6
           },
-          rollupCount: 2,
+          rollupCount: 1,
+          run: {
+            brandId: 'brand_001',
+            collection: 'events_raw_phase1',
+            dateFrom: '2026-03-16',
+            dateTo: '2026-03-16',
+            finishedAt: '2026-03-18T00:30:00.000Z',
+            forceRebuild: true,
+            runCollection: 'analytics_rollup_runs_phase1',
+            runId: 'rollup_20260318003000000_brand_001',
+            startedAt: '2026-03-18T00:30:00.000Z',
+            status: 'success'
+          },
           snapshots: [
-            { brandId: 'brand_001', date: '2026-03-16', totalEvents: 6 },
-            { brandId: 'brand_002', date: '2026-03-16', totalEvents: 1 }
+            { brandId: 'brand_001', date: '2026-03-16', totalEvents: 6 }
           ]
         },
         success: true
@@ -979,21 +995,36 @@ describe('cloudbase runtime config http client', () => {
 
     await expect(
       client.runDailyRollups({
-        eventsCollection: 'events_raw',
-        platformSnapshotCollection: 'analytics_platform_snapshots',
-        rollupCollection: 'events_daily_rollups'
+        brandId: 'brand_001',
+        dateFrom: '2026-03-16',
+        dateTo: '2026-03-16',
+        eventsCollection: 'events_raw_phase1',
+        forceRebuild: true,
+        platformSnapshotCollection: 'analytics_platform_snapshots_phase1',
+        rollupCollection: 'events_daily_rollups_phase1'
       })
     ).resolves.toEqual({
       generatedAt: '2026-03-18T00:30:00.000Z',
       platformSnapshot: {
-        activeBrands: 2,
+        activeBrands: 1,
         date: '2026-03-18',
-        totalEvents: 7
+        totalEvents: 6
       },
-      rollupCount: 2,
+      rollupCount: 1,
+      run: {
+        brandId: 'brand_001',
+        collection: 'events_raw_phase1',
+        dateFrom: '2026-03-16',
+        dateTo: '2026-03-16',
+        finishedAt: '2026-03-18T00:30:00.000Z',
+        forceRebuild: true,
+        runCollection: 'analytics_rollup_runs_phase1',
+        runId: 'rollup_20260318003000000_brand_001',
+        startedAt: '2026-03-18T00:30:00.000Z',
+        status: 'success'
+      },
       snapshots: [
-        { brandId: 'brand_001', date: '2026-03-16', totalEvents: 6 },
-        { brandId: 'brand_002', date: '2026-03-16', totalEvents: 1 }
+        { brandId: 'brand_001', date: '2026-03-16', totalEvents: 6 }
       ]
     })
 
@@ -1003,9 +1034,14 @@ describe('cloudbase runtime config http client', () => {
         body: JSON.stringify({
           action: 'runDailyRollups',
           envId: undefined,
-          eventsCollection: 'events_raw',
-          platformSnapshotCollection: 'analytics_platform_snapshots',
-          rollupCollection: 'events_daily_rollups'
+          eventsCollection: 'events_raw_phase1',
+          brandId: 'brand_001',
+          dateFrom: '2026-03-16',
+          dateTo: '2026-03-16',
+          forceRebuild: true,
+          platformSnapshotCollection: 'analytics_platform_snapshots_phase1',
+          rollupRunCollection: 'analytics_rollup_runs_phase1',
+          rollupCollection: 'events_daily_rollups_phase1'
         }),
         headers: {
           'Content-Type': 'application/json'
@@ -1044,6 +1080,69 @@ describe('cloudbase runtime config http client', () => {
       {
         body: JSON.stringify({
           action: 'getBuildInfo'
+        }),
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        method: 'POST'
+      }
+    )
+  })
+
+  it('queries rollup history through the shared gateway client', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      json: async () => ({
+        data: {
+          collection: 'analytics_rollup_runs_phase1',
+          items: [
+            {
+              brandId: 'brand_001',
+              finishedAt: '2026-03-18T00:30:00.000Z',
+              runId: 'rollup_20260318003000000_brand_001',
+              status: 'success'
+            }
+          ],
+          limit: 5,
+          total: 1
+        },
+        success: true
+      }),
+      ok: true
+    }))
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: null,
+      url: 'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document'
+    })
+
+    await expect(
+      client.getRollupHistory({
+        brandId: 'brand_001',
+        limit: 5
+      })
+    ).resolves.toEqual({
+      collection: 'analytics_rollup_runs_phase1',
+      items: [
+        {
+          brandId: 'brand_001',
+          finishedAt: '2026-03-18T00:30:00.000Z',
+          runId: 'rollup_20260318003000000_brand_001',
+          status: 'success'
+        }
+      ],
+      limit: 5,
+      total: 1
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://prod-2gijgxup3e1a84b0.ap-shanghai.app.tcloudbase.com/runtime-config/document',
+      {
+        body: JSON.stringify({
+          action: 'getRollupHistory',
+          brandId: 'brand_001',
+          envId: undefined,
+          limit: 5,
+          runCollection: 'analytics_rollup_runs_phase1'
         }),
         headers: {
           'Content-Type': 'application/json'

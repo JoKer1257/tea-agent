@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   HTTP_ROUTE_IDS,
   createBrandDailyRollupsRequest,
+  createBrandRollupHistoryRequest,
   createBrandOverviewMetricsRequest,
   createBrandRollupRunRequest,
   createBrandRollupStatusRequest,
@@ -25,6 +26,7 @@ describe('cloud functions http skeleton', () => {
       'analytics.brand-daily-rollups',
       'analytics.brand-overview',
       'analytics.rollup-run',
+      'analytics.rollup-history',
       'analytics.rollup-status',
       'analytics.brand-timeseries',
       'analytics.platform-overview',
@@ -71,10 +73,17 @@ describe('cloud functions http skeleton', () => {
     })
 
     expect(createBrandRollupStatusRequest()).toEqual({
+      query: {},
       routeId: 'analytics.rollup-status'
     })
 
+    expect(createBrandRollupHistoryRequest()).toEqual({
+      query: {},
+      routeId: 'analytics.rollup-history'
+    })
+
     expect(createBrandRollupRunRequest()).toEqual({
+      query: {},
       routeId: 'analytics.rollup-run'
     })
 

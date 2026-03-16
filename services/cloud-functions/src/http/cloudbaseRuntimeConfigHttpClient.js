@@ -184,19 +184,45 @@ export const createCloudBaseRuntimeConfigGatewayClient =
         }),
       getRollupSchedulerStatus: async ({
         envId,
-        eventsCollection = 'events_raw'
+        eventsCollection = 'events_raw',
+        now,
+        runCollection = 'analytics_rollup_runs_phase1',
+        scheduledHour
       }) =>
         requestGateway({
           action: 'getRollupSchedulerStatus',
           body: {
             envId,
-            eventsCollection
+            eventsCollection,
+            ...(now ? { now } : {}),
+            ...(runCollection ? { runCollection } : {}),
+            ...(scheduledHour !== undefined ? { scheduledHour } : {})
+          }
+        }),
+      getRollupHistory: async ({
+        envId,
+        brandId,
+        limit = 10,
+        runCollection = 'analytics_rollup_runs_phase1'
+      }) =>
+        requestGateway({
+          action: 'getRollupHistory',
+          body: {
+            envId,
+            ...(brandId ? { brandId } : {}),
+            limit,
+            ...(runCollection ? { runCollection } : {})
           }
         }),
       runDailyRollups: async ({
+        brandId,
+        dateFrom,
+        dateTo,
         envId,
         eventsCollection = 'events_raw',
+        forceRebuild = false,
         platformSnapshotCollection = 'analytics_platform_snapshots',
+        rollupRunCollection = 'analytics_rollup_runs_phase1',
         rollupCollection = 'events_daily_rollups'
       }) =>
         requestGateway({
@@ -204,7 +230,12 @@ export const createCloudBaseRuntimeConfigGatewayClient =
           body: {
             envId,
             eventsCollection,
+            ...(brandId ? { brandId } : {}),
+            ...(dateFrom ? { dateFrom } : {}),
+            ...(dateTo ? { dateTo } : {}),
+            ...(forceRebuild !== undefined ? { forceRebuild } : {}),
             platformSnapshotCollection,
+            ...(rollupRunCollection ? { rollupRunCollection } : {}),
             rollupCollection
           }
         }),

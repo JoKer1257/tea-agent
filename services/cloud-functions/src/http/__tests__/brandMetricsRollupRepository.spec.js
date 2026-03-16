@@ -147,6 +147,8 @@ describe('brand metrics rollup repository', () => {
     ).toEqual({
       collection: 'events_raw',
       lagDays: 1,
+      lastFailureAt: null,
+      lastSuccessAt: null,
       lastEventDate: '2026-03-17',
       nextRunAt: '2026-03-18T02:00:00.000Z',
       pendingDates: ['2026-03-18'],
@@ -187,6 +189,16 @@ describe('brand metrics rollup repository', () => {
         ],
         totalEvents: 3
       },
+      run: {
+        brandId: null,
+        collection: 'events_raw',
+        dateFrom: null,
+        dateTo: null,
+        forceRebuild: false,
+        runId: 'rollup_20260318003000000_all',
+        startedAt: '2026-03-18T00:30:00.000Z',
+        status: 'success'
+      },
       rollupCount: 2,
       snapshots: [
         expect.objectContaining({
@@ -198,6 +210,62 @@ describe('brand metrics rollup repository', () => {
           brandId: 'brand_002',
           date: '2026-03-17',
           totalEvents: 1
+        })
+      ]
+    })
+  })
+
+  it('tracks rollup history and supports scoped rollup execution options', () => {
+    const repository = createDefaultBrandMetricsRollupRepository({
+      eventDocuments: [
+        { brand_id: 'brand_001', event: 'page_view', timestamp: '2026-03-16T09:00:00Z', user_id: 'usr_1' },
+        { brand_id: 'brand_001', event: 'scan', timestamp: '2026-03-17T09:00:00Z', user_id: 'usr_1' },
+        { brand_id: 'brand_002', event: 'page_view', timestamp: '2026-03-17T10:00:00Z', user_id: 'usr_9' }
+      ]
+    })
+
+    const execution = repository.runDailyRollups({
+      brandId: 'brand_001',
+      dateFrom: '2026-03-17',
+      dateTo: '2026-03-17',
+      forceRebuild: true,
+      now: '2026-03-17T12:00:00.000Z'
+    })
+
+    expect(execution).toMatchObject({
+      platformSnapshot: {
+        totalEvents: 1
+      },
+      run: {
+        brandId: 'brand_001',
+        dateFrom: '2026-03-17',
+        dateTo: '2026-03-17',
+        forceRebuild: true
+      },
+      rollupCount: 1
+    })
+
+    expect(
+      repository.getRollupSchedulerStatus()
+    ).toMatchObject({
+      lastSuccessAt: '2026-03-17T12:00:00.000Z'
+    })
+
+    expect(
+      repository.listRollupHistory({
+        brandId: 'brand_001',
+        limit: 5
+      })
+    ).toMatchObject({
+      limit: 5,
+      total: 1,
+      items: [
+        expect.objectContaining({
+          brandId: 'brand_001',
+          dateFrom: '2026-03-17',
+          dateTo: '2026-03-17',
+          forceRebuild: true,
+          status: 'success'
         })
       ]
     })

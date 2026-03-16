@@ -47,6 +47,49 @@ const createDaysBetween = ({ fromDate, toDate }) => {
   return Math.max(0, Math.round((to.getTime() - from.getTime()) / 86400000))
 }
 
+const toBoolean = (value) => value === true || value === 'true' || value === 1 || value === '1'
+
+const createRunId = ({ now, brandId }) =>
+  `rollup_${now.replace(/[^0-9]/g, '')}_${brandId ?? 'all'}`
+
+const createFilteredRecords = ({
+  records = [],
+  brandId,
+  dateFrom,
+  dateTo
+}) =>
+  records.filter((record) => {
+    if (brandId && record.brand_id !== brandId) {
+      return false
+    }
+
+    const date = createDateBucket(record.timestamp ?? '')
+    if (!date) {
+      return false
+    }
+
+    if (dateFrom && date < dateFrom) {
+      return false
+    }
+
+    if (dateTo && date > dateTo) {
+      return false
+    }
+
+    return true
+  })
+
+const createRollupRunTimestamps = ({ runHistory = [] }) => {
+  const byFinishedAt = [...runHistory]
+    .filter((item) => typeof item.finishedAt === 'string')
+    .sort((left, right) => right.finishedAt.localeCompare(left.finishedAt))
+
+  return {
+    lastFailureAt: byFinishedAt.find((item) => item.status === 'failed')?.finishedAt ?? null,
+    lastSuccessAt: byFinishedAt.find((item) => item.status === 'success')?.finishedAt ?? null
+  }
+}
+
 const appendEventToMetrics = ({ metrics, record }) => {
   const fieldName = EVENT_FIELD_MAP[record.event]
   if (fieldName) {
@@ -153,6 +196,7 @@ export const createPlatformOverviewMetrics = ({
 
 export const createRollupSchedulerStatus = ({
   collection = 'events_raw',
+  runHistory = [],
   now = '2026-03-16T12:00:00.000Z',
   records = [],
   scheduledHour = 2,
@@ -168,10 +212,15 @@ export const createRollupSchedulerStatus = ({
   const todayDate = nowDate.toISOString().slice(0, 10)
   const lagDays = lastEventDate ? createDaysBetween({ fromDate: lastEventDate, toDate: todayDate }) : 0
   const pendingDates = lagDays > 0 ? [todayDate] : []
+  const { lastFailureAt, lastSuccessAt } = createRollupRunTimestamps({
+    runHistory
+  })
 
   return {
     collection,
     lagDays,
+    lastFailureAt,
+    lastSuccessAt,
     lastEventDate,
     nextRunAt: createNextRunAt({
       now: nowDate,
@@ -184,7 +233,33 @@ export const createRollupSchedulerStatus = ({
   }
 }
 
+export const createRollupHistory = ({
+  brandId,
+  limit = 10,
+  runHistory = []
+}) => {
+  const items = [...runHistory]
+    .filter((item) => !brandId || item.brandId === brandId)
+    .sort((left, right) => {
+      const leftKey = left.finishedAt ?? left.startedAt ?? ''
+      const rightKey = right.finishedAt ?? right.startedAt ?? ''
+      return rightKey.localeCompare(leftKey)
+    })
+    .slice(0, limit)
+
+  return {
+    items,
+    limit,
+    total: [...runHistory].filter((item) => !brandId || item.brandId === brandId).length
+  }
+}
+
 export const createRollupExecutionResult = ({
+  brandId,
+  collection = 'events_raw',
+  dateFrom,
+  dateTo,
+  forceRebuild = false,
   now = '2026-03-16T12:00:00.000Z',
   records = []
 }) => {
@@ -205,13 +280,27 @@ export const createRollupExecutionResult = ({
       }),
       date: now.slice(0, 10)
     },
+    run: {
+      brandId: brandId ?? null,
+      collection,
+      dateFrom: dateFrom ?? null,
+      dateTo: dateTo ?? null,
+      forceRebuild: Boolean(forceRebuild),
+      runId: createRunId({
+        now,
+        brandId
+      }),
+      startedAt: now,
+      status: 'success'
+    },
     rollupCount: snapshots.length,
     snapshots
   }
 }
 
 export const createDefaultBrandMetricsRollupRepository = ({
-  eventDocuments = DEFAULT_RAW_EVENTS
+  eventDocuments = DEFAULT_RAW_EVENTS,
+  seedRunHistory = []
 } = {}) => ({
   getBrandDailyRollups: ({ brandId, limit }) =>
     createBrandDailyRollups({
@@ -225,11 +314,51 @@ export const createDefaultBrandMetricsRollupRepository = ({
     }),
   getRollupSchedulerStatus: () =>
     createRollupSchedulerStatus({
+      runHistory: seedRunHistory,
       records: eventDocuments
     }),
-  runDailyRollups: ({ now }) =>
-    createRollupExecutionResult({
-      now,
+  listRollupHistory: ({ brandId, limit }) =>
+    createRollupHistory({
+      brandId,
+      limit,
+      runHistory: seedRunHistory
+    }),
+  runDailyRollups: ({
+    now,
+    dateFrom,
+    dateTo,
+    brandId,
+    collection = 'events_raw',
+    forceRebuild = false
+  }) => {
+    const records = createFilteredRecords({
+      brandId,
+      dateFrom,
+      dateTo,
       records: eventDocuments
     })
+    const execution = createRollupExecutionResult({
+      brandId,
+      collection,
+      dateFrom,
+      dateTo,
+      forceRebuild: toBoolean(forceRebuild),
+      now,
+      records
+    })
+    seedRunHistory.push({
+      ...execution.run,
+      finishedAt: now,
+      rollupCount: execution.rollupCount,
+      totalEvents: execution.platformSnapshot.totalEvents
+    })
+
+    return {
+      ...execution,
+      run: {
+        ...execution.run,
+        finishedAt: now
+      }
+    }
+  }
 })

@@ -286,12 +286,32 @@ describe('http route registry', () => {
     expect(registry['analytics.rollup-status']()).toEqual({
       collection: 'events_raw',
       lagDays: 0,
+      lastFailureAt: null,
+      lastSuccessAt: null,
       lastEventDate: '2026-03-16',
       nextRunAt: '2026-03-17T02:00:00.000Z',
       pendingDates: [],
       recommendedAction: 'idle',
       schedulerEnabled: true,
       totalRawEvents: 7
+    })
+  })
+
+  it('queries rollup history through the analytics contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('analytics.rollup-history')
+    expect(
+      registry['analytics.rollup-history']({
+        query: {
+          brandId: 'brand_001',
+          limit: 5
+        }
+      })
+    ).toEqual({
+      items: [],
+      limit: 5,
+      total: 0
     })
   })
 
@@ -302,41 +322,50 @@ describe('http route registry', () => {
     expect(
       registry['analytics.rollup-run']({
         query: {
+          brandId: 'brand_001',
+          dateFrom: '2026-03-16',
+          dateTo: '2026-03-16',
+          forceRebuild: true,
           now: '2026-03-18T00:30:00.000Z'
         }
       })
     ).toEqual({
       generatedAt: '2026-03-18T00:30:00.000Z',
       platformSnapshot: {
-        activeBrands: 2,
+        activeBrands: 1,
         date: '2026-03-18',
         metrics: {
           aiChatCount: 1,
           couponUseCount: 0,
           lotteryDrawCount: 0,
           phoneBindCount: 1,
-          pv: 3,
+          pv: 2,
           quizCompleteCount: 1,
           scanCount: 1,
-          uv: 3
+          uv: 2
         },
         topBrands: [
-          { brandId: 'brand_001', latestDate: '2026-03-16', totalEvents: 6 },
-          { brandId: 'brand_002', latestDate: '2026-03-16', totalEvents: 1 }
+          { brandId: 'brand_001', latestDate: '2026-03-16', totalEvents: 6 }
         ],
-        totalEvents: 7
+        totalEvents: 6
       },
-      rollupCount: 2,
+      run: {
+        brandId: 'brand_001',
+        collection: 'events_raw',
+        dateFrom: '2026-03-16',
+        dateTo: '2026-03-16',
+        finishedAt: '2026-03-18T00:30:00.000Z',
+        forceRebuild: true,
+        runId: 'rollup_20260318003000000_brand_001',
+        startedAt: '2026-03-18T00:30:00.000Z',
+        status: 'success'
+      },
+      rollupCount: 1,
       snapshots: [
         expect.objectContaining({
           brandId: 'brand_001',
           date: '2026-03-16',
           totalEvents: 6
-        }),
-        expect.objectContaining({
-          brandId: 'brand_002',
-          date: '2026-03-16',
-          totalEvents: 1
         })
       ]
     })

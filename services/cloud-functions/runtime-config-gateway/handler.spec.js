@@ -915,6 +915,8 @@ describe('runtime-config gateway handler', () => {
       data: {
         collection: 'events_raw',
         lagDays: 1,
+        lastFailureAt: null,
+        lastSuccessAt: null,
         lastEventDate: '2026-03-17',
         nextRunAt: '2026-03-18T02:00:00.000Z',
         pendingDates: ['2026-03-18'],
@@ -946,6 +948,7 @@ describe('runtime-config gateway handler', () => {
           'getBrandOverviewMetrics',
           'getBrandTimeseriesMetrics',
           'getPlatformOverviewMetrics',
+          'getRollupHistory',
           'getRollupSchedulerStatus',
           'runDailyRollups'
         ]
@@ -987,7 +990,8 @@ describe('runtime-config gateway handler', () => {
         eventsCollection: 'events_raw',
         now: '2026-03-18T00:30:00.000Z',
         platformSnapshotCollection: 'analytics_platform_snapshots',
-        rollupCollection: 'events_daily_rollups'
+        rollupCollection: 'events_daily_rollups',
+        rollupRunCollection: 'analytics_rollup_runs_phase1'
       })
     ).resolves.toMatchObject({
       data: {
@@ -996,6 +1000,11 @@ describe('runtime-config gateway handler', () => {
           activeBrands: 2,
           date: '2026-03-18',
           totalEvents: 3
+        },
+        run: {
+          collection: 'events_raw',
+          runCollection: 'analytics_rollup_runs_phase1',
+          status: 'success'
         },
         rollupCount: 2,
         snapshots: [
@@ -1008,6 +1017,27 @@ describe('runtime-config gateway handler', () => {
             brandId: 'brand_002',
             date: '2026-03-17',
             totalEvents: 1
+          })
+        ]
+      },
+      success: true
+    })
+
+    await expect(
+      handler({
+        action: 'getRollupHistory',
+        limit: 5,
+        rollupRunCollection: 'analytics_rollup_runs_phase1'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        collection: 'analytics_rollup_runs_phase1',
+        limit: 5,
+        total: 1,
+        items: [
+          expect.objectContaining({
+            collection: 'events_raw',
+            status: 'success'
           })
         ]
       },

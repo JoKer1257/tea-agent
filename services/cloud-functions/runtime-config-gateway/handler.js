@@ -4,6 +4,7 @@ const DEFAULT_BRAND_COLLECTION = 'brands'
 const DEFAULT_EVENTS_COLLECTION = 'events_raw'
 const DEFAULT_ROLLUP_COLLECTION = 'events_daily_rollups'
 const DEFAULT_PLATFORM_SNAPSHOT_COLLECTION = 'analytics_platform_snapshots'
+const DEFAULT_ROLLUP_RUN_COLLECTION = 'analytics_rollup_runs_phase1'
 const GATEWAY_BUILD_ID = '2026-03-16-phase1-parallel-slices'
 const DEFAULT_TEMPLATE_GRANTS = {
   brand_001: [
@@ -94,6 +95,7 @@ const createGatewayBuildInfo = ({ now }) => ({
     'getBrandOverviewMetrics',
     'getBrandTimeseriesMetrics',
     'getPlatformOverviewMetrics',
+    'getRollupHistory',
     'getRollupSchedulerStatus',
     'runDailyRollups'
   ]
@@ -124,6 +126,11 @@ const normalizeTemplateGrantDocument = (document = {}) => ({
 const toIsoDate = (timestamp) => timestamp.slice(0, 10)
 
 const toHour = (timestamp) => new Date(timestamp).getUTCHours()
+
+const toBoolean = (value) => value === true || value === 'true' || value === 1 || value === '1'
+
+const createRollupRunId = ({ brandId, now }) =>
+  `rollup_${now.replace(/[^0-9]/g, '')}_${brandId ?? 'all'}`
 
 const createEventDocumentId = ({ record = {}, index = 0 }) =>
   record.documentId ?? `${record.request_id ?? 'req_unknown'}_${index}`
@@ -495,6 +502,7 @@ const createNextRollupRunAt = ({ now, scheduledHour = 2 }) => {
 const createRollupSchedulerStatus = ({
   collection = DEFAULT_EVENTS_COLLECTION,
   eventDocuments = [],
+  runDocuments = [],
   now,
   scheduledHour = 2
 }) => {
@@ -516,9 +524,19 @@ const createRollupSchedulerStatus = ({
       )
     : 0
 
+  const sortedRunDocuments = [...runDocuments]
+    .filter((document) => typeof document.finishedAt === 'string')
+    .sort((left, right) => right.finishedAt.localeCompare(left.finishedAt))
+  const lastSuccessAt =
+    sortedRunDocuments.find((document) => document.status === 'success')?.finishedAt ?? null
+  const lastFailureAt =
+    sortedRunDocuments.find((document) => document.status === 'failed')?.finishedAt ?? null
+
   return {
     collection,
     lagDays,
+    lastFailureAt,
+    lastSuccessAt,
     lastEventDate,
     nextRunAt: createNextRollupRunAt({
       now: new Date(now),
@@ -531,8 +549,67 @@ const createRollupSchedulerStatus = ({
   }
 }
 
-const createDailyRollupExecutionResult = ({
+const createRollupHistory = ({
+  runDocuments = [],
+  brandId,
+  limit = 10,
+  runCollection = DEFAULT_ROLLUP_RUN_COLLECTION
+}) => {
+  const filteredDocuments = runDocuments.filter((document) =>
+    brandId ? document.brandId === brandId : true
+  )
+  const items = [...filteredDocuments]
+    .sort((left, right) => {
+      const leftKey = left.finishedAt ?? left.startedAt ?? ''
+      const rightKey = right.finishedAt ?? right.startedAt ?? ''
+      return rightKey.localeCompare(leftKey)
+    })
+    .slice(0, limit)
+
+  return {
+    collection: runCollection,
+    items,
+    limit,
+    total: filteredDocuments.length
+  }
+}
+
+const createScopedEventDocuments = ({
   eventDocuments = [],
+  brandId,
+  dateFrom,
+  dateTo
+}) =>
+  eventDocuments.filter((document) => {
+    if (brandId && document.brand_id !== brandId) {
+      return false
+    }
+
+    const eventDate = document.timestamp?.slice(0, 10)
+    if (!eventDate) {
+      return false
+    }
+
+    if (dateFrom && eventDate < dateFrom) {
+      return false
+    }
+
+    if (dateTo && eventDate > dateTo) {
+      return false
+    }
+
+    return true
+  })
+
+const createDailyRollupExecutionResult = ({
+  brandId,
+  collection = DEFAULT_EVENTS_COLLECTION,
+  dateFrom,
+  dateTo,
+  forceRebuild = false,
+  eventDocuments = [],
+  runCollection = DEFAULT_ROLLUP_RUN_COLLECTION,
+  runId,
   now
 }) => {
   const brandIds = [...new Set(eventDocuments.map((document) => document.brand_id).filter(Boolean))].sort()
@@ -552,10 +629,29 @@ const createDailyRollupExecutionResult = ({
       }),
       date: now.slice(0, 10)
     },
+    run: {
+      brandId: brandId ?? null,
+      collection,
+      dateFrom: dateFrom ?? null,
+      dateTo: dateTo ?? null,
+      finishedAt: now,
+      forceRebuild: Boolean(forceRebuild),
+      runCollection,
+      runId,
+      startedAt: now,
+      status: 'success'
+    },
     rollupCount: snapshots.length,
     snapshots
   }
 }
+
+const createRollupRunRecord = ({ execution }) => ({
+  ...execution.run,
+  generatedAt: execution.generatedAt,
+  platformTotalEvents: execution.platformSnapshot.totalEvents,
+  rollupCount: execution.rollupCount
+})
 
 const createAdminActivityItems = ({
   brandId,
@@ -680,6 +776,7 @@ const createGatewayActionHandler = ({
   const brandCollectionName = body.brandCollection ?? DEFAULT_BRAND_COLLECTION
   const eventsCollectionName = body.eventsCollection ?? DEFAULT_EVENTS_COLLECTION
   const rollupCollectionName = body.rollupCollection ?? DEFAULT_ROLLUP_COLLECTION
+  const rollupRunCollectionName = body.rollupRunCollection ?? DEFAULT_ROLLUP_RUN_COLLECTION
   const platformSnapshotCollectionName =
     body.platformSnapshotCollection ?? DEFAULT_PLATFORM_SNAPSHOT_COLLECTION
   const brandId = body.brandId ?? body.brand_id
@@ -698,6 +795,7 @@ const createGatewayActionHandler = ({
   const brandCollection = db.collection(brandCollectionName)
   const eventsCollection = db.collection(eventsCollectionName)
   const rollupCollection = db.collection(rollupCollectionName)
+  const rollupRunCollection = db.collection(rollupRunCollectionName)
   const platformSnapshotCollection = db.collection(platformSnapshotCollectionName)
   const now = body.now ?? new Date().toISOString()
 
@@ -939,23 +1037,57 @@ const createGatewayActionHandler = ({
   }
 
   if (action === 'getRollupSchedulerStatus') {
-    const result = await eventsCollection.where({}).get()
+    const [eventsResult, runResult] = await Promise.all([
+      eventsCollection.where({}).get(),
+      rollupRunCollection.where({}).get()
+    ])
 
     return createSuccessResponse({
       data: createRollupSchedulerStatus({
         collection: eventsCollectionName,
-        eventDocuments: toArray(result?.data),
+        eventDocuments: toArray(eventsResult?.data),
         now,
+        runDocuments: toArray(runResult?.data),
         scheduledHour: Number(body.scheduledHour ?? 2)
+      })
+    })
+  }
+
+  if (action === 'getRollupHistory') {
+    const runResult = await rollupRunCollection.where({}).get()
+
+    return createSuccessResponse({
+      data: createRollupHistory({
+        brandId,
+        limit: Number(body.limit ?? 10),
+        runCollection: rollupRunCollectionName,
+        runDocuments: toArray(runResult?.data)
       })
     })
   }
 
   if (action === 'runDailyRollups') {
     const result = await eventsCollection.where({}).get()
-    const execution = createDailyRollupExecutionResult({
-      eventDocuments: toArray(result?.data),
+    const scopedEventDocuments = createScopedEventDocuments({
+      brandId,
+      dateFrom: body.dateFrom,
+      dateTo: body.dateTo,
+      eventDocuments: toArray(result?.data)
+    })
+    const runId = createRollupRunId({
+      brandId,
       now
+    })
+    const execution = createDailyRollupExecutionResult({
+      brandId,
+      collection: eventsCollectionName,
+      dateFrom: body.dateFrom,
+      dateTo: body.dateTo,
+      eventDocuments: scopedEventDocuments,
+      forceRebuild: toBoolean(body.forceRebuild),
+      now,
+      runCollection: rollupRunCollectionName,
+      runId
     })
 
     await Promise.all(
@@ -975,6 +1107,12 @@ const createGatewayActionHandler = ({
       documentId: execution.platformSnapshot.date,
       generatedAt: execution.generatedAt
     })
+
+    await rollupRunCollection.doc(runId).set(
+      createRollupRunRecord({
+        execution
+      })
+    )
 
     return createSuccessResponse({
       data: execution
