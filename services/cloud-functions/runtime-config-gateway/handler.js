@@ -1,4 +1,5 @@
 const DEFAULT_COLLECTION = 'brand_runtime_configs'
+const DEFAULT_TEMPLATE_GRANT_COLLECTION = 'brand_template_grants'
 const DEFAULT_TEMPLATE_GRANTS = {
   brand_001: [
     {
@@ -24,6 +25,13 @@ const DEFAULT_TEMPLATE_GRANTS = {
       templateId: 'tea-card-grid'
     }
   ]
+}
+const TEMPLATE_NAME_MAP = {
+  'classic-landing': '经典品牌主页',
+  'coastal-story': '海岸叙事模板',
+  'flash-sale': '快闪促销模板',
+  'mountain-story': '山野故事模板',
+  'tea-card-grid': '茶卡片宫格模板'
 }
 
 const parseBody = (event = {}) => {
@@ -80,6 +88,30 @@ const toArray = (value) => (Array.isArray(value) ? value : value ? [value] : [])
 const getDocumentFromResult = (result) => result?.data?.[0] ?? result?.data ?? null
 
 const sortVersionsDesc = (versions) => [...versions].sort((left, right) => right - left)
+const normalizeTemplateGrantDocument = (document = {}) => ({
+  brandId: document.brandId,
+  status: document.status ?? 'revoked',
+  templateId: document.templateId,
+  templateName: document.templateName ?? TEMPLATE_NAME_MAP[document.templateId] ?? document.templateId
+})
+
+const listTemplateGrantDocuments = async ({
+  brandId,
+  templateGrantCollection,
+  templateGrantsByBrand
+}) => {
+  const result = await templateGrantCollection.where({ brandId }).get()
+  const collectionDocuments = toArray(result?.data)
+
+  if (collectionDocuments.length > 0) {
+    return collectionDocuments.map((document) => normalizeTemplateGrantDocument(document))
+  }
+
+  return (templateGrantsByBrand[brandId] ?? []).map((document) => ({
+    brandId,
+    ...normalizeTemplateGrantDocument(document)
+  }))
+}
 
 const createVersionSummary = ({ brandId, documents }) => {
   const draftVersions = sortVersionsDesc(
@@ -187,6 +219,8 @@ const createGatewayActionHandler = ({
   const body = parseBody(event)
   const action = body.action ?? 'getDocument'
   const collection = body.collection ?? DEFAULT_COLLECTION
+  const templateGrantCollectionName =
+    body.templateGrantCollection ?? DEFAULT_TEMPLATE_GRANT_COLLECTION
   const brandId = body.brandId ?? body.brand_id
   const documentId =
     body.documentId ??
@@ -199,6 +233,7 @@ const createGatewayActionHandler = ({
       : null)
   const db = getDatabase()
   const runtimeCollection = db.collection(collection)
+  const templateGrantCollection = db.collection(templateGrantCollectionName)
   const now = new Date().toISOString()
 
   if (action === 'getDocument') {
@@ -255,6 +290,76 @@ const createGatewayActionHandler = ({
     })
   }
 
+  if (action === 'listTemplateGrants') {
+    if (!brandId) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'brandId 为必填参数'
+      })
+    }
+
+    const grants = await listTemplateGrantDocuments({
+      brandId,
+      templateGrantCollection,
+      templateGrantsByBrand
+    })
+
+    return createSuccessResponse({
+      data: {
+        brandId,
+        grants,
+        total: grants.length
+      }
+    })
+  }
+
+  if (action === 'updateTemplateGrantStatus') {
+    if (!brandId || !body.templateId || !body.status) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'brandId、templateId 与 status 为必填参数'
+      })
+    }
+
+    const existingGrant = (
+      await listTemplateGrantDocuments({
+        brandId,
+        templateGrantCollection,
+        templateGrantsByBrand
+      })
+    ).find((grant) => grant.templateId === body.templateId)
+
+    if (!existingGrant) {
+      return createErrorResponse({
+        code: 'template_grant_not_found',
+        message: '未找到对应模板授权记录',
+        status: 404
+      })
+    }
+
+    const grantDocumentId = `${brandId}_${body.templateId}`
+    const nextGrant = {
+      ...existingGrant,
+      brandId,
+      documentId: grantDocumentId,
+      status: body.status,
+      templateId: body.templateId,
+      templateName:
+        existingGrant.templateName ?? TEMPLATE_NAME_MAP[body.templateId] ?? body.templateId,
+      updatedAt: now
+    }
+
+    await templateGrantCollection.doc(grantDocumentId).set(nextGrant)
+
+    return createSuccessResponse({
+      data: {
+        brandId,
+        grant: normalizeTemplateGrantDocument(nextGrant),
+        updated: true
+      }
+    })
+  }
+
   if (action === 'saveDraft') {
     if (!brandId || !body.version) {
       return createErrorResponse({
@@ -270,13 +375,15 @@ const createGatewayActionHandler = ({
       now
     })
 
-    if (
-      !isTemplateGrantActive({
+    const isTemplateAllowed = (
+      await listTemplateGrantDocuments({
         brandId,
-        templateGrantsByBrand,
-        templateId: document.templateId
+        templateGrantCollection,
+        templateGrantsByBrand
       })
-    ) {
+    ).some((grant) => grant.templateId === document.templateId && grant.status === 'active')
+
+    if (!isTemplateAllowed) {
       return createTemplateGrantForbiddenResponse()
     }
 
@@ -318,13 +425,15 @@ const createGatewayActionHandler = ({
       })
     }
 
-    if (
-      !isTemplateGrantActive({
+    const isTemplateAllowed = (
+      await listTemplateGrantDocuments({
         brandId,
-        templateGrantsByBrand,
-        templateId: draftDocument.templateId
+        templateGrantCollection,
+        templateGrantsByBrand
       })
-    ) {
+    ).some((grant) => grant.templateId === draftDocument.templateId && grant.status === 'active')
+
+    if (!isTemplateAllowed) {
       return createTemplateGrantForbiddenResponse()
     }
 

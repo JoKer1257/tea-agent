@@ -7,17 +7,39 @@ const {
   createRuntimeConfigDocumentId
 } = require('./handler.js')
 
-const createInMemoryDatabase = (seedDocuments = []) => {
-  const documents = new Map(seedDocuments.map((document) => [document.documentId, document]))
+const createInMemoryDatabase = (seedCollections = {}) => {
+  const collections = new Map(
+    Object.entries({
+      brand_runtime_configs: [],
+      brand_template_grants: [],
+      ...seedCollections
+    }).map(([collectionName, documents]) => [
+      collectionName,
+      new Map(
+        documents.map((document) => [
+          document.documentId ?? document._id ?? `${document.brandId}_${document.templateId}`,
+          document
+        ])
+      )
+    ])
+  )
+
+  const getCollection = (collectionName) => {
+    if (!collections.has(collectionName)) {
+      collections.set(collectionName, new Map())
+    }
+
+    return collections.get(collectionName)
+  }
 
   return {
-    collection: () => ({
+    collection: (collectionName) => ({
       doc: (documentId) => ({
         get: async () => ({
-          data: documents.get(documentId) ?? null
+          data: getCollection(collectionName).get(documentId) ?? null
         }),
         set: async (document) => {
-          documents.set(documentId, {
+          getCollection(collectionName).set(documentId, {
             ...document,
             documentId
           })
@@ -26,12 +48,19 @@ const createInMemoryDatabase = (seedDocuments = []) => {
           }
         }
       }),
-      where: ({ brandId } = {}) => ({
+      where: ({ brandId, templateId } = {}) => ({
         get: async () => ({
-          data:
-            brandId == null
-              ? [...documents.values()]
-              : [...documents.values()].filter((document) => document.brandId === brandId)
+          data: [...getCollection(collectionName).values()].filter((document) => {
+            if (brandId != null && document.brandId !== brandId) {
+              return false
+            }
+
+            if (templateId != null && document.templateId !== templateId) {
+              return false
+            }
+
+            return true
+          })
         })
       })
     })
@@ -40,22 +69,24 @@ const createInMemoryDatabase = (seedDocuments = []) => {
 
 describe('runtime-config gateway handler', () => {
   it('lists versions and saves then publishes drafts through the same collection', async () => {
-    const db = createInMemoryDatabase([
-      {
-        brandId: 'brand_001',
-        documentId: 'draft_brand_001_v7',
-        sourceMode: 'draft',
-        templateId: 'classic-landing',
-        version: 7
-      },
-      {
-        brandId: 'brand_001',
-        documentId: 'published_brand_001_v5',
-        sourceMode: 'published',
-        templateId: 'classic-landing',
-        version: 5
-      }
-    ])
+    const db = createInMemoryDatabase({
+      brand_runtime_configs: [
+        {
+          brandId: 'brand_001',
+          documentId: 'draft_brand_001_v7',
+          sourceMode: 'draft',
+          templateId: 'classic-landing',
+          version: 7
+        },
+        {
+          brandId: 'brand_001',
+          documentId: 'published_brand_001_v5',
+          sourceMode: 'published',
+          templateId: 'classic-landing',
+          version: 5
+        }
+      ]
+    })
     const handler = createGatewayActionHandler({
       getDatabase: () => db
     })
@@ -135,7 +166,8 @@ describe('runtime-config gateway handler', () => {
   it('lists brand catalog summaries from runtime config documents', async () => {
     const handler = createGatewayActionHandler({
       getDatabase: () =>
-        createInMemoryDatabase([
+        createInMemoryDatabase({
+          brand_runtime_configs: [
           {
             brandId: 'brand_001',
             brandName: '山雾茶社',
@@ -176,7 +208,8 @@ describe('runtime-config gateway handler', () => {
             templateId: 'coastal-story',
             version: 2
           }
-        ])
+          ]
+        })
     })
 
     await expect(
@@ -241,7 +274,8 @@ describe('runtime-config gateway handler', () => {
   it('rejects publishing drafts when the template grant is not active', async () => {
     const handler = createGatewayActionHandler({
       getDatabase: () =>
-        createInMemoryDatabase([
+        createInMemoryDatabase({
+          brand_runtime_configs: [
           {
             brandId: 'brand_001',
             documentId: 'draft_brand_001_v9',
@@ -249,7 +283,8 @@ describe('runtime-config gateway handler', () => {
             templateId: 'flash-sale',
             version: 9
           }
-        ])
+          ]
+        })
     })
 
     await expect(
@@ -365,5 +400,106 @@ describe('runtime-config gateway handler', () => {
         version: 5
       })
     ).toBe('published_brand_001_v5')
+  })
+
+  it('lists template grants from the dedicated collection when available', async () => {
+    const handler = createGatewayActionHandler({
+      getDatabase: () =>
+        createInMemoryDatabase({
+          brand_template_grants: [
+            {
+              brandId: 'brand_001',
+              status: 'active',
+              templateId: 'classic-landing',
+              templateName: '经典品牌主页'
+            },
+            {
+              brandId: 'brand_001',
+              status: 'revoked',
+              templateId: 'flash-sale',
+              templateName: '快闪促销模板'
+            }
+          ]
+        })
+    })
+
+    await expect(
+      handler({
+        action: 'listTemplateGrants',
+        brandId: 'brand_001'
+      })
+    ).resolves.toEqual({
+      data: {
+        brandId: 'brand_001',
+        grants: [
+          {
+            brandId: 'brand_001',
+            status: 'active',
+            templateId: 'classic-landing',
+            templateName: '经典品牌主页'
+          },
+          {
+            brandId: 'brand_001',
+            status: 'revoked',
+            templateId: 'flash-sale',
+            templateName: '快闪促销模板'
+          }
+        ],
+        total: 2
+      },
+      success: true
+    })
+  })
+
+  it('updates template grant status through the dedicated collection', async () => {
+    const db = createInMemoryDatabase({
+      brand_template_grants: [
+        {
+          brandId: 'brand_001',
+          status: 'revoked',
+          templateId: 'flash-sale',
+          templateName: '快闪促销模板'
+        }
+      ]
+    })
+    const handler = createGatewayActionHandler({
+      getDatabase: () => db
+    })
+
+    await expect(
+      handler({
+        action: 'updateTemplateGrantStatus',
+        brandId: 'brand_001',
+        status: 'active',
+        templateId: 'flash-sale'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        brandId: 'brand_001',
+        grant: {
+          status: 'active',
+          templateId: 'flash-sale'
+        },
+        updated: true
+      },
+      success: true
+    })
+
+    await expect(
+      handler({
+        action: 'listTemplateGrants',
+        brandId: 'brand_001'
+      })
+    ).resolves.toMatchObject({
+      data: {
+        grants: [
+          {
+            status: 'active',
+            templateId: 'flash-sale'
+          }
+        ]
+      },
+      success: true
+    })
   })
 })

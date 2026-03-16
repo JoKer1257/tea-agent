@@ -285,6 +285,83 @@ describe('cloudbase runtime config http client', () => {
     )
   })
 
+  it('supports template grant list and status update actions through the gateway client', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: {
+            brandId: 'brand_001',
+            grants: [
+              {
+                status: 'active',
+                templateId: 'classic-landing',
+                templateName: '经典品牌主页'
+              }
+            ],
+            total: 1
+          },
+          success: true
+        }),
+        ok: true
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: {
+            brandId: 'brand_001',
+            grant: {
+              status: 'revoked',
+              templateId: 'classic-landing',
+              templateName: '经典品牌主页'
+            },
+            updated: true
+          },
+          success: true
+        }),
+        ok: true
+      })
+
+    const client = createCloudBaseRuntimeConfigGatewayClient({
+      fetchImpl,
+      token: 'token_123',
+      url: 'https://cloud1-demo.api.tcloudbasegateway.com/runtime-config/document'
+    })
+
+    await expect(
+      client.listTemplateGrants({
+        brandId: 'brand_001',
+        envId: 'cloud1-demo'
+      })
+    ).resolves.toEqual({
+      brandId: 'brand_001',
+      grants: [
+        {
+          status: 'active',
+          templateId: 'classic-landing',
+          templateName: '经典品牌主页'
+        }
+      ],
+      total: 1
+    })
+
+    await expect(
+      client.updateTemplateGrantStatus({
+        brandId: 'brand_001',
+        envId: 'cloud1-demo',
+        status: 'revoked',
+        templateId: 'classic-landing'
+      })
+    ).resolves.toEqual({
+      brandId: 'brand_001',
+      grant: {
+        status: 'revoked',
+        templateId: 'classic-landing',
+        templateName: '经典品牌主页'
+      },
+      updated: true
+    })
+  })
+
   it('builds stable gateway requests for list versions and save draft actions', () => {
     expect(
       createCloudBaseRuntimeConfigGatewayRequest({

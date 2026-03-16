@@ -104,6 +104,19 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             envId
           }
         }),
+      listTemplateGrants: async ({
+        brandId,
+        envId,
+        templateGrantCollection = 'brand_template_grants'
+      }) =>
+        requestGateway({
+          action: 'listTemplateGrants',
+          body: {
+            brandId,
+            envId,
+            templateGrantCollection
+          }
+        }),
       listVersions: async ({ brandId, collection = 'brand_runtime_configs', envId }) =>
         requestGateway({
           action: 'listVersions',
@@ -140,6 +153,23 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             runtimeConfig,
             templateId,
             version
+          }
+        }),
+      updateTemplateGrantStatus: async ({
+        brandId,
+        envId,
+        status,
+        templateGrantCollection = 'brand_template_grants',
+        templateId
+      }) =>
+        requestGateway({
+          action: 'updateTemplateGrantStatus',
+          body: {
+            brandId,
+            envId,
+            status,
+            templateGrantCollection,
+            templateId
           }
         })
     }
