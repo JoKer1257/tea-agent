@@ -42,6 +42,7 @@
   - `analytics.brand-daily-rollups` 品牌日汇总合同
   - `analytics.rollup-status` 聚合任务状态与调度滞后合同
   - `analytics.rollup-run` 手动执行日聚合合同与平台快照写入骨架
+  - `getBuildInfo` 网关构建信息诊断动作，可用于确认云上是否已运行最新网关代码
   - `analytics.brand-timeseries` 小时/天趋势查询合同
   - `analytics.platform-overview` 平台级总览合同
   - 消费者端页面级 `page_view` 埋点 helper 与品牌首页 / AI / 问卷接入
@@ -49,6 +50,7 @@
   - super-admin 平台汇总看板第一页
   - super-admin 品牌管理第一页
   - super-admin 品牌纵深页，已接入品牌版本、模板授权和活动流聚合视图
+  - super-admin 品牌纵深页已支持品牌状态切换动作
 - CloudBase 环境 `prod-2gijgxup3e1a84b0` 已完成联调：
   - 集合 `brand_runtime_configs`
   - 种子文档已写入
@@ -64,6 +66,7 @@
   - 本地消费者身份 bridge 与 AI / chat 页共享 `session_id`
   - `/login` 已替换为真实可演示的微信登录页
   - 登录状态已与 `Authorization` 请求头和 AI / chat 入口打通
+  - 问卷提交流程已接入共享的消费者认证上下文，会带上 `openid / user_id / session_id`
 
 ## 本阶段未做的内容
 
@@ -82,7 +85,7 @@
 
 1. 真实配置编辑落库
 2. 真实聚合任务调度化与云上聚合执行
-3. 消费者端微信身份与 AI 正式会话接入
+3. 超管品牌管理深层 CRUD 与消费者端正式 AI 会话链路
 
 ## 收口口径
 
