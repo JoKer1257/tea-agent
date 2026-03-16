@@ -189,6 +189,94 @@ describe('runtime-config gateway handler', () => {
     })
   })
 
+  it('publishes drafts without carrying the original _id into the new document', async () => {
+    const draftDocumentId = 'draft_brand_001_v11'
+    const writes = []
+    const handler = createGatewayActionHandler({
+      getDatabase: () => ({
+        collection: () => ({
+          doc: (documentId) => ({
+            get: async () => ({
+              data:
+                documentId === draftDocumentId
+                  ? {
+                      _id: 'cloudbase_internal_id',
+                      brandId: 'brand_001',
+                      documentId,
+                      runtimeConfig: {
+                        brand: {
+                          name: '山雾茶社',
+                          slogan: '允许模板发布'
+                        }
+                      },
+                      sourceMode: 'draft',
+                      templateId: 'classic-landing',
+                      version: 11
+                    }
+                  : null
+            }),
+            set: async (document) => {
+              if ('_id' in document) {
+                throw new Error('不能更新_id的值')
+              }
+
+              writes.push({
+                document,
+                documentId
+              })
+
+              return {
+                id: documentId
+              }
+            }
+          }),
+          where: () => ({
+            get: async () => ({
+              data: []
+            })
+          })
+        })
+      })
+    })
+
+    await expect(
+      handler({
+        action: 'publishDraft',
+        brandId: 'brand_001',
+        version: 11
+      })
+    ).resolves.toEqual({
+      data: {
+        documentId: 'published_brand_001_v11',
+        published: true,
+        publishedVersion: 11,
+        templateId: 'classic-landing'
+      },
+      success: true
+    })
+
+    expect(writes).toEqual([
+      {
+        document: {
+          brandId: 'brand_001',
+          documentId: 'published_brand_001_v11',
+          publishedAt: expect.any(String),
+          runtimeConfig: {
+            brand: {
+              name: '山雾茶社',
+              slogan: '允许模板发布'
+            }
+          },
+          sourceMode: 'published',
+          templateId: 'classic-landing',
+          updatedAt: expect.any(String),
+          version: 11
+        },
+        documentId: 'published_brand_001_v11'
+      }
+    ])
+  })
+
   it('creates stable runtime config document ids', () => {
     expect(
       createRuntimeConfigDocumentId({

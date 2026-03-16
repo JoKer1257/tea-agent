@@ -274,8 +274,13 @@ const createGatewayActionHandler = ({
       return createTemplateGrantForbiddenResponse()
     }
 
+    const {
+      _id: _discardedInternalId,
+      ...draftDocumentWithoutInternalId
+    } = draftDocument
+
     const publishedDocument = {
-      ...draftDocument,
+      ...draftDocumentWithoutInternalId,
       documentId: createRuntimeConfigDocumentId({
         brandId,
         sourceMode: 'published',
