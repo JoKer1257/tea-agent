@@ -38,6 +38,8 @@ describe('brand config crud flow', () => {
 
     draft.version = 8
     draft.slogan = '联调保存一版新的品牌标语'
+    draft.aiName = '山雾茶灵'
+    draft.aiWelcome = '欢迎先聊聊你今天想喝什么茶。'
 
     await expect(
       saveBrandConfigDraft({
@@ -176,6 +178,8 @@ describe('brand config crud flow', () => {
           data: {
             runtimeConfig: {
               brand: {
+                aiName: '山雾茶灵',
+                aiWelcome: '欢迎回到山雾茶社',
                 name: '山雾茶社',
                 slogan: '回填历史发布版本'
               }
@@ -196,6 +200,8 @@ describe('brand config crud flow', () => {
       })
     ).resolves.toEqual({
       form: {
+        aiName: '山雾茶灵',
+        aiWelcome: '欢迎回到山雾茶社',
         brandName: '山雾茶社',
         slogan: '回填历史发布版本',
         templateId: 'classic-landing',

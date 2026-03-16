@@ -63,6 +63,8 @@ export const normalizePublishedRuntimeConfigEnvelope = ({
 
   return {
     brand: {
+      aiName: runtimeConfig.brand?.aiName ?? '茶小雅',
+      aiWelcome: runtimeConfig.brand?.aiWelcome ?? '你好，我是您的专属品茶顾问',
       name: runtimeConfig.brand?.name ?? `${brandId} 品牌`,
       slogan: runtimeConfig.brand?.slogan ?? '请完善品牌标语'
     },

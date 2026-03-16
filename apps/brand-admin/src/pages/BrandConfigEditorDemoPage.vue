@@ -478,6 +478,23 @@ onMounted(async () => {
           />
         </label>
         <label class="brand-config-editor__field">
+          <span>AI 名称</span>
+          <input
+            v-model="form.aiName"
+            data-testid="brand-config-ai-name-input"
+            class="brand-config-editor__input"
+            type="text"
+          />
+        </label>
+        <label class="brand-config-editor__field">
+          <span>AI 欢迎语</span>
+          <textarea
+            v-model="form.aiWelcome"
+            data-testid="brand-config-ai-welcome-input"
+            class="brand-config-editor__textarea"
+          />
+        </label>
+        <label class="brand-config-editor__field">
           <span>模板 ID</span>
           <input
             v-model="form.templateId"
@@ -591,13 +608,20 @@ onMounted(async () => {
 }
 
 .brand-config-editor__select,
-.brand-config-editor__input {
+.brand-config-editor__input,
+.brand-config-editor__textarea {
   min-height: 44px;
   border-radius: 14px;
   border: 1px solid rgba(36, 57, 42, 0.14);
   padding: 0 14px;
   background: rgba(255, 255, 255, 0.96);
   color: #24392a;
+}
+
+.brand-config-editor__textarea {
+  min-height: 104px;
+  padding: 12px 14px;
+  resize: vertical;
 }
 
 .brand-config-editor__actions {

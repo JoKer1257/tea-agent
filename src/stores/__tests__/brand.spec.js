@@ -14,10 +14,12 @@ describe('brand store runtime config integration', () => {
     await expect(
       store.loadBrand('brand_001', {
         runtimeConfigClient: async () => ({
-          brand: {
-            name: '山雾茶社',
-            slogan: '联调发布态品牌配置'
-          },
+        brand: {
+          aiName: '山雾茶灵',
+          aiWelcome: '欢迎来到山雾茶社',
+          name: '山雾茶社',
+          slogan: '联调发布态品牌配置'
+        },
           brandId: 'brand_001',
           modules: ['hero', 'product-grid'],
           request: {
@@ -43,6 +45,8 @@ describe('brand store runtime config integration', () => {
     expect(store.brandId).toBe('brand_001')
     expect(store.brand.name).toBe('山雾茶社')
     expect(store.brand.slogan).toBe('联调发布态品牌配置')
+    expect(store.brand.aiName).toBe('山雾茶灵')
+    expect(store.brand.aiWelcome).toBe('欢迎来到山雾茶社')
     expect(store.brand.theme).toEqual({
       primaryColor: '#24392A',
       accentColor: '#BC611E',
@@ -105,6 +109,8 @@ describe('brand store runtime config integration', () => {
     await store.loadBrand('brand_compat', {
       runtimeConfigClient: async () => ({
         brand: {
+          aiName: '兼容茶灵',
+          aiWelcome: '让旧页面继续可用，也让欢迎语继续可用',
           name: '兼容品牌',
           slogan: '让旧页面继续可用'
         },
@@ -125,6 +131,8 @@ describe('brand store runtime config integration', () => {
     expect(store.config).toMatchObject({
       name: '兼容品牌',
       slogan: '让旧页面继续可用',
+      aiName: '兼容茶灵',
+      aiWelcome: '让旧页面继续可用，也让欢迎语继续可用',
       modules: ['hero', 'product-grid'],
       themeConfig: {
         primaryColor: '#20342A',

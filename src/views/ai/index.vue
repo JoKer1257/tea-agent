@@ -175,11 +175,20 @@ const quickHints = [
   { text: '有什么适合送礼的', desc: '礼品推荐' }
 ]
 
+const createAssistantGreeting = () => {
+  const aiName = brandStore.brand.aiName || '茶小雅'
+  const aiWelcome =
+    brandStore.brand.aiWelcome ||
+    '请以此间“镜头”捕捉茶叶之形，或直接写下茶名。我将为您解构其海拔温差、降水润泽与炒制火候。'
+
+  return `${aiName}在此候你。\n\n${aiWelcome}`
+}
+
 onMounted(() => {
   if (moduleUnavailable.value) return
   messages.value.push({
     role: 'assistant',
-    content: '茶友，久候了。\n\n请以此间“镜头”捕捉茶叶之形，或直接写下茶名。我将为您解构其海拔温差、降水润泽与炒制火候。'
+    content: createAssistantGreeting()
   })
   scrollToBottom()
 })

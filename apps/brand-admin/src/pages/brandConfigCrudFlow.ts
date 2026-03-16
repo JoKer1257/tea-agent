@@ -287,16 +287,22 @@ export const createRuntimeConfigCrudRequestHandlers = ({
 }
 
 export const createBrandConfigDraftForm = ({
+  aiName,
+  aiWelcome,
   brandName,
   slogan,
   templateId,
   version
 }: {
+  aiName: string
+  aiWelcome: string
   brandName: string
   slogan: string
   templateId: string
   version: number
 }) => ({
+  aiName,
+  aiWelcome,
   brandName,
   slogan,
   templateId,
@@ -362,6 +368,8 @@ export const createBrandConfigDraftFromFixture = ({ fixtureId }: { fixtureId: Fi
   const fixture = getPreviewBrandFixture(fixtureId)
 
   return createBrandConfigDraftForm({
+    aiName: fixture.aiName,
+    aiWelcome: fixture.aiWelcome,
     brandName: fixture.brandName,
     slogan: fixture.slogan,
     templateId: fixture.templateId,
@@ -378,6 +386,8 @@ export const saveBrandConfigDraft = async ({
 }) => {
   const fixture = getPreviewBrandFixture(fixtureId)
   const runtimeConfig = buildMockPreviewRuntimeConfig({
+    aiName: form.aiName,
+    aiWelcome: form.aiWelcome,
     brandName: form.brandName,
     slogan: form.slogan,
     templateId: form.templateId
@@ -514,6 +524,9 @@ export const loadBrandConfigVersionIntoForm = async ({
 
   return {
     form: createBrandConfigDraftForm({
+      aiName: result.serviceResponse.runtimeConfig?.brand?.aiName ?? fixture.aiName,
+      aiWelcome:
+        result.serviceResponse.runtimeConfig?.brand?.aiWelcome ?? fixture.aiWelcome,
       brandName: result.serviceResponse.runtimeConfig?.brand?.name ?? fixture.brandName,
       slogan: result.serviceResponse.runtimeConfig?.brand?.slogan ?? fixture.slogan,
       templateId: result.serviceResponse.templateId ?? fixture.templateId,

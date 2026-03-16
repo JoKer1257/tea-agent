@@ -27,6 +27,8 @@ describe('preview runtime config service skeleton', () => {
   it('creates a mock compiled runtime config payload', () => {
     expect(
       buildMockPreviewRuntimeConfig({
+        aiName: '茶小雅',
+        aiWelcome: '欢迎来到山雾茶社',
         brandName: '山雾茶社',
         slogan: '春山新芽，慢火出香',
         templateId: 'classic-landing'
@@ -34,6 +36,8 @@ describe('preview runtime config service skeleton', () => {
     ).toEqual({
       runtimeConfig: {
         brand: {
+          aiName: '茶小雅',
+          aiWelcome: '欢迎来到山雾茶社',
           name: '山雾茶社',
           slogan: '春山新芽，慢火出香'
         },
@@ -53,6 +57,8 @@ describe('preview runtime config service skeleton', () => {
         draftVersion: 7,
         runtimeConfig: {
           brand: {
+            aiName: '山海茶灵',
+            aiWelcome: '先闻海风，再观茶汤。',
             name: '山雾茶社'
           },
           modules: ['hero'],
@@ -66,6 +72,8 @@ describe('preview runtime config service skeleton', () => {
       draftVersion: 7,
       runtimeConfig: {
         brand: {
+          aiName: '山海茶灵',
+          aiWelcome: '先闻海风，再观茶汤。',
           name: '山雾茶社'
         },
         modules: ['hero'],
@@ -145,6 +153,8 @@ describe('preview runtime config service skeleton', () => {
             draftVersion: 3,
             runtimeConfig: {
               brand: {
+                aiName: '潮汐茶灵',
+                aiWelcome: '请先告诉我你喜欢的茶感。',
                 name: '潮汐茶铺'
               },
               modules: ['hero', 'story-strip'],
@@ -206,12 +216,14 @@ describe('preview runtime config service skeleton', () => {
         requestId: 'req_preview_2',
         source: 'runtime-config.get'
       },
-      serviceResponse: {
-        draftVersion: 3,
-        runtimeConfig: {
-          brand: {
-            name: '潮汐茶铺'
-          },
+        serviceResponse: {
+          draftVersion: 3,
+          runtimeConfig: {
+            brand: {
+              aiName: '潮汐茶灵',
+              aiWelcome: '请先告诉我你喜欢的茶感。',
+              name: '潮汐茶铺'
+            },
           modules: ['hero', 'story-strip'],
           themeVars: {
             '--brand-accent': '#0b6e69'

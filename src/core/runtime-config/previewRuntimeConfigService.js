@@ -42,12 +42,16 @@ export const createRuntimeConfigPublishPayload = ({ brandId, version }) => ({
 })
 
 export const buildMockPreviewRuntimeConfig = ({
+  aiName,
+  aiWelcome,
   brandName,
   slogan,
   templateId
 }) => ({
   runtimeConfig: {
     brand: {
+      aiName,
+      aiWelcome,
       name: brandName,
       slogan
     },
@@ -215,3 +219,35 @@ export const createRuntimeConfigCrudClient =
         })
       })
   })
+
+export const normalizePublishedRuntimeConfigEnvelope = ({
+  brandId,
+  envelope = {}
+}) => {
+  if (!envelope.success) {
+    throw envelope.error ?? {
+      code: 'runtime_config_fetch_failed',
+      message: '运行时配置请求失败'
+    }
+  }
+
+  const runtimeConfig = envelope.data?.runtimeConfig ?? {}
+
+  return {
+    brand: {
+      aiName: runtimeConfig.brand?.aiName ?? '茶小雅',
+      aiWelcome: runtimeConfig.brand?.aiWelcome ?? '你好，我是您的专属品茶顾问',
+      name: runtimeConfig.brand?.name ?? `${brandId} 品牌`,
+      slogan: runtimeConfig.brand?.slogan ?? '请完善品牌标语'
+    },
+    modules: runtimeConfig.modules ?? [],
+    requestId: envelope.requestId,
+    sourceMode: envelope.data?.sourceMode ?? 'published',
+    templateId: envelope.data?.templateId ?? runtimeConfig.templateId ?? `published-${brandId}`,
+    theme: {
+      accentColor: runtimeConfig.themeVars?.['--brand-accent'] ?? '#CA8A04',
+      bgColor: runtimeConfig.themeVars?.['--brand-bg'] ?? '#FAFAF9',
+      primaryColor: runtimeConfig.themeVars?.['--brand-primary'] ?? '#1C1917'
+    }
+  }
+}

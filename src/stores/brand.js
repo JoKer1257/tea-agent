@@ -281,8 +281,8 @@ export const useBrandStore = defineStore('brand', {
           bgColor: runtimeState.theme?.bgColor || '#FAFAF9',
           templateId: runtimeState.templateId || 1
         },
-        aiWelcome: '你好，我是您的专属品茶顾问',
-        aiName: '茶小雅'
+        aiWelcome: runtimeState.brand?.aiWelcome || '你好，我是您的专属品茶顾问',
+        aiName: runtimeState.brand?.aiName || '茶小雅'
       }
       this.skus = (skus || []).map(s => ({
         id: s.id,
