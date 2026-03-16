@@ -2,7 +2,10 @@ import { createCollectResponse } from './eventsCollect.js'
 import { buildCollectBatchRecords, buildCollectRecord } from './eventsCollectHandler.js'
 import { createWeChatAuthFlowResult } from './authWechatFlow.js'
 import { createDefaultBrandCatalogRepository } from './brandCatalogRepository.js'
-import { createDefaultTemplateGrantRepository } from './templateGrantRepository.js'
+import {
+  assertTemplateGrantActive,
+  createDefaultTemplateGrantRepository
+} from './templateGrantRepository.js'
 import { assertBrandPreviewAccess } from '../../../../src/core/auth/previewAccess.js'
 import { createPreviewRuntimeConfigProvider } from './runtimeConfigProvider.js'
 import { createDefaultRuntimeConfigRepository } from './runtimeConfigRepository.js'
@@ -109,10 +112,17 @@ const createRuntimeConfigVersionsHandler =
   }
 
 const createRuntimeConfigSaveDraftHandler =
-  ({ repository }) =>
+  ({ repository, templateGrantRepository }) =>
   ({ body = {} }) => {
     const brandId = body.brand_id ?? 'brand_unknown'
     const version = Number(body.version ?? 1)
+
+    assertTemplateGrantActive({
+      brandId,
+      templateGrantRepository,
+      templateId: body.templateId
+    })
+
     const document = repository.saveDraft({
       brandId,
       runtimeConfig: body.runtimeConfig,
@@ -133,10 +143,22 @@ const createRuntimeConfigSaveDraftHandler =
   }
 
 const createRuntimeConfigPublishHandler =
-  ({ repository }) =>
+  ({ repository, templateGrantRepository }) =>
   ({ body = {} }) => {
     const brandId = body.brand_id ?? 'brand_unknown'
     const version = Number(body.version ?? 1)
+    const draftDocument = repository.getDocument({
+      brandId,
+      sourceMode: 'draft',
+      version
+    })
+
+    assertTemplateGrantActive({
+      brandId,
+      templateGrantRepository,
+      templateId: draftDocument?.templateId
+    })
+
     const document = repository.publishDraft({
       brandId,
       version
@@ -183,10 +205,12 @@ export const createHttpRouteRegistry = ({
     loadPreviewRuntimeConfig
   }),
   'runtime-config.publish': createRuntimeConfigPublishHandler({
-    repository
+    repository,
+    templateGrantRepository
   }),
   'runtime-config.save-draft': createRuntimeConfigSaveDraftHandler({
-    repository
+    repository,
+    templateGrantRepository
   }),
   'runtime-config.versions': createRuntimeConfigVersionsHandler({
     repository

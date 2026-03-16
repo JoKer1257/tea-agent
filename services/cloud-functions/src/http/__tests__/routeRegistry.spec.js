@@ -183,7 +183,21 @@ describe('http route registry', () => {
   })
 
   it('saves and publishes draft runtime configs through repository-backed handlers', () => {
-    const registry = createHttpRouteRegistry()
+    const registry = createHttpRouteRegistry({
+      templateGrantRepository: {
+        listTemplateGrants: () => ({
+          brandId: 'brand_003',
+          grants: [
+            {
+              status: 'active',
+              templateId: 'phase1-template',
+              templateName: 'Phase 1 联调模板'
+            }
+          ],
+          total: 1
+        })
+      }
+    })
 
     expect(
       registry['runtime-config.save-draft']({
@@ -231,6 +245,81 @@ describe('http route registry', () => {
       published: true,
       templateId: 'phase1-template'
     })
+  })
+
+  it('rejects saving a draft when the template grant is not active', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(() =>
+      registry['runtime-config.save-draft']({
+        body: {
+          brand_id: 'brand_001',
+          runtimeConfig: {
+            brand: {
+              name: '山雾茶社',
+              slogan: '试图保存未授权模板'
+            }
+          },
+          templateId: 'flash-sale',
+          version: 9
+        }
+      })
+    ).toThrowErrorMatchingInlineSnapshot(`
+      {
+        "code": "template_grant_forbidden",
+        "hint": "请先在模板授权中启用对应模板后再保存或发布配置",
+        "message": "当前品牌未授权使用该模板",
+        "status": 403,
+      }
+    `)
+  })
+
+  it('rejects publishing a draft when its template grant is not active', () => {
+    const registry = createHttpRouteRegistry({
+      repository: {
+        getDocument: ({ brandId, sourceMode, version }) =>
+          brandId === 'brand_001' && sourceMode === 'draft' && version === 9
+            ? {
+                brandId,
+                documentId: 'draft_brand_001_v9',
+                sourceMode,
+                templateId: 'flash-sale',
+                version
+              }
+            : null,
+        listVersions: () => ({
+          brandId: 'brand_001',
+          draftVersions: [9],
+          latestDraftVersion: 9,
+          latestPublishedVersion: 5,
+          publishedVersions: [5]
+        }),
+        publishDraft: ({ brandId, version }) => ({
+          brandId,
+          documentId: `published_${brandId}_v${version}`,
+          sourceMode: 'published',
+          templateId: 'flash-sale',
+          version
+        }),
+        saveDraft: () => null
+      }
+    })
+
+    expect(() =>
+      registry['runtime-config.publish']({
+        body: {
+          brand_id: 'brand_001',
+          version: 9
+        }
+      })
+    ).toThrowErrorMatchingInlineSnapshot(`
+      {
+        "code": "template_grant_forbidden",
+        "hint": "请先在模板授权中启用对应模板后再保存或发布配置",
+        "message": "当前品牌未授权使用该模板",
+        "status": 403,
+      }
+    `)
   })
 
   it('routes published source mode requests through the runtime provider', async () => {

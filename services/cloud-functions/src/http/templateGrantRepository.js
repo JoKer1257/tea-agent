@@ -40,4 +40,42 @@ export const createMockTemplateGrantRepository = ({
   })
 })
 
+export const findTemplateGrant = ({
+  brandId,
+  templateGrantRepository,
+  templateId
+}) =>
+  templateGrantRepository
+    .listTemplateGrants({
+      brandId
+    })
+    .grants.find((grant) => grant.templateId === templateId) ?? null
+
+export const assertTemplateGrantActive = ({
+  brandId,
+  templateGrantRepository,
+  templateId
+}) => {
+  if (!templateId) {
+    return
+  }
+
+  const grant = findTemplateGrant({
+    brandId,
+    templateGrantRepository,
+    templateId
+  })
+
+  if (grant?.status === 'active') {
+    return
+  }
+
+  throw {
+    code: 'template_grant_forbidden',
+    hint: '请先在模板授权中启用对应模板后再保存或发布配置',
+    message: '当前品牌未授权使用该模板',
+    status: 403
+  }
+}
+
 export const createDefaultTemplateGrantRepository = () => createMockTemplateGrantRepository()

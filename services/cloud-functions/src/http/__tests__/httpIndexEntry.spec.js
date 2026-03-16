@@ -301,10 +301,10 @@ describe('http index entry', () => {
     expect(
       await handleHttpRequest({
         ...createRuntimeConfigSaveDraftRequest({
-          brandId: 'brand_003',
+          brandId: 'brand_001',
           runtimeConfig: {
             brand: {
-              name: '联调新品牌',
+              name: '山雾茶社',
               slogan: '先保存草稿再发布'
             },
             modules: ['hero'],
@@ -312,21 +312,21 @@ describe('http index entry', () => {
               '--brand-accent': '#305c48'
             }
           },
-          templateId: 'phase1-template',
-          version: 4
+          templateId: 'classic-landing',
+          version: 9
         }),
         requestId: 'req_save_draft_1'
       })
     ).toEqual({
       data: {
-        draftVersion: 4,
+        draftVersion: 9,
         providerMeta: {
-          documentId: 'draft_brand_003_v4',
+          documentId: 'draft_brand_001_v9',
           provider: 'runtime-config-repository',
           sourceMode: 'draft'
         },
         saved: true,
-        templateId: 'phase1-template'
+        templateId: 'classic-landing'
       },
       meta: {
         actorType: 'anonymous',
@@ -349,21 +349,21 @@ describe('http index entry', () => {
     expect(
       await handleHttpRequest({
         ...createRuntimeConfigPublishRequest({
-          brandId: 'brand_003',
-          version: 4
+          brandId: 'brand_001',
+          version: 9
         }),
         requestId: 'req_publish_1'
       })
     ).toEqual({
       data: {
         providerMeta: {
-          documentId: 'published_brand_003_v4',
+          documentId: 'published_brand_001_v9',
           provider: 'runtime-config-repository',
           sourceMode: 'published'
         },
         published: true,
-        publishedVersion: 4,
-        templateId: 'phase1-template'
+        publishedVersion: 9,
+        templateId: 'classic-landing'
       },
       meta: {
         actorType: 'anonymous',
@@ -528,6 +528,48 @@ describe('http index entry', () => {
         handler: 'runtime-config.get',
         requestId: 'req_preview_missing',
         routeId: 'runtime-config.get'
+      }
+    })
+  })
+
+  it('surfaces template grant failures through the shared error envelope', async () => {
+    await expect(
+      handleHttpRequest({
+        ...createRuntimeConfigSaveDraftRequest({
+          brandId: 'brand_001',
+          runtimeConfig: {
+            brand: {
+              name: '山雾茶社',
+              slogan: '未授权模板保存'
+            }
+          },
+          templateId: 'flash-sale',
+          version: 9
+        }),
+        requestId: 'req_runtime_guard_1'
+      })
+    ).resolves.toEqual({
+      error: {
+        code: 'template_grant_forbidden',
+        hint: '请先在模板授权中启用对应模板后再保存或发布配置',
+        message: '当前品牌未授权使用该模板'
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'error'
+        }
+      },
+      requestId: 'req_runtime_guard_1',
+      routeId: 'runtime-config.save-draft',
+      status: 403,
+      success: false,
+      trace: {
+        handler: 'runtime-config.save-draft',
+        requestId: 'req_runtime_guard_1',
+        routeId: 'runtime-config.save-draft'
       }
     })
   })
