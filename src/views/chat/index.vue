@@ -1,5 +1,15 @@
 <template>
   <div class="h-screen bg-gray-50 flex flex-col">
+    <template v-if="aiModuleBlocked">
+      <div class="flex-1 flex flex-col items-center justify-center px-8 text-center gap-4">
+        <p class="text-[22px] font-semibold text-gray-800">AI 对话暂未开放</p>
+        <p class="text-sm leading-7 text-gray-500">
+          当前品牌还没有启用 AI 模块，稍后可以返回品牌首页看看已开放的内容。
+        </p>
+        <van-button round plain type="primary" @click="router.back()">返回上一页</van-button>
+      </div>
+    </template>
+    <template v-else>
     <van-nav-bar
       title="AI 品茶助手"
       left-arrow
@@ -70,17 +80,23 @@
         </van-button>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { computed, ref, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { showToast } from 'vant'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const router = useRouter()
 const brandStore = useBrandStore()
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+const aiModuleBlocked = computed(
+  () => brandStore.runtimeModules.length > 0 && !moduleAvailability.value.showChatEntry
+)
 
 const messages = ref([
   { role: 'assistant', content: `您好！我是${brandStore.config.name || '品茶助手'}。这款茶怎么泡最好喝？或者您想了解它的产地故事吗？` }
@@ -92,7 +108,7 @@ const chatContainer = ref(null)
 let sessionId = null
 
 onMounted(() => {
-  // Chat is always accessible - no redirect needed
+  if (aiModuleBlocked.value) return
   scrollToBottom()
 })
 
@@ -105,7 +121,7 @@ const scrollToBottom = async () => {
 
 const sendMessage = async () => {
   const text = inputText.value.trim()
-  if (!text || isStreaming.value) return
+  if (!text || isStreaming.value || aiModuleBlocked.value) return
 
   // 1. Add User Message
   messages.value.push({ role: 'user', content: text })

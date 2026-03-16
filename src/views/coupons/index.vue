@@ -1,5 +1,21 @@
 <template>
   <div class="coupons-page min-h-screen flex flex-col relative pb-32 bg-paper">
+    <template v-if="couponCenterBlocked">
+      <div class="min-h-screen flex flex-col items-center justify-center px-8 text-center gap-4">
+        <p class="font-serif text-[22px] tracking-[0.18em] text-[var(--theme-primary)]">票券中心暂未开放</p>
+        <p class="text-sm leading-7 text-[var(--theme-text-sub)]">
+          当前品牌还没有启用茶礼模块，我的票券入口会在开放后恢复显示。
+        </p>
+        <button
+          class="px-5 py-3 border border-[var(--theme-primary)]/12 text-[var(--theme-primary)] active:scale-95 transition-transform"
+          type="button"
+          @click="$router.back()"
+        >
+          返回上一页
+        </button>
+      </div>
+    </template>
+    <template v-else>
     <!-- Header (Sutra Style) -->
     <div class="relative z-10 flex justify-between items-center px-6 pt-safe pt-6 mb-12 border-b border-[var(--theme-primary)]/5 pb-4 nav-blur sticky top-0">
       <button @click="$router.push('/user')" class="text-[var(--theme-primary)] active:scale-95 transition-transform">
@@ -62,14 +78,22 @@
         </div>
       </transition-group>
     </div>
+    </template>
 
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useBrandStore } from '@/stores/brand'
+import { createBrandModuleAvailability } from '@/core/runtime-config/brandModuleAvailability'
 
 const activeTab = ref('unused')
+const brandStore = useBrandStore()
+const moduleAvailability = computed(() => createBrandModuleAvailability(brandStore.runtimeModules))
+const couponCenterBlocked = computed(
+  () => brandStore.runtimeModules.length > 0 && !moduleAvailability.value.showCouponCenter
+)
 
 const coupons = [
   { id: 1, type: 'experiential', amount: '七折', condition: '无门槛', title: '【凝霭】专属体验券', desc: '限购大师手制凝霭高山云雾茶一罐，品味高山雪韵。', expiry: '2026.04.15', status: 'unused' },

@@ -18,6 +18,8 @@ describe('brand module availability', () => {
     ).toEqual({
       hasAnyBusinessModule: true,
       showAiAction: false,
+      showChatEntry: false,
+      showCouponCenter: false,
       showGiftAction: false,
       showLotteryAction: false,
       showQuizAction: false,
@@ -31,6 +33,8 @@ describe('brand module availability', () => {
     ).toEqual({
       hasAnyBusinessModule: true,
       showAiAction: false,
+      showChatEntry: false,
+      showCouponCenter: true,
       showGiftAction: true,
       showLotteryAction: true,
       showQuizAction: false,
@@ -44,9 +48,26 @@ describe('brand module availability', () => {
     ).toEqual({
       hasAnyBusinessModule: true,
       showAiAction: false,
+      showChatEntry: false,
+      showCouponCenter: false,
       showGiftAction: false,
       showLotteryAction: false,
       showQuizAction: true,
+      showTraceInfo: false
+    })
+  })
+
+  it('exposes chat entry when the ai module is enabled', () => {
+    expect(
+      createBrandModuleAvailability(['hero', 'ai'])
+    ).toEqual({
+      hasAnyBusinessModule: true,
+      showAiAction: true,
+      showChatEntry: true,
+      showCouponCenter: false,
+      showGiftAction: false,
+      showLotteryAction: false,
+      showQuizAction: false,
       showTraceInfo: false
     })
   })

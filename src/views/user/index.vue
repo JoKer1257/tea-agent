@@ -71,7 +71,9 @@
 </template>
 
 <script setup>
-import { h } from 'vue'
+import { computed, h } from 'vue'
+import { useBrandStore } from '@/stores/brand'
+import { createUserMenuItems } from './userMenuState'
 
 const iconTicket = () => h('svg', { width: 22, height: 22, fill: 'none', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': 1.2 }, [
   h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', d: 'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z' })
@@ -87,12 +89,24 @@ const iconMap = () => h('svg', { width: 22, height: 22, fill: 'none', viewBox: '
   h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', d: 'M15 11a3 3 0 11-6 0 3 3 0 016 0z' })
 ])
 
-const menuItems = [
+const brandStore = useBrandStore()
+
+const baseMenuItems = [
   { title: '我的票券', icon: iconTicket, path: '/coupons' },
   { title: '私属订单', icon: iconBox, path: '#' },
   { title: '雅集珍藏', icon: iconHeart, path: '#' },
   { title: '投递函址', icon: iconMap, path: '#' }
 ]
+
+const menuItems = computed(() =>
+  createUserMenuItems({
+    menuItems: baseMenuItems.map((item) => ({
+      ...item,
+      requiresModule: item.path === '/coupons' ? 'gift' : undefined
+    })),
+    runtimeModules: brandStore.runtimeModules
+  })
+)
 </script>
 
 <style scoped>

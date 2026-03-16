@@ -6,6 +6,8 @@ export const createBrandModuleAvailability = (runtimeModules = []) => ({
     isRuntimeModuleEnabled(runtimeModules, moduleId)
   ),
   showAiAction: isRuntimeModuleEnabled(runtimeModules, 'ai'),
+  showChatEntry: isRuntimeModuleEnabled(runtimeModules, 'ai'),
+  showCouponCenter: isRuntimeModuleEnabled(runtimeModules, 'gift'),
   showGiftAction: isRuntimeModuleEnabled(runtimeModules, 'gift'),
   showLotteryAction: isRuntimeModuleEnabled(runtimeModules, 'lottery'),
   showQuizAction: isRuntimeModuleEnabled(runtimeModules, 'quiz'),
