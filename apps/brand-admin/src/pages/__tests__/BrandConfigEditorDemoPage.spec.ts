@@ -131,4 +131,19 @@ describe('brand config editor demo page', () => {
       '有草稿待发布'
     )
   })
+
+  it('recommends active alternative templates when the selected template is revoked', async () => {
+    const wrapper = mount(BrandConfigEditorDemoPage)
+
+    await flushPromises()
+    await wrapper.get('[data-testid="brand-config-template-input"]').setValue('flash-sale')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="brand-config-template-recommendation"]').text()).toContain(
+      '可切换到'
+    )
+    expect(wrapper.get('[data-testid="brand-config-template-recommendation"]').text()).toContain(
+      'classic-landing'
+    )
+  })
 })

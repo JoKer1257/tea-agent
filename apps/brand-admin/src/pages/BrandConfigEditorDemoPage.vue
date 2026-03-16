@@ -91,6 +91,20 @@ const activityFeed = computed(() =>
     brandId: currentBrandId.value
   }).items.slice(0, 2)
 )
+const activeAlternativeTemplateIds = computed(() =>
+  grants.value
+    .filter(
+      (grant) => grant.status === 'active' && grant.templateId !== form.value.templateId
+    )
+    .map((grant) => grant.templateId)
+)
+const templateRecommendation = computed(() => {
+  if (!templateGrantBlocked.value || activeAlternativeTemplateIds.value.length === 0) {
+    return ''
+  }
+
+  return `可切换到 ${activeAlternativeTemplateIds.value.join(' / ')} 后再继续保存或发布。`
+})
 
 const recordAction = ({
   detail,
@@ -357,6 +371,13 @@ onMounted(async () => {
             >
               {{ templateStatusDescription }}
             </p>
+            <p
+              v-if="templateRecommendation"
+              data-testid="brand-config-template-recommendation"
+              class="brand-config-editor__grant-recommendation"
+            >
+              {{ templateRecommendation }}
+            </p>
           </div>
           <span
             :class="['brand-config-editor__grant-badge', templateStatusTone]"
@@ -590,6 +611,12 @@ onMounted(async () => {
   margin: 0 0 6px;
   color: #24392a;
   font-weight: 700;
+}
+
+.brand-config-editor__grant-recommendation {
+  margin: 6px 0 0;
+  color: #8a5a43;
+  line-height: 1.5;
 }
 
 .brand-config-editor__timeline {
