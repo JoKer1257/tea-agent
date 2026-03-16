@@ -5,6 +5,15 @@ import { createDefaultRuntimeConfigRepository } from '../../../../services/cloud
 export const createBrandAdminDemoLinks = () => [
   {
     badge: '可演示',
+    badgeTestId: 'brand-admin-demo-dashboard-badge',
+    description: '查看品牌流量、互动和转化 KPI，为后续完整图表看板打底。',
+    href: '#/admin/brand/dashboard',
+    phase: 'Phase 4 看板指标骨架',
+    testId: 'brand-admin-demo-dashboard-link',
+    title: '品牌看板骨架'
+  },
+  {
+    badge: '可演示',
     badgeTestId: 'brand-admin-demo-preview-badge',
     description: '查看运行时配置如何映射成品牌化预览页面。',
     href: '#/admin/brand/preview-demo',

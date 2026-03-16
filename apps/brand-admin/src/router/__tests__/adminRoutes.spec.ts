@@ -15,6 +15,7 @@ describe('brand admin route shell', () => {
       expect.arrayContaining([
         '/admin',
         '/admin/brands',
+        '/admin/brand/dashboard',
         '/admin/brand/config',
         '/admin/brand/templates',
         '/admin/brand/preview'

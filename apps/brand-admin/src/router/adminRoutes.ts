@@ -2,6 +2,7 @@ import AdminShell from '../layouts/AdminShell.vue'
 import BrandAdminDemoHomePage from '../pages/BrandAdminDemoHomePage.vue'
 import BrandCatalogDemoPage from '../pages/BrandCatalogDemoPage.vue'
 import BrandConfigEditorDemoPage from '../pages/BrandConfigEditorDemoPage.vue'
+import BrandDashboardDemoPage from '../pages/BrandDashboardDemoPage.vue'
 import BrandConfigPreviewPage from '../pages/BrandConfigPreviewPage.vue'
 import BrandConfigPreviewDemoPage from '../pages/BrandConfigPreviewDemoPage.vue'
 import BrandTemplateGrantsDemoPage from '../pages/BrandTemplateGrantsDemoPage.vue'
@@ -9,6 +10,7 @@ import BrandTemplateGrantsDemoPage from '../pages/BrandTemplateGrantsDemoPage.vu
 export const adminRoutes = [
   { path: '/admin', name: 'admin-home', component: BrandAdminDemoHomePage },
   { path: '/admin/brands', name: 'admin-brand-catalog', component: BrandCatalogDemoPage },
+  { path: '/admin/brand/dashboard', name: 'admin-brand-dashboard', component: BrandDashboardDemoPage },
   { path: '/admin/brand/config', name: 'admin-brand-config', component: BrandConfigEditorDemoPage },
   {
     path: '/admin/brand/templates',
