@@ -23,4 +23,16 @@ describe('super brand drilldown page', () => {
     expect(wrapper.text()).toContain('经典品牌主页')
     expect(wrapper.text()).toContain('运行时配置已发布')
   })
+
+  it('updates the brand status from the drilldown actions', async () => {
+    const wrapper = mount(SuperBrandDrilldownPage)
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    await wrapper.get('button:last-of-type').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.text()).toContain('品牌状态已更新为 suspended')
+  })
 })

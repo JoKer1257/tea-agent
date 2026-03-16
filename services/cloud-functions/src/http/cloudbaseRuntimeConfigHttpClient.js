@@ -109,6 +109,21 @@ export const createCloudBaseRuntimeConfigGatewayClient =
             envId
           }
         }),
+      updateBrandStatus: async ({
+        brandCollection = 'brands',
+        brandId,
+        envId,
+        status
+      }) =>
+        requestGateway({
+          action: 'updateBrandStatus',
+          body: {
+            brandCollection,
+            brandId,
+            envId,
+            status
+          }
+        }),
       listAdminActivities: async ({
         brandId,
         envId,

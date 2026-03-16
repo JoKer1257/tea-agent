@@ -768,6 +768,59 @@ const createGatewayActionHandler = ({
     })
   }
 
+  if (action === 'updateBrandStatus') {
+    if (!brandId) {
+      return createErrorResponse({
+        code: 'invalid_request',
+        message: 'brandId 为必填参数'
+      })
+    }
+
+    if (!['active', 'suspended'].includes(body.status)) {
+      return createErrorResponse({
+        code: 'invalid_brand_status',
+        message: `不支持的品牌状态: ${body.status}`,
+        status: 422
+      })
+    }
+
+    const brandDocumentResult = await brandCollection.doc(brandId).get()
+    const existingBrandDocument =
+      getDocumentFromResult(brandDocumentResult) ??
+      {
+        brandId,
+        brandName: `${brandId} 品牌`,
+        status: 'active',
+        templateId: 'unknown-template'
+      }
+
+    const nextBrandDocument = {
+      ...existingBrandDocument,
+      brandId,
+      status: body.status
+    }
+
+    await brandCollection.doc(brandId).set(nextBrandDocument)
+
+    const runtimeResult = await runtimeCollection.where({ brandId }).get()
+    const runtimeDocuments = toArray(runtimeResult?.data)
+    const versionSummary = createVersionSummary({
+      brandId,
+      documents: runtimeDocuments
+    })
+
+    return createSuccessResponse({
+      data: {
+        brand: {
+          ...nextBrandDocument,
+          latestDraftVersion: versionSummary.latestDraftVersion,
+          latestPublishedVersion: versionSummary.latestPublishedVersion
+        },
+        updated: true
+      }
+    })
+  }
+
   if (action === 'listTemplateGrants') {
     if (!brandId) {
       return createErrorResponse({

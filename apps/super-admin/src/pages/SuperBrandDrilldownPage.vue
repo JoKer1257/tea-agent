@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { updateBrandCatalogStatus } from '../../../brand-admin/src/pages/brandCatalogFlow'
 import { loadSuperBrandDrilldown } from './superBrandDrilldownFlow'
 
 defineOptions({
@@ -10,6 +11,8 @@ defineOptions({
 
 const route = useRoute()
 const loading = ref(true)
+const actionMessage = ref('')
+const statusUpdating = ref(false)
 const detail = ref<{
   activities: Array<Record<string, unknown>>
   brand: Record<string, unknown> | null
@@ -32,6 +35,30 @@ onMounted(async () => {
   })
   loading.value = false
 })
+
+const updateStatus = async (status: string) => {
+  if (!detail.value.brand || statusUpdating.value) {
+    return
+  }
+
+  statusUpdating.value = true
+  actionMessage.value = ''
+
+  try {
+    const response = await updateBrandCatalogStatus({
+      brandId: String(detail.value.brand.brandId),
+      status
+    })
+
+    detail.value = {
+      ...detail.value,
+      brand: response.brand
+    }
+    actionMessage.value = `品牌状态已更新为 ${response.brand.status}`
+  } finally {
+    statusUpdating.value = false
+  }
+}
 </script>
 
 <template>
@@ -67,6 +94,32 @@ onMounted(async () => {
           <strong :data-testid="card.testId" class="super-brand-drilldown__card-value">{{ card.value }}</strong>
         </article>
       </div>
+
+      <section class="super-brand-drilldown__panel super-brand-drilldown__actions">
+        <div>
+          <h2 class="super-brand-drilldown__panel-title">品牌动作</h2>
+          <p class="super-brand-drilldown__item-meta">超管可直接在这里切换品牌可用状态。</p>
+        </div>
+        <div class="super-brand-drilldown__action-row">
+          <button
+            class="super-brand-drilldown__action"
+            type="button"
+            :disabled="statusUpdating || detail.brand?.status === 'active'"
+            @click="updateStatus('active')"
+          >
+            恢复品牌
+          </button>
+          <button
+            class="super-brand-drilldown__action super-brand-drilldown__action--danger"
+            type="button"
+            :disabled="statusUpdating || detail.brand?.status === 'suspended'"
+            @click="updateStatus('suspended')"
+          >
+            暂停品牌
+          </button>
+        </div>
+        <p v-if="actionMessage" class="super-brand-drilldown__item-meta">{{ actionMessage }}</p>
+      </section>
 
       <div class="super-brand-drilldown__grid">
         <section class="super-brand-drilldown__panel">
@@ -173,6 +226,35 @@ onMounted(async () => {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid rgba(36, 57, 42, 0.08);
+}
+
+.super-brand-drilldown__actions {
+  display: grid;
+  gap: 14px;
+}
+
+.super-brand-drilldown__action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.super-brand-drilldown__action {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 16px;
+  color: #fff;
+  background: #2f6b3f;
+  cursor: pointer;
+}
+
+.super-brand-drilldown__action--danger {
+  background: #8b4b39;
+}
+
+.super-brand-drilldown__action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .super-brand-drilldown__item-title {

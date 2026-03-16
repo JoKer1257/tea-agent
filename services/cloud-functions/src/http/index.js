@@ -12,6 +12,7 @@ export const HTTP_ROUTE_IDS = [
   'analytics.brand-timeseries',
   'analytics.platform-overview',
   'brands.list',
+  'brands.update-status',
   'template-grants.list',
   'template-grants.update-status',
   'runtime-config.get',
@@ -40,6 +41,17 @@ export const createRuntimeConfigRequest = ({
 
 export const createBrandListRequest = () => ({
   routeId: 'brands.list'
+})
+
+export const createUpdateBrandStatusRequest = ({
+  brandId,
+  status
+}) => ({
+  body: {
+    brand_id: brandId,
+    status
+  },
+  routeId: 'brands.update-status'
 })
 
 export const createBrandOverviewMetricsRequest = ({ brandId }) => ({

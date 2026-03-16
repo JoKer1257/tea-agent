@@ -195,6 +195,30 @@ describe('http route registry', () => {
     })
   })
 
+  it('updates a brand status through the brand catalog contract', () => {
+    const registry = createHttpRouteRegistry()
+
+    expect(Object.keys(registry)).toContain('brands.update-status')
+    expect(
+      registry['brands.update-status']({
+        body: {
+          brand_id: 'brand_001',
+          status: 'suspended'
+        }
+      })
+    ).toEqual({
+      brand: {
+        brandId: 'brand_001',
+        brandName: '山雾茶社',
+        latestDraftVersion: 7,
+        latestPublishedVersion: 5,
+        status: 'suspended',
+        templateId: 'classic-landing'
+      },
+      updated: true
+    })
+  })
+
   it('queries brand overview metrics through the analytics contract', () => {
     const registry = createHttpRouteRegistry()
 

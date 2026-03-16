@@ -29,16 +29,22 @@ export const createBrandCatalogRequestHandlers = ({
   env = createBrandCatalogCloudBaseEnv(import.meta.env),
   fetchImpl,
   localHandleHttpRequest = handleHttpRequest,
-  requestBrandCatalog
+  requestBrandCatalog,
+  requestBrandStatusUpdate
 }: {
   env?: Record<string, string>
   fetchImpl?: typeof fetch
   localHandleHttpRequest?: typeof handleHttpRequest
   requestBrandCatalog?: () => Promise<Record<string, unknown>>
+  requestBrandStatusUpdate?: (params: {
+    brandId: string
+    status: string
+  }) => Promise<Record<string, unknown>>
 } = {}) => {
-  if (requestBrandCatalog) {
+  if (requestBrandCatalog || requestBrandStatusUpdate) {
     return {
-      requestBrandCatalog
+      requestBrandCatalog,
+      requestBrandStatusUpdate
     }
   }
 
@@ -53,6 +59,13 @@ export const createBrandCatalogRequestHandlers = ({
         liveGatewayClient.listBrands({
           brandCollection: env.CLOUDBASE_BRAND_COLLECTION,
           envId: env.CLOUDBASE_ENV_ID
+        }),
+      requestBrandStatusUpdate: async ({ brandId, status }: { brandId: string; status: string }) =>
+        liveGatewayClient.updateBrandStatus?.({
+          brandCollection: env.CLOUDBASE_BRAND_COLLECTION,
+          brandId,
+          envId: env.CLOUDBASE_ENV_ID,
+          status
         })
     }
   }
@@ -62,6 +75,24 @@ export const createBrandCatalogRequestHandlers = ({
       const envelope = await localHandleHttpRequest({
         requestId: 'req_brand_catalog_demo',
         routeId: 'brands.list'
+      })
+
+      return envelope.data
+    },
+    requestBrandStatusUpdate: async ({
+      brandId,
+      status
+    }: {
+      brandId: string
+      status: string
+    }) => {
+      const envelope = await localHandleHttpRequest({
+        body: {
+          brand_id: brandId,
+          status
+        },
+        requestId: `req_brand_status_${brandId}_${status}`,
+        routeId: 'brands.update-status'
       })
 
       return envelope.data
@@ -80,3 +111,22 @@ export const loadBrandCatalog = async ({
 
   return handlers.requestBrandCatalog()
 }
+
+export const updateBrandCatalogStatus = async ({
+  brandId,
+  requestBrandStatusUpdate,
+  status
+}: {
+  brandId: string
+  requestBrandStatusUpdate?: (params: {
+    brandId: string
+    status: string
+  }) => Promise<Record<string, unknown>>
+  status: string
+}) =>
+  createBrandCatalogRequestHandlers({
+    requestBrandStatusUpdate
+  }).requestBrandStatusUpdate({
+    brandId,
+    status
+  })

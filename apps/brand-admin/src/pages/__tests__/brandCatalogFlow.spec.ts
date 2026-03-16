@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createBrandCatalogRequestHandlers,
   createBrandCatalogCloudBaseEnv,
-  loadBrandCatalog
+  loadBrandCatalog,
+  updateBrandCatalogStatus
 } from '../brandCatalogFlow'
 
 describe('brand catalog flow', () => {
@@ -111,6 +112,36 @@ describe('brand catalog flow', () => {
         }
       ],
       total: 2
+    })
+  })
+
+  it('updates a brand status through the shared request contract', async () => {
+    await expect(
+      updateBrandCatalogStatus({
+        brandId: 'brand_001',
+        requestBrandStatusUpdate: async () => ({
+          brand: {
+            brandId: 'brand_001',
+            brandName: '山雾茶社',
+            latestDraftVersion: 7,
+            latestPublishedVersion: 5,
+            status: 'suspended',
+            templateId: 'classic-landing'
+          },
+          updated: true
+        }),
+        status: 'suspended'
+      })
+    ).resolves.toEqual({
+      brand: {
+        brandId: 'brand_001',
+        brandName: '山雾茶社',
+        latestDraftVersion: 7,
+        latestPublishedVersion: 5,
+        status: 'suspended',
+        templateId: 'classic-landing'
+      },
+      updated: true
     })
   })
 })

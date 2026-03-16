@@ -48,6 +48,14 @@ const createBrandsListHandler =
   () =>
     brandCatalogRepository.listBrands()
 
+const createBrandUpdateStatusHandler =
+  ({ brandCatalogRepository }) =>
+  ({ body = {} }) =>
+    brandCatalogRepository.updateBrandStatus({
+      brandId: body.brand_id,
+      status: body.status
+    })
+
 const createBrandOverviewMetricsHandler =
   ({ brandMetricsRepository }) =>
   ({ query = {} }) =>
@@ -347,6 +355,9 @@ export const createHttpRouteRegistry = ({
     brandMetricsTimeseriesRepository
   }),
   'brands.list': createBrandsListHandler({
+    brandCatalogRepository
+  }),
+  'brands.update-status': createBrandUpdateStatusHandler({
     brandCatalogRepository
   }),
   'template-grants.list': createTemplateGrantListHandler({

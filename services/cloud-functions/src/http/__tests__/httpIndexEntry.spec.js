@@ -4,6 +4,7 @@ import {
   createTemplateGrantsRequest,
   createUpdateTemplateGrantRequest,
   createBrandListRequest,
+  createUpdateBrandStatusRequest,
   HTTP_ROUTE_IDS,
   createRuntimeConfigPublishRequest,
   createRuntimeConfigRequest,
@@ -17,6 +18,7 @@ describe('http index entry', () => {
   it('extends the route list with auth wechat login and request builders', () => {
     expect(HTTP_ROUTE_IDS).toContain('auth.wechat.login')
     expect(HTTP_ROUTE_IDS).toContain('brands.list')
+    expect(HTTP_ROUTE_IDS).toContain('brands.update-status')
     expect(HTTP_ROUTE_IDS).toContain('template-grants.list')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.get')
     expect(HTTP_ROUTE_IDS).toContain('runtime-config.versions')
@@ -44,6 +46,19 @@ describe('http index entry', () => {
       createBrandListRequest()
     ).toEqual({
       routeId: 'brands.list'
+    })
+
+    expect(
+      createUpdateBrandStatusRequest({
+        brandId: 'brand_001',
+        status: 'suspended'
+      })
+    ).toEqual({
+      body: {
+        brand_id: 'brand_001',
+        status: 'suspended'
+      },
+      routeId: 'brands.update-status'
     })
 
     expect(
@@ -245,6 +260,46 @@ describe('http index entry', () => {
         handler: 'brands.list',
         requestId: 'req_brand_list_1',
         routeId: 'brands.list'
+      }
+    })
+  })
+
+  it('dispatches brand status updates through the default http entry', async () => {
+    expect(
+      await handleHttpRequest({
+        ...createUpdateBrandStatusRequest({
+          brandId: 'brand_001',
+          status: 'suspended'
+        }),
+        requestId: 'req_brand_status_1'
+      })
+    ).toEqual({
+      data: {
+        brand: {
+          brandId: 'brand_001',
+          brandName: '山雾茶社',
+          latestDraftVersion: 7,
+          latestPublishedVersion: 5,
+          status: 'suspended',
+          templateId: 'classic-landing'
+        },
+        updated: true
+      },
+      meta: {
+        actorType: 'anonymous',
+        requestIdSource: 'provided',
+        telemetry: {
+          durationMs: 0,
+          outcome: 'success'
+        }
+      },
+      requestId: 'req_brand_status_1',
+      routeId: 'brands.update-status',
+      success: true,
+      trace: {
+        handler: 'brands.update-status',
+        requestId: 'req_brand_status_1',
+        routeId: 'brands.update-status'
       }
     })
   })
