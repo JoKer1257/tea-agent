@@ -89,6 +89,7 @@ import { computed, ref, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBrandStore } from '@/stores/brand'
 import { showToast } from 'vant'
+import { createConsumerWechatAuthHeaders } from '../../core/auth/consumerWechatAuth.js'
 import {
   ensureConsumerSession,
   readAiConversationSession,
@@ -157,7 +158,12 @@ const sendMessage = async () => {
 
     const response = await fetch('/api/v1/ai/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...createConsumerWechatAuthHeaders({
+          brandId: brandStore.brandCode || 'oriental'
+        })
+      },
       body: JSON.stringify(payload)
     })
 

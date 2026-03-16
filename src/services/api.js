@@ -1,4 +1,9 @@
 // 基础 API 服务
+import {
+  clearConsumerWechatAuthSession,
+  createConsumerWechatAuthHeaders
+} from '../core/auth/consumerWechatAuth.js'
+
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
 /**
@@ -8,6 +13,7 @@ export async function fetchWithAuth(url, options = {}) {
   const config = {
     headers: {
       'Content-Type': 'application/json',
+      ...createConsumerWechatAuthHeaders(),
       ...options.headers,
     },
     credentials: 'include', // 包含 cookies
@@ -20,8 +26,7 @@ export async function fetchWithAuth(url, options = {}) {
     // 如果是 401 未授权，可能是 token 过期
     if (response.status === 401) {
       // 清除本地存储的用户信息
-      localStorage.removeItem('userInfo')
-      localStorage.removeItem('openid')
+      clearConsumerWechatAuthSession()
       // 可以在这里跳转到登录页
       window.location.href = '/login'
     }

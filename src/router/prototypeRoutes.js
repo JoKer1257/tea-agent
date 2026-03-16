@@ -2,6 +2,7 @@ import LandingPage from '../views/LandingPage.vue'
 import HomePage from '../views/HomePage.vue'
 import AiTeaPage from '../views/AiTeaPage.vue'
 import GiftPage from '../views/GiftPage.vue'
+import LoginPage from '../views/LoginPage.vue'
 import ProfilePage from '../views/ProfilePage.vue'
 import PlaceholderPage from '../views/system/PlaceholderPage.vue'
 
@@ -137,7 +138,7 @@ export const prototypeRoutes = [
   {
     path: '/login',
     name: 'login',
-    component: PlaceholderPage,
+    component: LoginPage,
     meta: {
       stage: 'prototype',
       title: '登录',
